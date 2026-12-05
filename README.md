@@ -55,6 +55,12 @@ Repository: https://github.com/kelang-health/kelang-health-performance
 
 รายเดือน/ไตรมาสคำนวณเมื่อมีฟิลด์จริงเท่านั้น ข้อมูลขาด, ตัวหาร 0, และ N/A เป็นคนละสถานะ รายไตรมาสบางรายการเป็นจำนวนการประเมินรวมหลายไตรมาส ไม่ใช่คนไม่ซ้ำทั้งปี NCD ใช้รายเก่าสูงสุดในปี + รายใหม่สะสมตามสูตรเดิม ผลรวมหลายโรคไม่ใช่จำนวนบุคคลไม่ซ้ำ
 
+## รายงาน HDC จาก j-report
+
+เมนูรายงาน HDC ใช้ทะเบียนรายงาน 109 รายการจาก j-report (รวมรายการเสริม) และชุดข้อมูลแยกตามปีงบประมาณ ผู้ใช้เลือกหน่วยบริการและเปิดนิยามต้นทางได้ ตารางแสดงฟิลด์สรุปที่รองรับตามแถวที่ API ส่งมาโดยรักษารหัสพื้นที่และช่วงข้อมูลที่มี ไม่รวมยอดหรือประเมินเกณฑ์ซ้ำในหน้านี้ การประเมิน KPI ใช้ทะเบียนเดิม
+
+ชุดข้อมูลรายงานเพิ่มจาก `scripts/sync-hdc-reports.mjs` ใน GitHub Actions ใช้ผลล่าสุดที่ดึงสำเร็จเมื่อ API ขัดข้อง และแสดงสถานะตามปีที่เลือก
+
 ## Hospital Profile และสิทธิ์
 
 15 ตาราง: hp_facilities, hp_facility_profiles, hp_population, hp_staff, hp_volunteers, hp_budget_monthly, hp_finance_monthly, hp_ncd_monthly, hp_cd_monthly, hp_service_stats, hp_settings, hp_user_facilities, hp_audit_logs, hp_import_records, hp_data_quality

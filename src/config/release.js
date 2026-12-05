@@ -1,4 +1,5 @@
-export const release={version:'1.106',history:[
+export const release={version:'1.107',history:[
+ {version:'1.107',date:'5 ธันวาคม 2569',description:'เพิ่มหน้ารายงาน HDC จาก j-report พร้อมตัวกรองปีและหน่วยบริการ'},
  {version:'1.106',date:'5 ธันวาคม 2569',description:'เพิ่มตัวชี้วัด HDC วัคซีนเด็ก DTP4, JE3 และ DTP5 พร้อมผลรายหน่วย'},
  {version:'1.105',date:'4 ธันวาคม 2569',description:'เปิดฟอร์มเข้าสู่ระบบตามปกติและแสดงผลจาก Supabase Auth'},
  {version:'1.104',date:'21 พฤศจิกายน 2569',description:'แจ้งปิดบริการในหน้าต่างเข้าสู่ระบบเมื่อโควตาคลาวด์เต็ม'},

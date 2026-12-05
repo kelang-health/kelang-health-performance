@@ -32,3 +32,4 @@ if(process.env.SKIP_PHP_ANALYSIS!=='1')try{
 fs.writeFileSync(new URL('data/hdc-snapshot.json',base),JSON.stringify(snapshot));
 fs.writeFileSync(new URL('docs/hdc-validation.json',base),JSON.stringify({generated_at:snapshot.generated_at,summary:snapshot.summary},null,2));
 console.log(`Snapshot: ${Object.keys(snapshot.datasets).length} datasets, ${fs.statSync(new URL('data/hdc-snapshot.json',base)).size} bytes`);
+await import('./sync-hdc-reports.mjs');

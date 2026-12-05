@@ -118,3 +118,5 @@ header{height:auto;min-height:77px;padding-top:10px;padding-bottom:10px;flex-wra
  .ncd-hdc-value{text-align:right}
  .ncd-hdc-axis{display:block}
 }
+
+.filters label[hidden]{display:none}
