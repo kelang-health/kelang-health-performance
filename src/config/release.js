@@ -121,6 +121,6 @@ export const release={version:'1.120',history:[
  {version:'1.1',date:'6 ตุลาคม 2569',description:'ใช้ตราเทศบาลเมืองเขลางค์นคร เพิ่มเครดิตผู้พัฒนาและประวัติเวอร์ชันในเมนูจัดการข้อมูล'},
  {version:'1.0',date:'6 ตุลาคม 2569',description:'ระบบ Hospital Profile และ HDC พร้อมตัวเลขบนกราฟ ปรับขนาดตัวอักษร และโหมดถนอมสายตา'}
 ]};
-export const credit=`© 2026 Hospital Profile Ver.${release.version} | Design & Developed by Apiwat Meethong`;
+export const credit=`Design & Developed by Apiwat Meethong | v${release.version}`;
 
 
