@@ -1,8 +1,9 @@
+import {icon} from './utils/ui-icons.js';
 const sidebar=document.getElementById('sidebar'),overlay=document.getElementById('overlay'),toggle=document.getElementById('menu-toggle');
 const compact=matchMedia('(max-width:1024px)');
 let collapsed=false,drawer=false;
 try{collapsed=localStorage.getItem('khp-sidebar-collapsed')==='true';}catch{}
-const close=document.createElement('button');close.id='sidebar-close';close.className='icon-button';close.textContent='×';close.setAttribute('aria-label','ซ่อนเมนูด้านซ้าย');sidebar.prepend(close);
+const close=document.createElement('button');close.id='sidebar-close';close.className='icon-button';close.innerHTML=icon('close');close.setAttribute('aria-label','ซ่อนเมนูด้านซ้าย');sidebar.prepend(close);
 toggle.setAttribute('aria-controls','sidebar');
 function apply(){
  const visible=compact.matches?drawer:!collapsed;

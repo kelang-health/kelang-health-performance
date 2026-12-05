@@ -5,8 +5,8 @@ import {readFile} from 'node:fs/promises';
 const source=await readFile(new URL('../src/app.js',import.meta.url),'utf8');
 
 test('staff menu is placed before data management',()=>{
-  const staff=source.indexOf("['staff','♙','สำหรับเจ้าหน้าที่']");
-  const manage=source.indexOf("['manage','⚙','จัดการข้อมูล']");
+  const staff=source.search(/\['staff','[^']+','สำหรับเจ้าหน้าที่'\]/);
+  const manage=source.search(/\['manage','[^']+','จัดการข้อมูล'\]/);
   assert.ok(staff>=0,'staff route should exist');
   assert.ok(manage>staff,'staff route should be before manage');
 });

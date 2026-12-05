@@ -9,11 +9,11 @@ export function percent(a,b,rate=100){a=number(a);b=number(b);return a===null||b
 export function kpiStatus(value,kpi){
  if(value===null||!Number.isFinite(value))return {key:'missing',text:'— ไม่มีข้อมูล'};
  if(kpi.direction==='INFORMATION'||kpi.target===null||kpi.target===undefined)return {key:'info',text:'ข้อมูลประกอบ'};
- if(kpi.direction==='RANGE'){const [low,high]=kpi.target;return value>=low&&value<=high?{key:'pass',text:'✓ ผ่านเป้า'}:{key:'low',text:'! ต่ำกว่าเป้า'};}
+ if(kpi.direction==='RANGE'){const [low,high]=kpi.target;return value>=low&&value<=high?{key:'pass',text:'ผ่านเป้า'}:{key:'low',text:'ต่ำกว่าเป้า'};}
  const pass=kpi.direction==='LOWER_BETTER'?value<=kpi.target:value>=kpi.target;
- if(pass)return {key:'pass',text:'✓ ผ่านเป้า'};
+ if(pass)return {key:'pass',text:'ผ่านเป้า'};
  const gap=Math.abs(value-kpi.target);const near=gap<=Math.abs(kpi.target)*.1;
- return near?{key:'near',text:'↗ ใกล้เป้า'}:{key:'low',text:'! ต่ำกว่าเป้า'};
+ return near?{key:'near',text:'ใกล้เป้า'}:{key:'low',text:'ต่ำกว่าเป้า'};
 }
 export function rank(records,kpi){return records.filter(r=>r.eligible&&r.value!==null).sort((a,b)=>kpi.direction==='LOWER_BETTER'?a.value-b.value:kpi.direction==='RANGE'?Math.abs(a.value-(kpi.target[0]+kpi.target[1])/2)-Math.abs(b.value-(kpi.target[0]+kpi.target[1])/2):b.value-a.value);}
 export function sourceDate(rows){return rows.map(r=>String(r.date_com??r.date_update??'')).filter(Boolean).sort().at(-1)??null;}

@@ -188,3 +188,45 @@ body[data-route="overview"] .grid.two-columns,body[data-route="overview"] .grid.
  body[data-route="overview"] .filters{grid-template-columns:minmax(0,1fr)}
  body[data-route="overview"] .overview-heading-actions{justify-content:flex-start}
 }
+
+/* Shared line icons and status colors */
+:root{
+ --muted:#4f6267;
+ --status-pass:#18543c;--status-pass-bg:#e4f2e9;
+ --status-near:#754200;--status-near-bg:#fff3d4;
+ --status-low:#8c2e22;--status-low-bg:#fbe9e3;
+ --status-muted:#4e5e66;--status-muted-bg:#edf1f2;
+}
+.eye-mode{
+ --muted:#46574a;
+ --status-pass:#244e38;--status-pass-bg:#e5eddd;
+ --status-near:#69420d;--status-near-bg:#f4e4bc;
+ --status-low:#812f25;--status-low-bg:#f5ded5;
+ --status-muted:#4c594f;--status-muted-bg:#ece8d8;
+}
+.ui-icon{display:inline-block;width:1.12em;height:1.12em;flex:none;vertical-align:-.13em}
+[data-ui-icon]{display:inline-flex;align-items:center;vertical-align:middle}
+.icon-button .ui-icon{width:1.25em;height:1.25em}
+.nav-icon .ui-icon{display:block}
+.badge{display:inline-flex;align-items:center;gap:.3em}
+.stat-label,.overview-kpi-status dt{display:flex;align-items:center;gap:.36em}
+.stat-label>span,.overview-kpi-status dt{min-width:0;overflow-wrap:anywhere}
+.badge.pass,.heat-cell.pass{color:var(--status-pass);background:var(--status-pass-bg)}
+.badge.near,.heat-cell.near{color:var(--status-near);background:var(--status-near-bg)}
+.badge.low,.heat-cell.low{color:var(--status-low);background:var(--status-low-bg)}
+.badge.info,.badge.missing,.badge.na,.heat-cell.missing,.heat-cell.na{color:var(--status-muted);background:var(--status-muted-bg)}
+body[data-route="overview"] .overview-primary-stats>.feature,
+.eye-mode body[data-route="overview"] .overview-primary-stats>.feature{
+ background:var(--status-pass-bg);border-color:var(--status-pass);color:var(--status-pass)
+}
+.overview-primary-stats>.feature .stat-value{color:var(--status-pass)}
+body[data-route="overview"] .stat.stat-attention,
+.eye-mode body[data-route="overview"] .stat.stat-attention{
+ background:var(--status-low-bg);border-color:var(--status-low);color:var(--status-low)
+}
+.stat.stat-attention .stat-label,.stat.stat-attention .stat-value{color:var(--status-low)}
+.overview-kpi-status .overview-status-pass{color:var(--status-pass)}
+.overview-kpi-status .overview-status-low{color:var(--status-low)}
+.overview-kpi-status .overview-status-muted{color:var(--muted)}
+body[data-route="overview"] :is(button,select,summary,a):focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+body[data-route="overview"] #navigation a:focus-visible{outline-color:#d9f4ed;outline-offset:-2px}
