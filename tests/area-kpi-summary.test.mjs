@@ -45,3 +45,16 @@ test('HDC metadata limits use the correct lower-is-better direction',()=>{
  }
  assert.equal(areaKpiReason({target:null,direction:'HIGHER_BETTER'},{value:90}),'ยังไม่พบเกณฑ์ HDC');
 });
+
+test('Six user-specified KPI thresholds count exact targets as passing',()=>{
+ const kpis=JSON.parse(fs.readFileSync(new URL('../src/config/kpi-master.json',import.meta.url)));
+ const expected={s_dm_screen_risk:90,s_ht_screen_risk:90,s_nutrition_09:90,s_breast_screen:70,s_ageing:95,s_aged9:80};
+ for(const [table,target] of Object.entries(expected)){
+  const kpi=kpis.find(row=>row.table===table);
+  assert.equal(kpi.target,target);
+  assert.equal(areaKpiAssessment(kpi,{value:target}),'pass');
+  assert.equal(areaKpiAssessment(kpi,{value:target-.01}),'fail');
+  assert.equal(areaKpiAssessment(kpi,{value:target,partial:true}),'unassessed');
+ }
+ assert.deepEqual(kpis.filter(k=>k.target===null).map(k=>k.table),['s_opd_all','s_dental_2']);
+});
