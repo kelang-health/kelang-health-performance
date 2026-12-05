@@ -1,4 +1,4 @@
-import {ncdStageTable} from './views/ncd-stages.js?v=1.123';
+import {ncdStageTable} from './views/ncd-stages.js?v=1.124';
 import {manageMenu,sessionIdentity,renderSessionIdentity} from './views/manage-ui.js';
 import {icon,statusIcon} from './utils/ui-icons.js?v=1.119';
 import {countOverviewKpis,overviewProgress,overviewKpiGroups,countPublishedPersonnel} from './views/overview-ui.js?v=1.117';
@@ -173,7 +173,7 @@ function ncdDashboard(){
  const control=Object.fromEntries(state.kpis.filter(k=>['s_dm_control','s_ht_control'].includes(k.table)&&published(k)).map(k=>[k.table,state.hdc[k.kpi_id]]));
  const stages=ncdStageTable({datasets:state.reportDatasets,control,facilities:state.facilities,year:state.year,period:state.period,facility:state.facility});
  const reportStatus=!state.reportDatasets?(state.reportError?'<p>โหลดข้อมูลผู้ป่วย HDC ไม่สำเร็จ <button id="retry-hdc-reports">ลองใหม่</button></p>':'<p role="status">กำลังโหลดข้อมูลผู้ป่วย HDC…</p>'):'';
- return panel('เบาหวานและความดันโลหิตสูงรายหน่วย',reportStatus+stages,'ปีงบประมาณ '+state.year+' • ผู้ป่วยรายใหม่ → ผู้ป่วยในเขตรับผิดชอบ → ผู้ป่วยควบคุมโรคไม่ได้')
+ return panel('เบาหวานและความดันโลหิตสูงรายหน่วย',reportStatus+stages,'ปีงบประมาณ '+state.year+' • ผู้ป่วยรายใหม่ → ผู้ป่วยในเขตรับผิดชอบ → ผลการควบคุมโรค')
   +panel('คัดกรองและติดตามเบาหวาน–ความดันโลหิตสูง',comparison,'ร้อยละจาก HDC ตามตัวกรองด้านบน • การติดตามคิดจากกลุ่มสงสัยป่วย')
   +panel('ตัวชี้วัดโรคไม่ติดต่อจาก HDC',content,'ผลตามตัวกรองด้านบน • เลือกการ์ดเพื่อดูผลรายหน่วยและรายงานต้นทาง')
   +diseaseView('ncd');

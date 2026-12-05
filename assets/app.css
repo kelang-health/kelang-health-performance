@@ -284,3 +284,9 @@ body[data-route="manage"] .manage-section{min-width:0}
 .ncd-stage-table thead tr:nth-child(2) [data-stage]{border-inline-start:0}
 .ncd-stage-table thead tr:nth-child(2) [data-stage]:nth-child(odd){border-inline-start:2px solid var(--stage-border)}
 .ncd-stage-table th[scope="colgroup"]{text-align:center}
+
+.ncd-control-values{display:grid;gap:.35em;min-width:9em;margin:0;text-align:start;font-size:.9em}
+.ncd-control-values>div{display:grid;gap:.1em}
+.ncd-control-values dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.ncd-control-pass{color:var(--status-pass)}
+.ncd-control-low{color:var(--status-low)}
