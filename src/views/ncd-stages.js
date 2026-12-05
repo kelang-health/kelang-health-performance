@@ -30,17 +30,18 @@ export function ncdStageTable({datasets,control,facilities,year,period,facility}
   const data=stage===2?control[table]:datasets?.[table+'|'+year];
   const fields=stage===1?[1,2,3,4,5].map(group=>'result_group'+group):periodFields;
   const rows=data?.rows??[];
-  return {table,data,disease:index===0?'เบาหวาน':'ความดันโลหิตสูง',counts:units.map(unit=>{
+  return {table,data,stage,disease:index===0?'เบาหวาน':'ความดันโลหิตสูง',counts:units.map(unit=>{
    const unitRows=rows.filter(row=>normalizeCode(row.hospcode)===unit.facility_code);
    return stage===2?ncdUncontrolledCount(unitRows,index===0?'hba1c':'bp'):ncdStageCount(unitRows,fields);
   })};
  }));
  const fmt=new Intl.NumberFormat('th-TH');
+ const tone=stage=>` data-stage="${stage}"`;
  const cell=({value,partial})=>value===null?'—':fmt.format(value)+(partial?' <small>ข้อมูลไม่ครบ</small>':'');
- const headers=columns.map(({table,data,disease})=>`<th scope="col"><a href="${e(reportHash({table,year,facility}))}">${disease}</a>${data?.source_date?`<br><small>${e(formatSourceDate(data.source_date))}${data.stale?' · ข้อมูลล่าสุดที่มี':''}</small>`:''}</th>`).join('');
- const stageHeaders=stages.map(({label})=>`<th scope="colgroup" colspan="2">${label}</th>`).join('');
- const body=units.map((unit,index)=>`<tr><th scope="row">${e(unit.short_name)}</th>${columns.map(col=>`<td>${cell(col.counts[index])}</td>`).join('')}</tr>`).join('');
- const totals=columns.map(({counts})=>`<td>${cell({value:sum(counts.map(c=>c.value)),partial:counts.some(c=>c.partial||c.value===null)})}</td>`).join('');
+ const headers=columns.map(({table,data,disease,stage})=>`<th scope="col"${tone(stage)}><a href="${e(reportHash({table,year,facility}))}">${disease}</a>${data?.source_date?`<br><small>${e(formatSourceDate(data.source_date))}${data.stale?' · ข้อมูลล่าสุดที่มี':''}</small>`:''}</th>`).join('');
+ const stageHeaders=stages.map(({label},stage)=>`<th scope="colgroup" colspan="2"${tone(stage)}>${label}</th>`).join('');
+ const body=units.map((unit,index)=>`<tr><th scope="row">${e(unit.short_name)}</th>${columns.map(col=>`<td${tone(col.stage)}>${cell(col.counts[index])}</td>`).join('')}</tr>`).join('');
+ const totals=columns.map(({counts,stage})=>`<td${tone(stage)}>${cell({value:sum(counts.map(c=>c.value)),partial:counts.some(c=>c.partial||c.value===null)})}</td>`).join('');
  if(!units.length)return '<p>หน่วยที่เลือกไม่มีพื้นที่รับผิดชอบสำหรับรายงานชุดนี้</p>';
- return `<div class="table-wrap"><table><thead><tr><th scope="col" rowspan="2">หน่วยบริการ</th>${stageHeaders}</tr><tr>${headers}</tr></thead><tbody>${body}<tr><th scope="row">รวมค่าที่มี</th>${totals}</tr></tbody></table></div><p class="subtle">จำนวนคน • รายใหม่ใช้ช่วงเวลาที่เลือก • ผู้ป่วยในเขตรับผิดชอบและผลควบคุมโรคใช้ข้อมูลสะสมของปีที่เลือก • ควบคุมไม่ได้ = ผู้มีผลตรวจตามเกณฑ์รายงาน ลบผู้ควบคุมได้ (เบาหวาน: hba1c − result, ความดัน: bp − result สำหรับผู้วัดอย่างน้อย 2 ครั้ง) • — หมายถึงไม่มีข้อมูล</p>`;
+ return `<div class="table-wrap"><table class="ncd-stage-table"><thead><tr><th scope="col" rowspan="2">หน่วยบริการ</th>${stageHeaders}</tr><tr>${headers}</tr></thead><tbody>${body}<tr class="ncd-stage-total"><th scope="row">รวมค่าที่มี</th>${totals}</tr></tbody></table></div><p class="subtle">จำนวนคน • รายใหม่ใช้ช่วงเวลาที่เลือก • ผู้ป่วยในเขตรับผิดชอบและผลควบคุมโรคใช้ข้อมูลสะสมของปีที่เลือก • ควบคุมไม่ได้ = ผู้มีผลตรวจตามเกณฑ์รายงาน ลบผู้ควบคุมได้ (เบาหวาน: hba1c − result, ความดัน: bp − result สำหรับผู้วัดอย่างน้อย 2 ครั้ง) • — หมายถึงไม่มีข้อมูล</p>`;
 }

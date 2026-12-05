@@ -1,4 +1,4 @@
-import {ncdStageTable} from './views/ncd-stages.js?v=1.122';
+import {ncdStageTable} from './views/ncd-stages.js?v=1.123';
 import {manageMenu,sessionIdentity,renderSessionIdentity} from './views/manage-ui.js';
 import {icon,statusIcon} from './utils/ui-icons.js?v=1.119';
 import {countOverviewKpis,overviewProgress,overviewKpiGroups,countPublishedPersonnel} from './views/overview-ui.js?v=1.117';
