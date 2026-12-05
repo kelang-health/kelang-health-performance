@@ -1,4 +1,5 @@
-export const release={version:'1.109',history:[
+export const release={version:'1.110',history:[
+ {version:'1.110',date:'5 ธันวาคม 2569',description:'เพิ่มสรุปผ่านเกณฑ์ ไม่ผ่านเกณฑ์ และยังประเมินไม่ได้ในหน้าผลงานพื้นที่ พร้อมแถบสัดส่วนรายหมวด'},
  {version:'1.109',date:'5 ธันวาคม 2569',description:'โหลดหน้ารายงาน HDC รุ่นล่าสุดเมื่อเปิดจาก Heatmap หรือรีเฟรชเว็บ'},
  {version:'1.108',date:'5 ธันวาคม 2569',description:'เชื่อม KPI Heatmap กับรายงาน HDC ทุกตัวและจัดหมวดรายงานตามงานสาธารณสุข'},
  {version:'1.107',date:'5 ธันวาคม 2569',description:'เพิ่มหน้ารายงาน HDC จาก j-report พร้อมตัวกรองปีและหน่วยบริการ'},

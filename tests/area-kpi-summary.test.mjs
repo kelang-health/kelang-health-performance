@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {summarizeAreaKpis,renderAreaKpiSummary} from '../src/views/area-kpi-summary.js';
+
+test('Area summary counts near-target as fail and separates partial and missing data',()=>{
+ const kpis=[
+  {table:'s_epi2',kpi_id:'A',category:'วัคซีนเด็ก',name:'DTP4',target:90,direction:'HIGHER_BETTER'},
+  {table:'s_epi3',kpi_id:'B',category:'วัคซีนเด็ก',name:'JE3',target:90,direction:'HIGHER_BETTER'},
+  {table:'s_epi5',kpi_id:'C',category:'วัคซีนเด็ก',name:'DTP5',target:90,direction:'HIGHER_BETTER'},
+  {table:'s_obesity05',kpi_id:'D',category:'โภชนาการ',name:'Obesity',target:12,direction:'LOWER_BETTER'},
+  {table:'s_dm_screen_risk',kpi_id:'E',category:'NCD',name:'DM',target:null,direction:'HIGHER_BETTER'},
+  {table:'s_ht_screen_risk',kpi_id:'F',category:'NCD',name:'HT',target:80,direction:'HIGHER_BETTER'}
+ ];
+ const values={A:{value:90},B:{value:89},C:{value:100,partial:true},D:{value:0},E:{value:100},F:{value:null}};
+ const {groups,...total}=summarizeAreaKpis(kpis,k=>values[k.kpi_id]);
+ assert.deepEqual(total,{pass:2,fail:1,unassessed:3,total:6});
+ assert.deepEqual(groups.map(g=>[g.total,g.pass,g.fail,g.unassessed]),[[1,1,0,0],[3,1,1,1],[2,0,0,2]]);
+ const html=renderAreaKpiSummary({groups,...total},'ปี 2569',(_title,body)=>body,(_headers,rows)=>rows.flat().join(''));
+ assert.match(html,/66.7% ผ่านเกณฑ์จาก 3 ตัว/);
+ assert.match(html,/ผ่านเกณฑ์ 2 ตัว, ไม่ผ่านเกณฑ์ 1 ตัว, ยังประเมินไม่ได้ 3 ตัว/);
+ assert.match(html,/data-kpi="C"/);
+});
