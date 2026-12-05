@@ -1,4 +1,5 @@
-export const release={version:'1.114',history:[
+export const release={version:'1.115',history:[
+ {version:'1.115',date:'5 ธันวาคม 2569',description:'แสดงการ์ด KPI แบบพับกางตามหมวดในหน้าภาพรวมองค์กร'},
  {version:'1.114',date:'5 ธันวาคม 2569',description:'ปรับตัวกรอง ภาพรวม KPI แถบเบิกจ่าย และกลุ่มตัวชี้วัดบนหน้าภาพรวมองค์กร'},
  {version:'1.113',date:'5 ธันวาคม 2569',description:'แยกประชากรเป้าหมายและประชากรทะเบียน HDC จากฟิลด์ TYPEAREA ที่ปรับความซ้ำซ้อนแล้ว'},
  {version:'1.112',date:'5 ธันวาคม 2569',description:'แสดงประชากรพื้นที่จากข้อมูลบันทึกเดิมและ HDC ก่อนและหลังปรับความซ้ำซ้อนตาม TYPEAREA'},
