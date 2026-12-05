@@ -1,7 +1,8 @@
+import fs from 'node:fs';
 import {areaFiscalYear,areaHash} from '../src/utils/hdc-report-navigation.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {summarizeAreaKpis,renderAreaKpiSummary} from '../src/views/area-kpi-summary.js';
+import {areaKpiAssessment,areaKpiReason,summarizeAreaKpis,renderAreaKpiSummary} from '../src/views/area-kpi-summary.js';
 
 test('Area summary counts near-target as fail and separates partial and missing data',()=>{
  const kpis=[
@@ -29,4 +30,18 @@ test('Area opens at 2570 and preserves a valid year explicitly selected for comp
  const link=areaHash({year:2569,facility:'06116',period:'q1'});
  assert.equal(link,'#area?year=2569&facility=06116&period=q1');
  assert.equal(areaFiscalYear(new URLSearchParams(link.split('?')[1]),years),'2569');
+});
+
+test('HDC metadata limits use the correct lower-is-better direction',()=>{
+ const kpis=JSON.parse(fs.readFileSync(new URL('../src/config/kpi-master.json',import.meta.url)));
+ for(const [table,target] of [['s_child',7],['s_obesity05',10],['s_thin05',5]]){
+  const kpi=kpis.find(row=>row.table===table);
+  assert.equal(kpi.target,target);
+  assert.equal(kpi.direction,'LOWER_BETTER');
+  const complete=value=>({value,partial:false});
+  assert.equal(areaKpiAssessment(kpi,complete(target)),'pass');
+  assert.equal(areaKpiAssessment(kpi,complete(target+1)),'fail');
+  assert.equal(areaKpiReason(kpi,{value:target,partial:true}),'ข้อมูลผลงานไม่ครบ');
+ }
+ assert.equal(areaKpiReason({target:null,direction:'HIGHER_BETTER'},{value:90}),'ยังไม่พบเกณฑ์ HDC');
 });
