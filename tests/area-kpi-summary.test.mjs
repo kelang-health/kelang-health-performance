@@ -1,3 +1,4 @@
+import {areaFiscalYear,areaHash} from '../src/utils/hdc-report-navigation.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {summarizeAreaKpis,renderAreaKpiSummary} from '../src/views/area-kpi-summary.js';
@@ -19,4 +20,13 @@ test('Area summary counts near-target as fail and separates partial and missing 
  assert.match(html,/66.7% ผ่านเกณฑ์จาก 3 ตัว/);
  assert.match(html,/ผ่านเกณฑ์ 2 ตัว, ไม่ผ่านเกณฑ์ 1 ตัว, ยังประเมินไม่ได้ 3 ตัว/);
  assert.match(html,/data-kpi="C"/);
+});
+
+test('Area opens at 2570 and preserves a valid year explicitly selected for comparison',()=>{
+ const years=['2568','2569','2570'];
+ assert.equal(areaFiscalYear(new URLSearchParams(),years),'2570');
+ assert.equal(areaFiscalYear(new URLSearchParams('year=2571'),years),'2570');
+ const link=areaHash({year:2569,facility:'06116',period:'q1'});
+ assert.equal(link,'#area?year=2569&facility=06116&period=q1');
+ assert.equal(areaFiscalYear(new URLSearchParams(link.split('?')[1]),years),'2569');
 });

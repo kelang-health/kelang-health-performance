@@ -67,3 +67,9 @@ function healthHash(route,{table,year,facility,period}={}){
 
 export const reportHash=options=>healthHash('hdc-reports',options);
 export const heatmapHash=options=>healthHash('heatmap',options);
+
+export const areaHash=options=>healthHash('area',options);
+export function areaFiscalYear(params,allowedYears){
+ const requested=params.get('year');
+ return allowedYears.includes(requested)?requested:'2570';
+}
