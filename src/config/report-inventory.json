@@ -604,5 +604,23 @@
     "title": "ความครอบคลุมการได้รับวัคซีนครบตามเกณฑ์ในเด็กอายุครบ 1 ปี",
     "source_url": "https://hdc.moph.go.th/lpg/public/standard-report-detail/28dd2c7955ce926456240b2ff0100bde?subcatalogId=4df360514655f79f13901ef1181ca1c7",
     "integrated": true
+  },
+  {
+    "table": "s_epi2",
+    "title": "ความครอบคลุมวัคซีน DTP4 ในเด็กอายุครบ 2 ปี",
+    "source_url": "https://opendata.moph.go.th/th/services/summary-table/4df360514655f79f13901ef1181ca1c7/s_epi2/71e49e4b61aafee17761601c506d5f85",
+    "integrated": true
+  },
+  {
+    "table": "s_epi3",
+    "title": "ความครอบคลุมวัคซีน JE3 ในเด็กอายุครบ 3 ปี",
+    "source_url": "https://opendata.moph.go.th/th/services/summary-table/4df360514655f79f13901ef1181ca1c7/s_epi3/267ce09f2a704eb7783997e25d1f18ba",
+    "integrated": true
+  },
+  {
+    "table": "s_epi5",
+    "title": "ความครอบคลุมวัคซีน DTP5 ในเด็กอายุครบ 5 ปี",
+    "source_url": "https://opendata.moph.go.th/th/services/summary-table/4df360514655f79f13901ef1181ca1c7/s_epi5/c47283d3c2c1e6528ddcf88c254f21b3",
+    "integrated": true
   }
 ]

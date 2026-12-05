@@ -41,7 +41,7 @@ Repository: https://github.com/kelang-health/kelang-health-performance
 
 ## KPI และสูตร
 
-26 ตัวชี้วัดอยู่ใน `src/config/kpi-master.json`; รายละเอียด API ที่ตรวจสอบอยู่ใน `docs/official-kpi-definitions.json` รายการ HDC เดิมที่ค้นได้ 101 รายการอยู่ใน `src/config/report-inventory.json` รายการนอก 26 ตัวหลักมีลิงก์นิยาม HDC และไม่ได้เดา scope หรือสูตรเพื่อรวมยอด
+29 ตัวชี้วัดอยู่ใน `src/config/kpi-master.json`; รายละเอียด API ที่ตรวจสอบอยู่ใน `docs/official-kpi-definitions.json` รายการ HDC เดิมที่ค้นได้ 104 รายการอยู่ใน `src/config/report-inventory.json` รายการนอก 29 ตัวหลักมีลิงก์นิยาม HDC และไม่ได้เดา scope หรือสูตรเพื่อรวมยอด
 
 รองรับ HIGHER_BETTER, LOWER_BETTER, RANGE, INFORMATION; ค่าองค์กรคำนวณรวมตัวตั้ง/รวมตัวหาร ไม่เฉลี่ยร้อยละรายหน่วย สถานะใกล้เป้าคือห่างไม่เกิน 10% ของค่าเกณฑ์ เป้าหมายที่ HDC ไม่ระบุคงไว้เป็น null และไม่ประเมินผ่าน/ไม่ผ่าน
 
