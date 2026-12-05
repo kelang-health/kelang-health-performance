@@ -290,3 +290,19 @@ body[data-route="manage"] .manage-section{min-width:0}
 .ncd-control-values dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
 .ncd-control-pass{color:var(--status-pass)}
 .ncd-control-low{color:var(--status-low)}
+
+.ncd-unit-graph ul{display:grid;gap:.45rem;padding:0;margin:.6rem 0;list-style:none}
+.ncd-unit-graph li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1.55fr);align-items:center;gap:.6rem;min-width:0}
+.ncd-unit-graph li:last-child{border-top:1px solid var(--line);padding-top:.55rem}
+.ncd-unit-graph li>*{min-width:0;overflow-wrap:anywhere}
+.ncd-unit-graph li small{display:block;color:var(--muted)}
+.ncd-graph-track{height:.7rem;background:var(--line);display:flex;border-radius:999px;overflow:hidden}
+.ncd-graph-track span{background:var(--teal)}
+.ncd-graph-track .ncd-graph-pass{background:var(--status-pass)}
+.ncd-graph-track .ncd-graph-low{background:var(--status-low)}
+.ncd-stage-details>summary{cursor:pointer;color:var(--teal);font-weight:700;margin:.65rem 0}
+@media(max-width:640px){
+ .ncd-unit-graph li{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:.25rem .5rem}
+ .ncd-unit-graph li>span{grid-column:1/-1}
+ .ncd-graph-controls select{max-width:100%}
+}
