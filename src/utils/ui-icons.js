@@ -1,4 +1,6 @@
 const shapes={
+ logIn:'<path d="M13 4h7v16h-7m-3-12 4 4-4 4m4-4H3"/>',
+ logOut:'<path d="M11 4H4v16h7m3-12 4 4-4 4m4-4H9"/>',
  menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
  close:'<path d="m6 6 12 12M18 6 6 18"/>',
  eye:'<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/>',

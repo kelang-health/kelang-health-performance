@@ -237,3 +237,37 @@ body[data-route="overview"] #navigation a:focus-visible{outline-color:#d9f4ed;ou
 .overview-population-values dd{margin:.15rem 0 0;overflow-wrap:anywhere}
 .overview-population-values dd strong{font-variant-numeric:tabular-nums;color:var(--ink)}
 .overview-population-values dd small{display:block}
+
+/* Account identity and management navigation */
+#account-identity[hidden]{display:none}
+.account-identity{display:flex;align-items:center;gap:.45rem;min-width:0;max-width:min(18rem,28vw);padding:.35rem .55rem;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font-size:.82rem}
+.account-identity-copy{display:grid;gap:.08rem;min-width:0}
+.account-identity-copy strong,.account-identity-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-identity-copy small{color:var(--muted)}
+.account-role{flex:none;border-radius:6px;padding:.15em .42em;background:var(--status-pass-bg);color:var(--status-pass);font-weight:700}
+#auth-button{white-space:nowrap}
+#auth-button .ui-icon{margin-inline-end:.3em}
+body[data-route="overview"] .account-identity{max-width:min(16rem,23vw)}
+body[data-route="manage"] main{padding-top:clamp(14px,2vw,26px)}
+body[data-route="manage"] .page-heading{margin-bottom:14px}
+body[data-route="manage"] .manage-section{min-width:0}
+.manage-home-cards{grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:12px}
+.manage-home-cards>*{min-width:0;overflow-wrap:anywhere}
+.manage-card-restricted{background:var(--status-muted-bg);color:var(--status-muted)}
+.manage-card-restricted>span{color:var(--muted)}
+.manage-data-filters select{max-width:100%;min-width:0}
+@media(max-width:639px){
+ .workspace header .header-actions,body[data-route="overview"] header .header-actions{
+  display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px;width:100%;min-width:0;justify-content:stretch;align-items:center
+ }
+ header .header-actions .display-controls{display:contents}
+ .display-controls label{min-width:0;grid-row:1;grid-column:1}
+ #eye-mode{grid-row:1;grid-column:2}
+ #auth-button{grid-row:1;grid-column:3}
+ .display-label,#eye-mode>span,#auth-button>span,#connection{display:none}
+ .display-controls label select{width:auto;max-width:100%;min-width:0}
+ #eye-mode,#auth-button{min-width:2.1rem;min-height:2.1rem;padding:.32rem .42rem}
+ #auth-button .ui-icon{margin:0}
+ .account-identity,body[data-route="overview"] .account-identity{grid-row:2;grid-column:1 / -1;max-width:none;width:100%}
+ .account-identity .account-role{margin-inline-start:auto}
+}
