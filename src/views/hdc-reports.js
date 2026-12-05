@@ -1,5 +1,5 @@
 import {groupHdcReports, heatmapHash, reportHash} from '../utils/hdc-report-navigation.js';
-import {reportRows} from '../utils/hdc-report-fields.js';
+import {reportRows} from '../utils/hdc-report-fields.js?v=1.109';
 import {escapeHtml as e, formatSourceDate, normalizeCode} from '../utils/core.js';
 
 const labels = {hospcode:'หน่วยบริการ',id:'รหัสรายงาน HDC',areacode:'รหัสพื้นที่',yymm:'เดือนต้นทาง',target:'ตัวหาร (target)',result:'ผลงาน (result)',total:'ยอดรวม (total)'};

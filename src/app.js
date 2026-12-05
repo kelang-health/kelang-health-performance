@@ -1,5 +1,5 @@
 import {groupHdcReports, mergeHdcReports, reportHash, heatmapHash} from './utils/hdc-report-navigation.js';
-import {renderHdcReports} from './views/hdc-reports.js';
+import {renderHdcReports} from './views/hdc-reports.js?v=1.109';
 import {createAnnualEntry} from './annual-entry/controller.js';
 import {createSpendingHistory} from './spending-history/controller.js';
 import {createSpendingController} from './staff/spending/controller.js';

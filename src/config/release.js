@@ -1,4 +1,5 @@
-export const release={version:'1.108',history:[
+export const release={version:'1.109',history:[
+ {version:'1.109',date:'5 ธันวาคม 2569',description:'โหลดหน้ารายงาน HDC รุ่นล่าสุดเมื่อเปิดจาก Heatmap หรือรีเฟรชเว็บ'},
  {version:'1.108',date:'5 ธันวาคม 2569',description:'เชื่อม KPI Heatmap กับรายงาน HDC ทุกตัวและจัดหมวดรายงานตามงานสาธารณสุข'},
  {version:'1.107',date:'5 ธันวาคม 2569',description:'เพิ่มหน้ารายงาน HDC จาก j-report พร้อมตัวกรองปีและหน่วยบริการ'},
  {version:'1.106',date:'5 ธันวาคม 2569',description:'เพิ่มตัวชี้วัด HDC วัคซีนเด็ก DTP4, JE3 และ DTP5 พร้อมผลรายหน่วย'},
