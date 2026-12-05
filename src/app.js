@@ -1,4 +1,4 @@
-import {populationComparison,populationReportTable} from './utils/population-comparison.js';
+import {populationComparison,populationReportTable} from './utils/population-comparison.js?v=1.113';
 import {areaKpiAssessment,summarizeAreaKpis, renderAreaKpiSummary} from './views/area-kpi-summary.js';
 import {groupHdcReports, mergeHdcReports, reportHash, heatmapHash, areaHash, areaFiscalYear} from './utils/hdc-report-navigation.js?v=1.111';
 import {renderHdcReports} from './views/hdc-reports.js?v=1.109';
@@ -58,15 +58,15 @@ let populationRequest;
 async function loadPopulationSnapshot(force=false){
  if(populationRequest||(!force&&state.populationSnapshot))return;
  state.populationError=null;
- populationRequest=request(new URL('../data/hdc-population.json',import.meta.url),{cache:force?'no-store':'default'});
+ populationRequest=request(new URL('../data/hdc-population.json?v=1.113',import.meta.url),{cache:force?'no-store':'default'});
  try{state.populationSnapshot=await populationRequest;}
  catch(error){state.populationError=error.message;}
  finally{populationRequest=null;if(state.route==='overview')render();}
 }
 function populationPanel(population,source){
  const facilitiesCount=population.rows.length;
- const headings=['ข้อมูลกรอกในระบบ','HDC ก่อนปรับความซ้ำซ้อน','HDC หลังปรับความซ้ำซ้อน'];
- const keys=['entered','before','after'];
+ const headings=['ข้อมูลกรอกในระบบ','HDC ประชากรเป้าหมาย (Type 1+3)','HDC ประชากรทะเบียน (Type 1+2)'];
+ const keys=['entered','target','registered'];
  const body=population.rows.map(row=>[e(row.facility.short_name),...keys.map(key=>fmt(row[key]))]);
  if(facilitiesCount)body.push(['<strong>รวม</strong>',...keys.map(key=>{
   const total=population.totals[key];
@@ -75,7 +75,7 @@ function populationPanel(population,source){
  const link=reportHash({table:populationReportTable,year:state.year,facility:state.facility});
  const hdcMessage=state.populationError?'เปิดชุดข้อมูล HDC ไม่สำเร็จ':source?.error?(source.stale?'ใช้ข้อมูล HDC ล่าสุดที่ดึงสำเร็จ':'ชุดข้อมูล HDC ของปีนี้ดึงไม่สำเร็จ'):source?'':'ยังไม่มีชุดข้อมูล HDC สำหรับปีที่เลือก';
  const status=populationRequest?'<p class="subtle" role="status">กำลังอ่านข้อมูล HDC…</p>':hdcMessage?`<p class="subtle" role="status">${e(hdcMessage)}</p>`:'';
- return panel('ประชากรในพื้นที่รับผิดชอบ',table(['หน่วยบริการ',...headings],body)+`<p class="subtle">ข้อมูลกรอกใช้ปีงบประมาณที่เลือก • ก่อนปรับ = type1 + type3 • หลังปรับ = type1c + type2c</p><p class="subtle">ข้อมูล HDC ถึงวันที่ ${e(formatSourceDate(source?.source_date))} · <a href="${e(link)}">เปิดรายงาน HDC จำแนกตาม TYPEAREA</a></p>${status}`,'จำนวนคน • ปีงบประมาณ '+state.year);
+ return panel('ประชากรในพื้นที่รับผิดชอบ',table(['หน่วยบริการ',...headings],body)+`<p class="subtle">ข้อมูลกรอกใช้ปีงบประมาณที่เลือก • HDC ใช้ฟิลด์ที่ปรับความซ้ำซ้อนแล้ว • เป้าหมาย = type1c + type3c • ทะเบียน = type1c + type2c</p><p class="subtle">ข้อมูล HDC ถึงวันที่ ${e(formatSourceDate(source?.source_date))} · <a href="${e(link)}">เปิดรายงาน HDC จำแนกตาม TYPEAREA</a></p>${status}`,'จำนวนคน • ปีงบประมาณ '+state.year);
 }
 function overview(){
  const totals=summaryTotals();const values=kpis().map(k=>({k,a:aggregate(k)}));const evaluable=values.filter(({k,a})=>k.target!==null&&a.value!==null&&!a.partial&&k.direction!=='INFORMATION');const passed=evaluable.filter(({k,a})=>kpiStatus(a.value,k).key==='pass').length;const opd=state.kpis.find(k=>k.table==='s_opd_all');const opdValue=aggregate(opd);
