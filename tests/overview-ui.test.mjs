@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {countOverviewKpis,overviewProgress,overviewKpiGroups} from '../src/views/overview-ui.js';
+
+test('Overview counts partition the same KPI list used for cards',()=>{
+ const k={target:90,direction:'HIGHER_BETTER'};
+ const items=[{k,a:{value:90}},{k,a:{value:89}},{k,a:{value:100,partial:true}},{k:{...k,target:null},a:{value:100}}];
+ const counts=countOverviewKpis(items);
+ assert.deepEqual(counts,{pass:1,fail:1,unassessed:2});
+ assert.equal(Object.values(counts).reduce((sum,n)=>sum+n,0),items.length);
+});
+
+test('Progress shows real zero, unavailable denominator and over-budget percentage',()=>{
+ assert.match(overviewProgress('KPI',0,12),/value="0".*aria-valuetext="0%"/);
+ assert.doesNotMatch(overviewProgress('งบประมาณ',4,0),/<progress/);
+ assert.match(overviewProgress('งบประมาณ',105,100),/value="100".*aria-valuetext="105%"/);
+});
+
+test('Accordion groups show counts and open the selected category',()=>{
+ const html=overviewKpiGroups([{category:'NCD'},{category:'NCD'},{category:'วัคซีนเด็ก'}],items=>String(items.length),'วัคซีนเด็ก');
+ assert.match(html,/NCD<\/span><span class="overview-kpi-count">2 ตัวชี้วัด/);
+ assert.match(html,/<details class="overview-kpi-group" open><summary><span>วัคซีนเด็ก/);
+});

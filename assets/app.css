@@ -134,3 +134,57 @@ header{height:auto;min-height:77px;padding-top:10px;padding-bottom:10px;flex-wra
 .area-kpi-summary .kpi-summary-items{margin:.5em 0 0;padding-inline-start:1.25em;min-width:14rem}
 .area-kpi-summary .kpi-summary-items li+li{margin-top:.4em}
 .area-kpi-summary summary{cursor:pointer;font-weight:600}
+
+/* Organization overview */
+body[data-route="overview"] main{padding-top:clamp(14px,2vw,26px);min-width:0}
+body[data-route="overview"] .page-heading{margin-bottom:14px;gap:12px}
+body[data-route="overview"] #page-description{margin-bottom:0}
+.overview-heading-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;min-width:0}
+.overview-heading-actions button{white-space:normal}
+body[data-route="overview"] .filters{padding:12px;gap:10px}
+body[data-route="overview"] .filters label,body[data-route="overview"] .filters select{min-width:0;max-width:100%}
+body[data-route="overview"] .filters select{width:100%}
+body[data-route="overview"] .grid>*{min-width:0}
+body[data-route="overview"] .overview-primary-stats,body[data-route="overview"] .overview-secondary-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr))}
+body[data-route="overview"] .grid.two-columns,body[data-route="overview"] .grid.half-columns{grid-template-columns:repeat(2,minmax(0,1fr))}
+.stat-unavailable p{margin:.45em 0;color:var(--muted);font-size:.93rem;font-weight:500;overflow-wrap:anywhere}
+.overview-progress{display:flex;align-items:center;gap:.55rem;margin-top:.6rem}
+.overview-progress progress{appearance:none;flex:1;min-width:0;height:.55rem;border:none;border-radius:999px;background:var(--line);overflow:hidden;color:var(--teal)}
+.overview-progress progress::-webkit-progress-bar{background:var(--line)}
+.overview-progress progress::-webkit-progress-value{background:var(--teal)}
+.overview-progress progress::-moz-progress-bar{background:var(--teal)}
+.overview-progress span{font-size:.85rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.overview-progress-note{margin:.55rem 0 0}
+.overview-kpi-status{display:grid;gap:.28rem;margin:.65rem 0 0;padding:.55rem 0 0;border-top:1px solid var(--line);font-size:.82rem}
+.overview-kpi-status>div{display:flex;gap:.45rem;justify-content:space-between;align-items:baseline}
+.overview-kpi-status dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums}
+.overview-kpi-groups{display:grid;gap:10px;min-width:0}
+.overview-kpi-group{border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);min-width:0}
+.overview-kpi-group>summary{cursor:pointer;padding:.8rem 1rem;font-weight:650;overflow-wrap:anywhere}
+.overview-kpi-count{display:inline-block;padding:.15em .55em;margin-inline-start:.55em;border-radius:999px;border:1px solid var(--line);font-weight:500;font-size:.8em;color:var(--muted)}
+.overview-kpi-group .kpi-grid{padding:0 .8rem .8rem;margin:0}
+.eye-mode body[data-route="overview"] .overview-primary-stats .feature{background:var(--surface);border-color:var(--teal);color:var(--ink)}
+@media(min-width:1024px){
+ body[data-route="overview"] header{flex-wrap:nowrap;height:auto;min-height:68px;gap:12px;padding-block:8px}
+ body[data-route="overview"] .header-left,body[data-route="overview"] .header-actions{min-width:0}
+ body[data-route="overview"] .header-actions{width:auto;flex:0 1 auto;justify-content:flex-end}
+ body[data-route="overview"] .municipality{overflow-wrap:anywhere}
+ body[data-route="overview"] .display-controls{min-width:0;flex-wrap:wrap}
+ body[data-route="overview"] .filters{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media(min-width:800px){
+ body[data-route="overview"] .overview-primary-stats>.feature{grid-column:span 2}
+}
+@media(min-width:768px) and (max-width:1023px){
+ body[data-route="overview"] .filters{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(min-width:600px) and (max-width:767px){
+ body[data-route="overview"] .filters{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:800px){
+ body[data-route="overview"] .grid.two-columns,body[data-route="overview"] .grid.half-columns,body[data-route="overview"] .overview-kpi-group .kpi-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:599px){
+ body[data-route="overview"] .filters{grid-template-columns:minmax(0,1fr)}
+ body[data-route="overview"] .overview-heading-actions{justify-content:flex-start}
+}
