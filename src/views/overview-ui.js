@@ -25,3 +25,8 @@ export function overviewKpiGroups(kpis,renderCards,category){
  if(!groups.size)return renderCards([]);
  return `<div class="overview-kpi-groups">${[...groups].map(([label,items])=>`<details class="overview-kpi-group"${category===label?' open':''}><summary><span>${e(label)}</span><span class="overview-kpi-count">${items.length} ตัวชี้วัด</span></summary>${renderCards(items)}</details>`).join('')}</div>`;
 }
+
+export function countPublishedPersonnel(rows,facilities,includeOrganization=false){
+ const codes=new Set(facilities.map(unit=>unit.facility_code));
+ return new Set(rows.filter(person=>person.active&&person.published&&(codes.has(person.facility_code)||(includeOrganization&&!person.facility_code))).map(person=>person.id)).size;
+}

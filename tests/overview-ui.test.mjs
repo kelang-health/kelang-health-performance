@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {countOverviewKpis,overviewProgress,overviewKpiGroups} from '../src/views/overview-ui.js';
+import {countOverviewKpis,overviewProgress,overviewKpiGroups,countPublishedPersonnel} from '../src/views/overview-ui.js';
 
 test('Overview counts partition the same KPI list used for cards',()=>{
  const k={target:90,direction:'HIGHER_BETTER'};
@@ -20,4 +20,17 @@ test('Accordion groups show counts and open the selected category',()=>{
  const html=overviewKpiGroups([{category:'NCD'},{category:'NCD'},{category:'วัคซีนเด็ก'}],items=>String(items.length),'วัคซีนเด็ก');
  assert.match(html,/NCD<\/span><span class="overview-kpi-count">2 ตัวชี้วัด/);
  assert.match(html,/<details class="overview-kpi-group" open><summary><span>วัคซีนเด็ก/);
+});
+
+test('Personnel count is unique, published, active, and follows the selected units',()=>{
+ const rows=[
+  {id:'one',facility_code:'06116',active:true,published:true},
+  {id:'one',facility_code:'06116',active:true,published:true},
+  {id:'two',facility_code:'06117',active:true,published:true},
+  {id:'three',facility_code:'06116',active:true,published:false},
+  {id:'four',facility_code:'06116',active:false,published:true},
+  {id:'director',facility_code:null,active:true,published:true}
+ ];
+ assert.equal(countPublishedPersonnel(rows,[{facility_code:'06116'}]),1);
+ assert.equal(countPublishedPersonnel(rows,[{facility_code:'06116'},{facility_code:'06117'}],true),3);
 });

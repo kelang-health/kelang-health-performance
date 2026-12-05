@@ -230,3 +230,10 @@ body[data-route="overview"] .stat.stat-attention,
 .overview-kpi-status .overview-status-muted{color:var(--muted)}
 body[data-route="overview"] :is(button,select,summary,a):focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 body[data-route="overview"] #navigation a:focus-visible{outline-color:#d9f4ed;outline-offset:-2px}
+
+.overview-population-values{display:grid;gap:.55rem;margin:.65rem 0 .4rem}
+.overview-population-values>div{border-bottom:1px solid var(--line);padding-bottom:.5rem}
+.overview-population-values dt{font-size:.82rem;color:var(--muted)}
+.overview-population-values dd{margin:.15rem 0 0;overflow-wrap:anywhere}
+.overview-population-values dd strong{font-variant-numeric:tabular-nums;color:var(--ink)}
+.overview-population-values dd small{display:block}

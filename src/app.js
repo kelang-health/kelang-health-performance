@@ -1,5 +1,5 @@
 import {icon,statusIcon} from './utils/ui-icons.js';
-import {countOverviewKpis,overviewProgress,overviewKpiGroups} from './views/overview-ui.js';
+import {countOverviewKpis,overviewProgress,overviewKpiGroups,countPublishedPersonnel} from './views/overview-ui.js?v=1.117';
 import {populationComparison,populationReportTable} from './utils/population-comparison.js?v=1.113';
 import {areaKpiAssessment,summarizeAreaKpis, renderAreaKpiSummary} from './views/area-kpi-summary.js';
 import {groupHdcReports, mergeHdcReports, reportHash, heatmapHash, areaHash, areaFiscalYear} from './utils/hdc-report-navigation.js?v=1.111';
@@ -55,7 +55,7 @@ function admin(){return !!currentSession()&&!mustChangePassword()&&state.permiss
 function currentKpi(){const available=kpis();return available.find(k=>k.kpi_id===state.kpi)??available[0]??state.kpis[0];}
 function kpiSelect(){const k=currentKpi();return `<label>ตัวชี้วัด<select id="kpi-selector">${kpis().map(v=>`<option value="${e(v.kpi_id)}" ${k?.kpi_id===v.kpi_id?'selected':''}>${e(v.name)}</option>`).join('')}</select></label><button data-live-hdc="${e(k.kpi_id)}" ${state.loading?'disabled':''}>ดึง API สด KPI นี้</button>`;}
 function kpiCards(list=kpis()){if(!list.length)return '<div class="empty">ยังไม่มี KPI ที่พร้อมแสดงสำหรับปีและช่วงเวลาที่เลือก</div>';return `<div class="grid kpi-grid">${list.map(k=>{const a=aggregate(k),status=['area','overview'].includes(state.route)&&areaKpiAssessment(k,a)==='unassessed'?{key:'info',text:'ยังประเมินไม่ได้'}:kpiStatus(a.value,k);return `<button class="panel kpi-card" data-kpi="${k.kpi_id}"><h3>${e(k.name)}</h3><div class="kpi-value">${e(valueLabel(a.value,k))}</div>${badge(status)}<div class="kpi-meta">${k.scope==='AREA'?'พื้นที่ 7 หน่วย':'บริการ 8 หน่วย'} • มีข้อมูล ${a.complete}/${a.expected}<br>เป้าหมาย ${k.target===null?'— ไม่ระบุ':fmt(k.target,1)+'%'}${a.partial?' • ข้อมูลไม่ครบ':''}</div></button>`;}).join('')}</div>`;}
-function summaryTotals(){const allowed=facilities();const codes=new Set(allowed.filter(f=>f.area_unit).map(f=>f.facility_code));const population=profileRows('hp_population').filter(r=>codes.has(r.facility_code));const staff=profileRows('hp_staff');const vhv=profileRows('hp_volunteers');const budget=profileRows('hp_budget_monthly').filter(r=>r.review_status==='accepted');const finance=profileRows('hp_finance_monthly').filter(r=>r.review_status==='accepted');return {households:sum(population.map(r=>r.households)),communities:sum(population.map(r=>r.communities)),staff:sum(staff.map(r=>r.staff_count)),support:sum(staff.map(r=>r.support_count)),volunteers:sum(vhv.map(r=>r.volunteer_count)),budget:sum(budget.map(r=>r.amount)),finance:sum(finance.map(r=>r.amount))};}
+function summaryTotals(){const allowed=facilities();const codes=new Set(allowed.filter(f=>f.area_unit).map(f=>f.facility_code));const population=profileRows('hp_population').filter(r=>codes.has(r.facility_code));const vhv=profileRows('hp_volunteers');const budget=profileRows('hp_budget_monthly').filter(r=>r.review_status==='accepted');const finance=profileRows('hp_finance_monthly').filter(r=>r.review_status==='accepted');return {households:sum(population.map(r=>r.households)),communities:sum(population.map(r=>r.communities)),volunteers:sum(vhv.map(r=>r.volunteer_count)),budget:sum(budget.map(r=>r.amount)),finance:sum(finance.map(r=>r.amount))};}
 let populationRequest;
 async function loadPopulationSnapshot(force=false){
  if(populationRequest||(!force&&state.populationSnapshot))return;
@@ -84,6 +84,18 @@ function overviewStat(label,value,note='',symbol=''){
   ? `<div class="stat stat-unavailable"><div class="stat-label">${icon(symbol)}<span>${e(label)}</span></div><p>${state.loading?'กำลังอ่านข้อมูล':'ยังไม่มีข้อมูลปี '+state.year}</p>${note?`<small>${e(note)}</small>`:''}</div>`
   : stat(label,fmt(value),note,false,'',symbol);
 }
+function overviewPopulationCard(population){
+ const measures=[['entered','ข้อมูลกรอกในระบบ'],['target','ประชากรเป้าหมาย HDC'],['registered','ประชากรทะเบียน HDC']];
+ const rows=measures.map(([key,label])=>{
+  const measure=population.totals[key];
+  const pending=key==='entered'?state.loading:populationRequest;
+  const empty=pending?'กำลังอ่านข้อมูล':key==='entered'?'ยังไม่มีข้อมูลปี '+state.year:'ยังไม่มีข้อมูล';
+  const value=measure.value===null?`<span class="subtle">${e(empty)}</span>`:`<strong>${fmt(measure.value)} คน</strong>`;
+  const partial=measure.value!==null&&measure.count<population.rows.length?`<small>มีข้อมูล ${measure.count}/${population.rows.length} หน่วย</small>`:'';
+  return `<div><dt>${label}</dt><dd>${value}${partial}</dd></div>`;
+ }).join('');
+ return `<div class="stat overview-population-card"><div class="stat-label">${icon('users')}<span>ประชากรพื้นที่</span></div><dl class="overview-population-values">${rows}</dl><small>ปีงบประมาณ ${state.year}</small></div>`;
+}
 function overview(){
  const totals=summaryTotals();
  const list=kpis();
@@ -94,10 +106,13 @@ function overview(){
  const kpiProgress=overviewProgress('สัดส่วน KPI ผ่านเกณฑ์จากตัวที่ประเมินได้',counts.pass,evaluable);
  const opd=state.kpis.find(k=>k.table==='s_opd_all');const opdValue=aggregate(opd);
  const source=state.populationSnapshot?.[state.year];
- const population=populationComparison(facilities(),data('hp_population'),source?.rows??[],state.year);
+ const selectedUnits=facilities();
+ const population=populationComparison(selectedUnits,data('hp_population'),source?.rows??[],state.year);
+ const registryAvailable=Object.hasOwn(state.profile.tables,'hp_personnel')&&!state.profile.errors.some(error=>error.table==='hp_personnel');
+ const personnel=registryAvailable?countPublishedPersonnel(data('hp_personnel'),selectedUnits,state.facility==='all'&&state.scope==='all'):null;
  const kpiCard=stat('KPI ผ่านเกณฑ์',`${counts.pass} / ${evaluable}`,`ประเมินได้ ${evaluable} จาก ${list.length} ตัวชี้วัดที่แสดง`,true,kpiProgress+statuses,'target');
- const cards=kpiCard+stat('KPI ต้องเร่ง',counts.fail,'รวมตัวที่ยังไม่ถึงเป้า',false,'','alert','stat-attention')+stat('หน่วยบริการทั้งหมด','8','รวมผลงานบริการครบ 8 แห่ง',false,'','clinic')+stat('หน่วยพื้นที่รับผิดชอบ','7','ประชากรพื้นที่ • ไม่รวมรหัส 45030',false,'','target')+(published(opd)?overviewStat('OPD รวม',opdValue.value,`มีข้อมูล ${opdValue.complete}/${opdValue.expected} หน่วย`,'users'):'')+overviewStat('ประชากรพื้นที่ (ข้อมูลกรอก)',population.totals.entered.value,'ข้อมูลพื้นฐานปีงบประมาณที่เลือก','users');
- const metrics=overviewStat('หลังคาเรือน',totals.households,'','home')+overviewStat('ชุมชน',totals.communities,'','community')+overviewStat('บุคลากร',totals.staff,'เจ้าหน้าที่ ไม่รวมบุคลากรสนับสนุน','users')+overviewStat('อสม.',totals.volunteers,'','user');
+ const cards=kpiCard+stat('KPI ต้องเร่ง',counts.fail,'รวมตัวที่ยังไม่ถึงเป้า',false,'','alert','stat-attention')+stat('หน่วยบริการทั้งหมด','8','รวมผลงานบริการครบ 8 แห่ง',false,'','clinic')+stat('หน่วยพื้นที่รับผิดชอบ','7','ประชากรพื้นที่ • ไม่รวมรหัส 45030',false,'','target')+(published(opd)?overviewStat('OPD รวม',opdValue.value,`มีข้อมูล ${opdValue.complete}/${opdValue.expected} หน่วย`,'users'):'')+overviewPopulationCard(population);
+ const metrics=overviewStat('หลังคาเรือน',totals.households,'','home')+overviewStat('ชุมชน',totals.communities,'','community')+(personnel===null?stat('บุคลากร',state.loading?'กำลังอ่านทะเบียน':'อ่านทะเบียนไม่สำเร็จ','ทะเบียนบุคลากร',false,'','users','stat-unavailable'):stat('บุคลากร',fmt(personnel)+' คน','ทะเบียนปัจจุบัน • รายชื่อที่เปิดเผยและยังปฏิบัติงาน',false,'','users'))+overviewStat('อสม.',totals.volunteers,'','user');
  const finance=stat('แผนเงินที่ยืนยันแล้ว',fmt(totals.budget,2),'บาท • รายการซ้ำรอตรวจสอบ',false,'','wallet')+stat('เบิกจ่ายสะสม',fmt(totals.finance,2),'บาท • ตามช่วงเวลาที่เลือก',false,overviewProgress('เบิกจ่ายสะสมเทียบกับแผนเงินที่ยืนยันแล้ว',totals.finance,totals.budget),'wallet');
  const top=values.filter(({k,a})=>k.unit==='%'&&k.target!==null&&a.value!==null&&!a.partial).map(({k,a})=>({k,a,gap:k.direction==='LOWER_BETTER'?k.target-a.value:a.value-k.target})).sort((a,b)=>b.gap-a.gap);
  const gapTable=items=>table(['ตัวชี้วัด','ผลงาน','ผลต่างจากเป้า'],items.map(({k,a,gap})=>[`<button class="table-link" data-kpi="${k.kpi_id}">${e(k.name)}</button>`,e(valueLabel(a.value,k)),`${gap>=0?'+':''}${fmt(gap,1)} จุดร้อยละ`]));
