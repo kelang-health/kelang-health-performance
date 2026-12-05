@@ -3,9 +3,9 @@ const measure = /^(?:(?:result|target|total|numerator|denominator|count|rate|per
 
 const labels = new Map([['s_ddd1',['genericname']],['s_ddd2',['class']],['s_death_diag_sex_age',['sex','diagcode','groupcode']],['s_mental_group',['groupcode']]]);
 
-export function reportRows(rows,table){
+export function reportRows(rows,table,kpiFields=[]){
  return rows.map(row=>Object.fromEntries(Object.entries(row).filter(([field,value])=>
-  metadata.has(field) || (labels.get(table)?.includes(field) && (typeof value==='number' || (typeof value==='string' && value.length<=200))) || (measure.test(field) && ['number','string'].includes(typeof value) &&
+  metadata.has(field) || (labels.get(table)?.includes(field) && (typeof value==='number' || (typeof value==='string' && value.length<=200))) || ((measure.test(field) || kpiFields.some(name=>field===name||(field.startsWith(name)&&/^\d{1,2}$/.test(field.slice(name.length))))) && ['number','string'].includes(typeof value) &&
    String(value).trim()!=='' && Number.isFinite(Number(value)))
  )));
 }

@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import {groupHdcReports,mergeHdcReports,reportHash} from '../src/utils/hdc-report-navigation.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {reportRows} from '../src/utils/hdc-report-fields.js';
@@ -18,4 +20,23 @@ test('HDC reports use the selected year and facility and label stale results',()
  assert.match(html,/offline/);
  assert.match(html,/"Unit A","0"/);
  assert.doesNotMatch(html,/06117/);
+});
+
+test('All 29 configured KPIs have a report deep link in the grouped catalog',()=>{
+ const catalog=JSON.parse(fs.readFileSync(new URL('../src/config/hdc-reports.json',import.meta.url)));
+ const kpis=JSON.parse(fs.readFileSync(new URL('../src/config/kpi-master.json',import.meta.url)));
+ const merged=mergeHdcReports(catalog,kpis);
+ assert.equal(merged.length,122);
+ for(const kpi of kpis){
+  const report=merged.find(item=>item.table===kpi.table);
+  const route=reportHash({table:kpi.table,year:2569,facility:'06116',period:'q2'});
+  assert.ok(report.kpiFields.includes(kpi.numerator_field));
+  assert.equal(new URLSearchParams(route.split('?')[1]).get('report'),report.table);
+  assert.match(route,/year=2569&facility=06116&period=q2$/);
+ }
+ const groups=groupHdcReports(merged);
+ assert.equal(groups[0].label,'ประชากรและสถิติชีพ');
+ assert.deepEqual(groups.find(group=>group.label==='วัคซีนและสร้างเสริมภูมิคุ้มกันโรค').reports.map(r=>r.table),['s_epi_complete','s_epi2','s_epi3','s_epi5']);
+ assert.ok(groups.find(group=>group.label==='คัดกรองและเฝ้าระวังมะเร็ง').reports.some(r=>r.table==='s_breast_screen'));
+ assert.ok(groups.find(group=>group.label==='ทันตสุขภาพ').reports.some(r=>r.table==='s_dental_2'));
 });
