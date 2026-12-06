@@ -7,7 +7,7 @@ const out=path.join(base,'dist');fs.mkdirSync(out,{recursive:true});
 for(const file of ['index.html','404.html','.nojekyll'])if(fs.existsSync(path.join(base,file)))fs.copyFileSync(path.join(base,file),path.join(out,file));
 for(const dir of ['assets','src'])fs.cpSync(path.join(base,dir),path.join(out,dir),{recursive:true});
 fs.mkdirSync(path.join(out,'data'),{recursive:true});
-for(const file of ['hdc-snapshot.json','hdc-reports.json'])if(fs.existsSync(path.join(base,'data',file)))fs.copyFileSync(path.join(base,'data',file),path.join(out,'data',file));
+for(const file of ['hdc-snapshot.json','hdc-reports.json','hdc-ncd-history.json'])if(fs.existsSync(path.join(base,'data',file)))fs.copyFileSync(path.join(base,'data',file),path.join(out,'data',file));
 const readJson=file=>JSON.parse(fs.readFileSync(path.join(base,file),'utf8'));
 const populationReport=readJson('src/config/hdc-reports.json').find(report=>report.table===populationReportTable);
 const population=populationSnapshot(readJson('data/hdc-reports.json').datasets,populationReport.report_id);
