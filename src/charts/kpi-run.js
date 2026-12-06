@@ -1,6 +1,6 @@
 import {escapeHtml as e} from '../utils/core.js';
 
-export function runChart(series,labels,format){
+export function runChart(series,labels,format,chartLabel='Run chart รายเดือน ดูตัวเลขได้ในตาราง'){
  const values=series.flatMap(item=>item.values).filter(Number.isFinite);
  if(!values.length)return '<p>ไม่มีข้อมูลเปรียบเทียบ</p>';
  const width=760;
@@ -13,8 +13,8 @@ export function runChart(series,labels,format){
   return (Number.isFinite(previous)?`<line x1="${x(i-1)}" y1="${y(previous)}" x2="${x(i)}" y2="${y(value)}" stroke="currentColor" ${j?'stroke-dasharray="5 4"':''}/>`:'')+
    `<circle cx="${x(i)}" cy="${y(value)}" r="4" stroke="currentColor" fill="${j?'var(--surface)':'currentColor'}"><title>${e(label)} · ${e(labels[i])} · ${e(format(value))}</title></circle>`;
  }).join('')).join('');
- return `<div class="chart-scroll"><svg class="chart" viewBox="0 0 ${width} 245" role="img" aria-label="Run chart รายเดือน ดูตัวเลขได้ในตาราง">
+ return `<div class="chart-scroll"><svg class="chart" viewBox="0 0 ${width} 245" role="img" aria-label="${e(chartLabel)}">
  <path d="M65 40 V205 H725" stroke="currentColor" fill="none"/><text x="60" y="44" text-anchor="end" fill="currentColor">${e(format(max))}</text>
  ${lines}${labels.map((label,i)=>`<text x="${x(i)}" y="228" text-anchor="middle" fill="currentColor">${e(label)}</text>`).join('')}</svg></div>
- <p class="subtle">${e(series[0].label)} เส้นทึบ • ${e(series[1].label)} เส้นประ</p>`;
+ ${series.length>1?`<p class="subtle">${e(series[0].label)} เส้นทึบ • ${e(series[1].label)} เส้นประ</p>`:''}`;
 }

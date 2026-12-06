@@ -1,7 +1,7 @@
 import {crossDiseaseTotal,metricUnit,metricNote} from '../utils/kpi-metric-kind.js';
 import {diseaseSummary,filterDisease} from './disease-summary.js';
 import {rateToggle} from './rate-toggle.js';
-import {number,sum,percent,ncdSummary,periodMatches,escapeHtml as e} from '../utils/core.js';
+import {number,sum,percent,ncdSummary,periodMatches,formatSourceDate,escapeHtml as e} from '../utils/core.js';
 import {columnChart} from './charts.js';
 const fmt=(v,d=0)=>v===null?'—':v.toLocaleString('th-TH',{maximumFractionDigits:d});
 const colors=['#96ccfa','#f58cb4','#ffcf82','#a7d7aa','#cb95d9','#81dce5'];
@@ -50,12 +50,13 @@ export function ncdHdcComparison(results){
  const rows=hdcGroups.map(({id,label,tone})=>{
   const result=results.get(id),value=result?.value;
   const available=Number.isFinite(value);
-  const missing=id==='S_DM_SCREEN_FOLLOW'?'ยังไม่มีข้อมูล HDC รายหน่วย':'ไม่มีข้อมูลที่แสดงได้';
+  const missing=id==='S_DM_SCREEN_FOLLOW'?'ไม่มีข้อมูลสำหรับช่วงหรือหน่วยที่เลือก':'ไม่มีข้อมูลที่แสดงได้';
   const coverage=result?.partial?' <small>ข้อมูล '+result.complete+'/'+result.expected+' หน่วย</small>':'';
+  const stamp=result?.historyDate?' <small>ข้อมูลย้อนหลัง '+e(formatSourceDate(result.historyDate))+'</small>':'';
   return `<li class="ncd-hdc-row ${tone}">
    <span class="ncd-hdc-label">${e(label)}${coverage}</span>
    <span class="ncd-hdc-track" aria-hidden="true">${available?`<span class="ncd-hdc-fill" style="width:${Math.max(0,value)/maximum*100}%"></span>`:''}</span>
-   <span class="ncd-hdc-value">${available?fmt(value,1)+'%':'— <small>'+missing+'</small>'}</span>
+   <span class="ncd-hdc-value">${available?fmt(value,1)+'%'+stamp:'— <small>'+missing+'</small>'}</span>
   </li>`;
  }).join('');
  const ticks=[0,.25,.5,.75,1].map(f=>`<span>${fmt(maximum*f,1)}%</span>`).join('');

@@ -326,3 +326,5 @@ body[data-route="manage"] .manage-section{min-width:0}
  color:var(--status-muted);
  background:var(--status-muted-bg);
 }
+
+.ncd-history .chart{min-width:650px}

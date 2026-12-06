@@ -1,3 +1,4 @@
+import {ncdHistoryMetrics,ncdHistoryKpi,ncdHistoryView,ncdAnnualPoints} from './views/ncd-history.js';
 import {metricNote} from './utils/kpi-metric-kind.js';
 import {kpiForYear,comparableFormulas,legacyFiscalYear} from './utils/kpi-versions.js';
 import {noComparison,pairedPeriods,pointRecords} from './utils/kpi-comparison.js';
@@ -274,18 +275,53 @@ function trend(){
 function compare(){const units=state.facilities.filter(f=>state.selected.has(f.facility_code));const selectors=`<div class="facility-list">${state.facilities.map(f=>`<label><input type="checkbox" data-compare="${f.facility_code}" ${state.selected.has(f.facility_code)?'checked':''}>${e(f.short_name)}</label>`).join('')}</div>`;if(units.length<2)return selectors+'<div class="notice">เลือกอย่างน้อย 2 หน่วยบริการเพื่อเปรียบเทียบ</div>';const k=currentKpi();const rows=recordSet(k).filter(r=>state.selected.has(r.facility.facility_code));const resource=units.map(f=>{const code=f.facility_code;const pop=data('hp_population').find(r=>r.facility_code===code&&+r.fiscal_year===state.year);const staff=data('hp_staff').filter(r=>r.facility_code===code&&+r.fiscal_year===state.year);const vhv=data('hp_volunteers').find(r=>r.facility_code===code&&+r.fiscal_year===state.year);const budget=sum(profileRows('hp_budget_monthly').filter(r=>r.facility_code===code&&r.review_status==='accepted').map(r=>r.amount));const finance=sum(profileRows('hp_finance_monthly').filter(r=>r.facility_code===code&&r.review_status==='accepted').map(r=>r.amount));const ncd=sum(ncdSummary(profileRows('hp_ncd_monthly').filter(r=>r.facility_code===code)).map(r=>r.total));const cd=sum(profileRows('hp_cd_monthly').filter(r=>r.facility_code===code).map(r=>r.case_count));return [e(f.short_name),f.area_unit?fmt(pop?.population):'N/A',fmt(sum(staff.map(r=>r.staff_count))),fmt(vhv?.volunteer_count),fmt(budget,2),fmt(finance,2),fmt(ncd),fmt(cd)];});return selectors+panel('เปรียบเทียบผลงาน HDC',`<div class="controls">${kpiSelect()}</div>${bars(rows.map(r=>({label:r.facility.short_name,value:r.value})),Number.isFinite(k.target)?k.target:null,v=>valueLabel(v,k))}${metricTable(rows,k)}${columnChart(rows.filter(r=>r.eligible).map(r=>({label:r.facility.short_name,values:r.series.map(p=>p.value)})),monthNames,Number.isFinite(k.target)?k.target:null)}`)+panel('ทรัพยากรและ Hospital Profile',table(['หน่วยบริการ','ประชากรพื้นที่','บุคลากร','อสม.','งบประมาณ','เบิกจ่าย','NCD','โรคติดต่อ'],resource),'ค่าโรครวมใช้เปรียบเทียบภาระข้อมูล ไม่ใช่จำนวนบุคคลไม่ซ้ำ');}
 function profile(){let f=state.facilities.find(f=>f.facility_code===state.facility)??state.facilities[0];const code=f.facility_code;const pop=data('hp_population').find(r=>r.facility_code===code&&+r.fiscal_year===state.year);const staff=data('hp_staff').filter(r=>r.facility_code===code&&+r.fiscal_year===state.year);const vhv=data('hp_volunteers').find(r=>r.facility_code===code&&+r.fiscal_year===state.year);const detail=data('hp_facility_profiles').find(r=>r.facility_code===code);const count=sum(staff.map(r=>r.staff_count));const support=sum(staff.map(r=>r.support_count));const totals={budget:sum(data('hp_budget_monthly').filter(r=>r.facility_code===code&&+r.fiscal_year===state.year&&r.review_status==='accepted').map(r=>r.amount)),finance:sum(data('hp_finance_monthly').filter(r=>r.facility_code===code&&periodMatches(r,state.year,state.period)&&r.review_status==='accepted').map(r=>r.amount))};const ratio=(a,b)=>number(a)!==null&&number(b)>0?'1 : '+fmt(a/b):'—';return panel(f.facility_name,`<div class="link-row"><span class="inline-code">รหัส ${code}</span><span>${f.area_unit?'หน่วยพื้นที่รับผิดชอบ':'หน่วยบริการ ไม่มีประชากรพื้นที่รับผิดชอบ'}</span><span>${e(detail?.address??'ที่อยู่: — ไม่มีข้อมูลต้นทาง')}</span></div>`, '',canEdit(code)?`<button class="primary" data-edit-profile="${code}">แก้ไขข้อมูลพื้นฐาน</button>`:'')+`<div class="grid stats">${stat('ประชากร',f.area_unit?fmt(pop?.population):'N/A','พื้นที่รับผิดชอบ',true)}${stat('หลังคาเรือน',f.area_unit?fmt(pop?.households):'N/A')}${stat('ชุมชน',f.area_unit?fmt(pop?.communities):'N/A')}${stat('เจ้าหน้าที่',fmt(count))}${stat('บุคลากรสนับสนุน',fmt(support))}${stat('อสม.',fmt(vhv?.volunteer_count))}${stat('ประชากรชาย',f.area_unit?fmt(pop?.male):'N/A')}${stat('ประชากรหญิง',f.area_unit?fmt(pop?.female):'N/A')}</div>`+`<div class="grid half-columns">${panel('กำลังคนและสัดส่วนรับผิดชอบ',table(['รายการ','จำนวน'],[['ประชากรต่อเจ้าหน้าที่',f.area_unit?ratio(pop?.population,count):'N/A'],['หลังคาเรือนต่อ อสม.',f.area_unit?ratio(pop?.households,vhv?.volunteer_count):'N/A'],...staff.map(r=>[e(r.profession),fmt(r.staff_count)])]))}${panel('งบประมาณ',table(['รายการ','บาท'],[['แผนที่ยืนยันแล้ว',fmt(totals.budget,2)],['เบิกจ่าย',fmt(totals.finance,2)],['คงเหลือ',totals.budget!==null&&totals.finance!==null?fmt(totals.budget-totals.finance,2):'—'],['ร้อยละเบิกจ่าย',fmt(percent(totals.finance,totals.budget),2)+'%']]))}</div>`+panel('HDC Performance',table(['ตัวชี้วัด','ตัวตั้ง','ตัวหาร','ผลงาน','สถานะ'],yearKpis().filter(published).map(k=>{const r=recordSet(k).find(r=>r.facility.facility_code===code);return [`<button class="table-link" data-kpi="${k.kpi_id}" data-detail-facility="${code}">${e(k.name)}</button>`,r?.eligible?fmt(r.numerator):'N/A',r?.eligible?fmt(r.denominator):'N/A',r?.eligible?e(valueLabel(r.value,k)):'N/A',r?.eligible?badge(kpiStatus(r.value,k,r)):badge({key:'na',text:'N/A – ไม่อยู่ในกลุ่มประเมิน'})];})))+panel('โรคเรื้อรังและโรคติดต่อ',table(['กลุ่ม','โรค','จำนวน'],[...ncdSummary(data('hp_ncd_monthly').filter(r=>r.facility_code===code&&periodMatches(r,state.year,state.period))).map(r=>['NCD',e(r.disease),fmt(r.total)]),...data('hp_cd_monthly').filter(r=>r.facility_code===code&&periodMatches(r,state.year,state.period)).map(r=>['โรคติดต่อ',e(r.disease),fmt(r.case_count)])]),'จำนวนรวมรายโรคอาจนับคนเดียวในหลายโรคได้')+panel('ข้อมูลเพิ่มเติม',e(detail?.notes??'— ยังไม่มีข้อมูลเพิ่มเติม'),'วันที่ข้อมูลพื้นฐานต้นทาง: '+formatSourceDate(pop?.source_updated_at));}
 function finance(){const units=facilities();const rows=units.map(f=>{const budget=sum(profileRows('hp_budget_monthly').filter(r=>r.facility_code===f.facility_code&&r.review_status==='accepted').map(r=>r.amount));const spent=sum(profileRows('hp_finance_monthly').filter(r=>r.facility_code===f.facility_code&&r.review_status==='accepted').map(r=>r.amount));return {f,budget,spent,remaining:budget!==null&&(spent!==null||state.year>=2570)?budget-(spent??0):null,rate:percent(spent,budget)};});const totals=summaryTotals();const monthly=fiscalMonths.map(m=>sum(profileRows('hp_finance_monthly').filter(r=>+r.period.slice(5,7)===m&&r.review_status==='accepted').map(r=>r.amount)));const pending=profileRows('hp_budget_monthly').filter(r=>r.review_status==='pending');const content=`<div class="grid stats">${stat(state.year>=2570?'วงเงินอนุมัติทั้งปี':'แผนเงินที่ยืนยันแล้ว',fmt(totals.budget,2),'บาท',true)}${stat('เบิกจ่าย',fmt(totals.finance,2),'บาท')}${stat('คงเหลือ',totals.budget!==null&&(totals.finance!==null||state.year>=2570)?fmt(totals.budget-(totals.finance??0),2):'—','บาท')}${stat('ร้อยละเบิกจ่าย',fmt(percent(totals.finance,totals.budget),2)+'%','เทียบแผนเงินทั้งปี')}</div>`;return (state.year>=2570?'<div class="notice">วงเงินแผนที่อนุมัติแล้วปี '+state.year+' · ยอดจ่ายมาจากรายงานที่ยืนยันแล้วในติดตามแผนใช้เงินเท่านั้น ร่างไม่รวมในยอด · — หมายถึงยังไม่รายงาน คงเหลือหักเฉพาะยอดยืนยัน <a href="#spending">เปิดติดตามแผนใช้เงิน →</a></div>':'')+(pending.length?`<div class="notice">มีแผนเงิน ${pending.length} รายการรอตรวจสอบ ไม่รวมในยอดที่ยืนยันแล้ว • ข้อมูลแผนรายปีไม่มีปีระบุ ต้นทางชุดนี้อนุมานเป็น FY2569</div>`:'')+content+panel('งบประมาณรายหน่วยบริการ',table(['หน่วยบริการ','แผนทั้งปี','เบิกจ่าย','คงเหลือ','ร้อยละ'],rows.map(r=>[`<button class="table-link" data-finance="${r.f.facility_code}">${e(r.f.short_name)}</button>`,fmt(r.budget,2),fmt(r.spent,2),fmt(r.remaining,2),fmt(r.rate,2)+'%'])),'คลิกชื่อหน่วยเพื่อดูยอดจ่ายรายเดือน',`<button data-export="finance">ส่งออก CSV</button>`)+panel('ร้อยละการเบิกจ่ายสะสม เปรียบเทียบรายหน่วยบริการ',columnChart([{label:'เบิกจ่าย (%)',values:rows.map(r=>r.rate)}],rows.map(r=>r.f.short_name),80),'เส้นประ: เป้าหมายบริหาร 80% ตามที่ผู้ดูแลกำหนด')+panel('แนวโน้มการเบิกจ่าย',columnChart([{label:'ยอดจ่าย (บาท)',values:monthly}],monthNames))+panel('ยอดเบิกจ่ายรายเดือน',table(['เดือน',...units.map(f=>f.short_name),'รวม'],fiscalMonths.map((m,i)=>[monthNames[i],...units.map(f=>fmt(sum(profileRows('hp_finance_monthly').filter(r=>r.facility_code===f.facility_code&&+r.period.slice(5,7)===m&&r.review_status==='accepted').map(r=>r.amount)),2)),fmt(monthly[i],2)])),'ช่องว่างหมายถึงไม่มีรายการเดือนนั้น ไม่ถือเป็นศูนย์');}
+function ncdHistoryContext(snapshot){
+ const currentUnits=state.facilities.filter(f=>f.active&&f.area_unit).map(f=>f.facility_code).sort();
+ const unit=state.facility==='all'?'ALL_AREA':state.facility;
+ if(unit==='ALL_AREA'&&currentUnits.join(',')!==snapshot.areaUnits.join(','))
+  return {message:'ขอบเขตหน่วยพื้นที่ต่างจากชุดข้อมูลย้อนหลัง เลือกหน่วยบริการรายแห่งเพื่อดูข้อมูล'};
+ const selectedUnit=state.facilities.find(f=>f.facility_code===unit&&f.active&&f.area_unit);
+ if(unit!=='ALL_AREA'&&(!selectedUnit||!snapshot.areaUnits.includes(unit)))
+  return {message:'หน่วยที่เลือกไม่มีข้อมูลในขอบเขตพื้นที่สำหรับชุดย้อนหลัง'};
+ const visible=(metric,year)=>{
+  const id=ncdHistoryKpi(metric);
+  return !id||publicationSetting(data('hp_settings'),id,year).mode!=='hide';
+ };
+ return {unit,name:unit==='ALL_AREA'?'รวม 7 หน่วยพื้นที่':selectedUnit.short_name,visible};
+}
+function ncdHistoryPanel(){
+ const title='แนวโน้มเบาหวานและความดันย้อนหลัง';
+ if(state.ncdHistoryError)return panel(title,'<p>อ่านชุดข้อมูลย้อนหลังไม่สำเร็จ <button id="retry-ncd-history">ลองใหม่</button></p>');
+ if(!state.ncdHistory||state.loading&&!Object.hasOwn(state.profile.tables,'hp_settings'))
+  return panel(title,'<p role="status">กำลังอ่านข้อมูลย้อนหลัง…</p>');
+ if(state.profile.errors.some(error=>error.table==='hp_settings'))
+  return panel(title,'<p>ยังอ่านการตั้งค่าการเผยแพร่ไม่สำเร็จ</p>');
+ const snapshot=state.ncdHistory;
+ const {unit,name,message,visible}=ncdHistoryContext(snapshot);
+ if(message)return panel(title,`<p>${e(message)}</p>`);
+ const metric=state.ncdHistoryMetric??'dm_new_cases';
+ return panel(title,ncdHistoryView({snapshot,metric,unit,name,table,visible}));
+}
 function ncdDashboard(){
  const indicators=kpis().filter(k=>k.category==='NCD'&&k.source==='HDC');
  const content=state.loading&&!indicators.length
   ?'<div class="empty" role="status">กำลังโหลดข้อมูล HDC…</div>'
   :kpiCards(indicators);
- const comparison=ncdHdcComparison(new Map(indicators.map(k=>[k.kpi_id,aggregate(k)])));
+ const comparisons=new Map(indicators.map(k=>[k.kpi_id,aggregate(k)]));
+ if(state.ncdHistory&&state.period==='all'&&state.scope!=='SERVICE'&&
+    Object.hasOwn(state.profile.tables,'hp_settings')&&!state.profile.errors.some(r=>r.table==='hp_settings')){
+  const {unit,visible}=ncdHistoryContext(state.ncdHistory);
+  const entry=unit?ncdAnnualPoints(state.ncdHistory,'dm_suspected_follow_up',unit,visible)
+   .find(({year})=>year===state.year):null;
+  if(Number.isFinite(entry?.point[0]))comparisons.set('S_DM_SCREEN_FOLLOW',{value:entry.point[0],historyDate:entry.point[2]});
+ }
+ const comparison=ncdHdcComparison(comparisons);
  const control=Object.fromEntries(state.kpis.filter(k=>['s_dm_control','s_ht_control'].includes(k.table)&&published(k)).map(k=>[k.table,state.hdc[k.kpi_id]]));
  const context={datasets:state.reportDatasets,control,facilities:state.facilities,year:state.year,period:state.period,facility:state.facility,stageIndex:state.ncdGraphStage,diseaseIndex:state.ncdGraphDisease,sort:state.ncdGraphSort};
  state.ncdStageContext=context;
  const stages=ncdStageTable(context);
  const reportStatus=!state.reportDatasets?(state.reportError?'<p>โหลดข้อมูลผู้ป่วย HDC ไม่สำเร็จ <button id="retry-hdc-reports">ลองใหม่</button></p>':'<p role="status">กำลังโหลดข้อมูลผู้ป่วย HDC…</p>'):'';
- return panel('เบาหวานและความดันโลหิตสูงรายหน่วย',reportStatus+stages,'ปีงบประมาณ '+state.year+' • ผู้ป่วยรายใหม่ → ผู้ป่วยในเขตรับผิดชอบ → ผลการควบคุมโรค')
+ return ncdHistoryPanel()+panel('เบาหวานและความดันโลหิตสูงรายหน่วย',reportStatus+stages,'ปีงบประมาณ '+state.year+' • ผู้ป่วยรายใหม่ → ผู้ป่วยในเขตรับผิดชอบ → ผลการควบคุมโรค')
   +panel('คัดกรองและติดตามเบาหวาน–ความดันโลหิตสูง',comparison,'ร้อยละจาก HDC ตามตัวกรองด้านบน • การติดตามคิดจากกลุ่มสงสัยป่วย')
   +panel('ตัวชี้วัดโรคไม่ติดต่อจาก HDC',content,'ผลตามตัวกรองด้านบน • เลือกการ์ดเพื่อดูผลรายหน่วยและรายงานต้นทาง')
   +diseaseView('ncd');
@@ -407,8 +443,18 @@ async function printStaffDocument(id,certificate=false,issueIndex=null){
  const previewAt=new Date().toISOString();await rest('hp_staff_documents','id=eq.'+encodeURIComponent(id),'PATCH',{preview_opened_at:previewAt});
  record.preview_opened_at=previewAt;render();
 }
+let historyRequest;
+async function loadNcdHistory(){
+ if(historyRequest||state.ncdHistory)return;
+ state.ncdHistoryError=null;
+ historyRequest=request(new URL('../data/hdc-ncd-history.json?v=1.129',import.meta.url));
+ try{state.ncdHistory=await historyRequest;}
+ catch(error){state.ncdHistoryError=error.message;}
+ finally{historyRequest=null;if(state.route==='ncd')render();}
+}
 let reportRequest;
 async function loadHdcReports(){
+ if(state.route==='ncd')void loadNcdHistory();
  if(reportRequest||state.reportDatasets)return;
  reportRequest=Promise.all(['./config/hdc-reports.json','../data/hdc-reports.json','../data/hdc-snapshot.json'].map(path=>request(new URL(path,import.meta.url))));
  try{
@@ -423,9 +469,13 @@ function hdcReports(){
  return renderHdcReports({reports:state.reportCatalog?.filter(report=>!state.kpis.some(k=>k.table===report.table&&publicationSetting(data('hp_settings'),k.kpi_id,state.year).mode==='hide')),datasets:state.reportDatasets,year:state.year,facility:state.facility,facilities:state.facilities,selected:state.selectedReport,period:state.period,panel,table,error:state.reportError});
 }
 document.addEventListener('change',event=>{
+ if(event.target.id==='ncd-history-metric'&&Object.hasOwn(ncdHistoryMetrics,event.target.value)){
+  state.ncdHistoryMetric=event.target.value;render();$('ncd-history-metric')?.focus();
+ }
  if(event.target.id==='hdc-report-selector'){state.selectedReport=event.target.value;updateHealthHash();render();$('hdc-report-selector').focus();}
 });
 document.addEventListener('click',event=>{
+ if(event.target.id==='retry-ncd-history'){void loadNcdHistory();render();}
  if(event.target.id==='retry-hdc-reports')void loadHdcReports();
 });
 function renderSessionHeader(){
