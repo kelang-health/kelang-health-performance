@@ -10,6 +10,7 @@ export function percent(a,b,rate=100){a=number(a);b=number(b);return a===null||b
 export function kpiStatus(value,kpi,record){
  if(value===null||!Number.isFinite(value))return {key:'missing',text:'— ไม่มีข้อมูล'};
  if(isSmallSample(record,kpi))return {key:'info',text:'ข้อมูลน้อย'};
+ if(kpi.assessmentUnavailable)return {key:'info',text:'ไม่ประเมิน · ยังไม่กำหนดเกณฑ์'};
  if(kpi.direction==='INFORMATION'||kpi.target===null||kpi.target===undefined)return {key:'info',text:'ข้อมูลประกอบ'};
  if(kpi.direction==='RANGE'){const [low,high]=kpi.target;return value>=low&&value<=high?{key:'pass',text:'ผ่านเป้า'}:{key:'low',text:'นอกช่วงเป้าหมาย'};}
  const pass=kpi.direction==='LOWER_BETTER'?value<=kpi.target:value>=kpi.target;
