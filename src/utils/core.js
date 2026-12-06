@@ -1,3 +1,4 @@
+import {isSmallSample} from './kpi-statistics.js';
 export const fiscalMonths=[10,11,12,1,2,3,4,5,6,7,8,9];
 export const monthNames=['ต.ค.','พ.ย.','ธ.ค.','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.'];
 export function number(value){if(value===null||value===undefined||String(value).trim()==='')return null;const n=Number(String(value).replace(/,/g,''));return Number.isFinite(n)?n:null;}
@@ -6,8 +7,9 @@ export function fiscalYear(year,month){return Number(year)+(Number(year)<2400?54
 export function normalizeCode(code){return /^\d{1,5}$/.test(String(code))?String(code).padStart(5,'0'):null;}
 export function eligible(kpi,facility){if(!facility.active)return false;if(kpi.scope==='AREA')return facility.area_unit;if(kpi.scope==='SERVICE')return facility.service_unit;if(kpi.scope==='QUALITY')return kpi.eligible_units?.includes(facility.facility_code)??false;return kpi.scope==='ORGANIZATION';}
 export function percent(a,b,rate=100){a=number(a);b=number(b);return a===null||b===null||b<=0?null:a/b*rate;}
-export function kpiStatus(value,kpi){
+export function kpiStatus(value,kpi,record){
  if(value===null||!Number.isFinite(value))return {key:'missing',text:'— ไม่มีข้อมูล'};
+ if(isSmallSample(record,kpi))return {key:'info',text:'ข้อมูลน้อย'};
  if(kpi.direction==='INFORMATION'||kpi.target===null||kpi.target===undefined)return {key:'info',text:'ข้อมูลประกอบ'};
  if(kpi.direction==='RANGE'){const [low,high]=kpi.target;return value>=low&&value<=high?{key:'pass',text:'ผ่านเป้า'}:{key:'low',text:'นอกช่วงเป้าหมาย'};}
  const pass=kpi.direction==='LOWER_BETTER'?value<=kpi.target:value>=kpi.target;
@@ -15,7 +17,7 @@ export function kpiStatus(value,kpi){
  const gap=Math.abs(value-kpi.target);const near=gap<=Math.abs(kpi.target)*.1;
  return near?{key:'near',text:'ใกล้เป้า'}:{key:'low',text:kpi.direction==='LOWER_BETTER'?'เกินเป้า':'ต่ำกว่าเป้า'};
 }
-export function rank(records,kpi){return records.filter(r=>r.eligible&&r.value!==null).sort((a,b)=>kpi.direction==='LOWER_BETTER'?a.value-b.value:kpi.direction==='RANGE'?Math.abs(a.value-(kpi.target[0]+kpi.target[1])/2)-Math.abs(b.value-(kpi.target[0]+kpi.target[1])/2):b.value-a.value);}
+export function rank(records,kpi){return records.filter(r=>r.eligible&&r.value!==null&&!isSmallSample(r,kpi)).sort((a,b)=>kpi.direction==='LOWER_BETTER'?a.value-b.value:kpi.direction==='RANGE'?Math.abs(a.value-(kpi.target[0]+kpi.target[1])/2)-Math.abs(b.value-(kpi.target[0]+kpi.target[1])/2):b.value-a.value);}
 export function sourceDate(rows){return rows.map(r=>String(r.date_com??r.date_update??'')).filter(Boolean).sort().at(-1)??null;}
 export function formatSourceDate(value){if(!value)return '— ไม่ระบุวันที่ต้นทาง';const m=String(value).match(/^(\d{4})(\d{2})(\d{2})(\d{2})?(\d{2})?/);if(m)return `${m[3]}/${m[2]}/${+m[1]+543}${m[4]?` ${m[4]}:${m[5]??'00'}`:''}`;const d=new Date(value);return Number.isNaN(d.getTime())?String(value):d.toLocaleString('th-TH',{timeZone:'Asia/Bangkok'});}
 export function monthsForPeriod(period){if(period==='all')return fiscalMonths;if(period.startsWith('q'))return fiscalMonths.slice((+period.slice(1)-1)*3,+period.slice(1)*3);return [+period];}
