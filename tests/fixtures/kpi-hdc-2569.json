@@ -1,0 +1,13 @@
+{
+  "source": "data/hdc-snapshot.json at GitHub main 9a69aad2eb3b51ad3dd66e79c845b416d29d2493",
+  "generated_at": "2026-10-06T02:33:41.763Z",
+  "cases": [
+    {"id":"S_DM_CONTROL","unit":"06116","period":"all","numerator":341,"denominator":975,"organization":[1771,5482],"target":40},
+    {"id":"S_KPI_HEIGHT05","unit":"06116","period":"all","numerator":396,"denominator":746,"organization":[1758,3005],"target":72},
+    {"id":"S_KPI_HEIGHT05","unit":"06116","period":"q1","numerator":110,"denominator":200,"target":72},
+    {"id":"S_NUTRITION_10","unit":"06116","period":"all","numerator":88,"denominator":746,"organization":[254,3005],"target":8.5},
+    {"id":"S_NUTRITION_10","unit":"06116","period":"q1","numerator":21,"denominator":200,"target":8.5},
+    {"id":"S_KPI_CHILDDEV2","unit":"06116","period":"all","numerator":19,"denominator":160,"organization":[89,797],"target":20},
+    {"id":"S_HT_SCREEN_FOLLOW","unit":"06116","period":"all","numerator":97,"denominator":100,"organization":[963,1151],"target":80}
+  ]
+}

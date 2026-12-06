@@ -1,0 +1,30 @@
+name: KPI CI
+on:
+  push:
+    branches: ['feat/kpi-actionability']
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - name: Compare checked-in HDC snapshots
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$BASE_SHA:data/hdc-snapshot.json" 2>/dev/null; then
+            git show "$BASE_SHA:data/hdc-snapshot.json" > "$RUNNER_TEMP/previous-hdc-snapshot.json"
+            node scripts/check-kpi-snapshot.mjs data/hdc-snapshot.json "$RUNNER_TEMP/previous-hdc-snapshot.json"
+          else
+            echo "No previous committed snapshot to compare."
+          fi
+      - run: npm run build
