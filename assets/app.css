@@ -320,3 +320,9 @@ body[data-route="manage"] .manage-section{min-width:0}
 .ncd-overview-card[data-stage="0"]{border-top:3px solid #9dbed8}
 .ncd-overview-card[data-stage="1"]{border-top:3px solid #8fbfb0}
 .ncd-overview-card[data-stage="2"]{border-top:3px solid #d7ae9c}
+
+.badge:is(.small,.no-target,.missing),
+.heat-cell:is(.small,.no-target,.missing){
+ color:var(--status-muted);
+ background:var(--status-muted-bg);
+}

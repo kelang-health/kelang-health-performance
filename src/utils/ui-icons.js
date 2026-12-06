@@ -35,5 +35,5 @@ export function icon(name){
 }
 
 export function statusIcon(key){
- return icon(({pass:'check',near:'near',low:'alert',info:'info',missing:'missing',na:'missing'})[key]??'info');
+ return icon(({pass:'check',near:'near',low:'alert',info:'info','no-target':'target',small:'users',missing:'missing',na:'missing'})[key]??'info');
 }
