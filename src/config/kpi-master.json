@@ -45,7 +45,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_HT_SCREEN_RISK",
@@ -93,7 +95,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_DM_CONTROL",
@@ -141,7 +145,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_HT_CONTROL",
@@ -189,7 +195,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_HT_SCREEN_FOLLOW",
@@ -237,7 +245,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_EPI_COMPLETE",
@@ -285,7 +295,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_ANC5INSUR",
@@ -335,7 +347,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_KPI_ANC12",
@@ -385,7 +399,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_POSTNATAL",
@@ -435,7 +451,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_CHILD",
@@ -483,7 +501,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_KPI_CHILDDEV1",
@@ -545,7 +565,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_KPI_CHILDDEV2",
@@ -607,7 +629,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_KPI_CHILDDEV3",
@@ -669,7 +693,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_KPI_HEIGHT05",
@@ -731,7 +757,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_FERROUS6_5",
@@ -779,7 +807,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_FERROUS6_12",
@@ -835,7 +865,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_NUTRITION_09",
@@ -897,7 +929,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_NUTRITION_10",
@@ -959,7 +993,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_OBESITY05",
@@ -1021,7 +1057,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_THIN05",
@@ -1083,7 +1121,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_KPI_FOOD",
@@ -1131,7 +1171,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_BREAST_SCREEN",
@@ -1179,7 +1221,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_AGEING",
@@ -1227,7 +1271,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_AGED9",
@@ -1275,7 +1321,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_OPD_ALL",
@@ -1323,7 +1371,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_DENTAL_2",
@@ -1371,7 +1421,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_EPI2_DTP4",
@@ -1446,7 +1498,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_EPI3_JE3",
@@ -1521,7 +1575,9 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   },
   {
     "kpi_id": "S_EPI5_DTP5",
@@ -1596,6 +1652,8 @@
     "near_margin": {
       "mode": "relative",
       "value": 0.1
-    }
+    },
+    "tier": null,
+    "headline": false
   }
 ]

@@ -8,7 +8,7 @@ import {gapToTarget,prioritizeGaps} from './utils/kpi-gap.js';
 import {ncdStageTable,ncdStageExport} from './views/ncd-stages.js?v=1.126';
 import {manageMenu,sessionIdentity,renderSessionIdentity} from './views/manage-ui.js';
 import {icon,statusIcon} from './utils/ui-icons.js?v=1.119';
-import {countOverviewKpis,overviewProgress,overviewKpiGroups,countPublishedPersonnel} from './views/overview-ui.js?v=1.117';
+import {countOverviewKpis,overviewProgress,overviewKpiGroups,countPublishedPersonnel,headlineKpis} from './views/overview-ui.js?v=1.117';
 import {populationComparison,populationReportTable} from './utils/population-comparison.js?v=1.113';
 import {summarizeAreaKpis, renderAreaKpiSummary} from './views/area-kpi-summary.js?v=1.118';
 import {groupHdcReports, mergeHdcReports, reportHash, heatmapHash, areaHash, areaFiscalYear} from './utils/hdc-report-navigation.js?v=1.111';
@@ -128,23 +128,22 @@ function overviewPopulationCard(population){
 }
 function overview(){
  const totals=summaryTotals();
- const list=kpis();
+ const list=headlineKpis(kpis());
  const values=list.map(k=>({k,a:aggregate(k)}));
  const counts=countOverviewKpis(values);
  const evaluable=counts.pass+counts.fail;
  const statuses=`<dl class="overview-kpi-status"><div class="overview-status-pass"><dt>${statusIcon('pass')} ผ่านเกณฑ์</dt><dd>${counts.pass}</dd></div><div class="overview-status-low"><dt>${statusIcon('low')} ต้องเร่ง</dt><dd>${counts.fail}</dd></div><div class="overview-status-muted"><dt>${statusIcon('info')} ข้อมูลประกอบ / รอประเมิน</dt><dd>${counts.unassessed}</dd></div></dl>`;
  const kpiProgress=overviewProgress('สัดส่วน KPI ผ่านเกณฑ์จากตัวที่ประเมินได้',counts.pass,evaluable);
- const opd=yearKpis().find(k=>k.table==='s_opd_all');const opdValue=aggregate(opd);
  const source=state.populationSnapshot?.[state.year];
  const selectedUnits=facilities();
  const population=populationComparison(selectedUnits,data('hp_population'),source?.rows??[],state.year);
  const registryAvailable=Object.hasOwn(state.profile.tables,'hp_personnel')&&!state.profile.errors.some(error=>error.table==='hp_personnel');
  const personnel=registryAvailable?countPublishedPersonnel(data('hp_personnel'),selectedUnits,state.facility==='all'&&state.scope==='all'):null;
  const kpiCard=stat('KPI ผ่านเกณฑ์',`${counts.pass} / ${evaluable}`,`ประเมินได้ ${evaluable} จาก ${list.length} ตัวชี้วัดที่แสดง`,true,kpiProgress+statuses,'target');
- const cards=kpiCard+stat('KPI ต้องเร่ง',counts.fail,'รวมตัวที่ยังไม่ถึงเป้า',false,'','alert','stat-attention')+stat('หน่วยบริการทั้งหมด','8','รวมผลงานบริการครบ 8 แห่ง',false,'','clinic')+stat('หน่วยพื้นที่รับผิดชอบ','7','ประชากรพื้นที่ • ไม่รวมรหัส 45030',false,'','target')+(published(opd)?overviewStat('OPD รวม',opdValue.value,`มีข้อมูล ${opdValue.complete}/${opdValue.expected} หน่วย`,'users'):'')+overviewPopulationCard(population);
+ const cards=(list.length?kpiCard+stat('KPI ต้องเร่ง',counts.fail,'รวมตัวที่ยังไม่ถึงเป้า',false,'','alert','stat-attention'):'')+stat('หน่วยบริการทั้งหมด','8','รวมผลงานบริการครบ 8 แห่ง',false,'','clinic')+stat('หน่วยพื้นที่รับผิดชอบ','7','ประชากรพื้นที่ • ไม่รวมรหัส 45030',false,'','target')+overviewPopulationCard(population);
  const metrics=overviewStat('หลังคาเรือน',totals.households,'','home')+overviewStat('ชุมชน',totals.communities,'','community')+(personnel===null?stat('บุคลากร',state.loading?'กำลังอ่านทะเบียน':'อ่านทะเบียนไม่สำเร็จ','ทะเบียนบุคลากร',false,'','users','stat-unavailable'):stat('บุคลากร',fmt(personnel)+' คน','ทะเบียนปัจจุบัน • รายชื่อที่เปิดเผยและยังปฏิบัติงาน',false,'','users'))+overviewStat('อสม.',totals.volunteers,'','user');
  const finance=stat('แผนเงินที่ยืนยันแล้ว',fmt(totals.budget,2),'บาท • รายการซ้ำรอตรวจสอบ',false,'','wallet')+stat('เบิกจ่ายสะสม',fmt(totals.finance,2),'บาท • ตามช่วงเวลาที่เลือก',false,overviewProgress('เบิกจ่ายสะสมเทียบกับแผนเงินที่ยืนยันแล้ว',totals.finance,totals.budget),'wallet');
- return `<div class="grid stats overview-primary-stats">${cards}</div><div class="grid stats overview-secondary-stats">${metrics}</div><div class="grid two-columns">${populationPanel(population,source)}${panel('งบประมาณและการเบิกจ่าย',`<div class="grid half-columns">${finance}</div><p class="subtle">ข้อมูลจริงจาก Hospital Profile • แผนเงินอนุมานปีจากชุดข้อมูล FY2569</p><a href="#finance">ดูการเงินรายเดือน →</a>`)}</div>${priorityPanel(list)}<div class="row-title"><h2>ผลงานสุขภาพที่ติดตาม</h2><span class="scope-note">${values.length} ตัวชี้วัด • คลิกเพื่อดูรายละเอียด</span></div>${overviewKpiGroups(list,kpiCards,state.category)}`;
+ return `<div class="grid stats overview-primary-stats">${cards}</div><div class="grid stats overview-secondary-stats">${metrics}</div><div class="grid two-columns">${populationPanel(population,source)}${panel('งบประมาณและการเบิกจ่าย',`<div class="grid half-columns">${finance}</div><p class="subtle">ข้อมูลจริงจาก Hospital Profile • แผนเงินอนุมานปีจากชุดข้อมูล FY2569</p><a href="#finance">ดูการเงินรายเดือน →</a>`)}</div>${list.length?priorityPanel(list)+overviewKpiGroups(list,kpiCards,state.category):'<p>ยังไม่กำหนดตัวชี้วัดหลักสำหรับหน้าภาพรวม</p>'}<p class="link-row"><a href="#area">ผลงานพื้นที่</a><a href="#service">ผลงานบริการ</a><a href="#heatmap">ตัวชี้วัดทุกหมวด</a></p>`;
 }
 function areaPerformance(){
  const unit=state.facilities.find(f=>f.facility_code===state.facility)?.facility_name??'รวมหน่วยพื้นที่ที่เข้าเกณฑ์';

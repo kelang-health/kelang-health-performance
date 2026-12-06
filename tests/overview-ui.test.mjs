@@ -34,3 +34,12 @@ test('Personnel count is unique, published, active, and follows the selected uni
  assert.equal(countPublishedPersonnel(rows,[{facility_code:'06116'}]),1);
  assert.equal(countPublishedPersonnel(rows,[{facility_code:'06116'},{facility_code:'06117'}],true),3);
 });
+
+test('only explicitly approved headline KPIs appear in the overview selection',async()=>{
+ const {headlineKpis}=await import('../src/views/overview-ui.js');
+ const headline={kpi_id:'A',headline:true};
+ assert.deepEqual(headlineKpis([headline,{headline:false},{}]),[headline]);
+ const {readFileSync}=await import('node:fs');
+ const master=JSON.parse(readFileSync(new URL('../src/config/kpi-master.json',import.meta.url)));
+ assert.deepEqual(headlineKpis(master),[]);
+});
