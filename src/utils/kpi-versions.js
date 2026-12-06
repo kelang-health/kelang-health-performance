@@ -1,3 +1,4 @@
+import {metricUnit} from './kpi-metric-kind.js';
 export const legacyFiscalYear=2569;
 
 export const formulaFields=[
@@ -22,7 +23,10 @@ export function kpiForYear(kpi,year){
  const version=versionForYear(kpi,year);
  const formula=version.formula_ref==='legacy-fields'?null:kpi.formulas?.[version.formula_ref];
  const fields=formula?Object.fromEntries(formulaFields.map(key=>[key,formula[key]])):{};
- return {...kpi,...fields,target:version.target??null,direction:version.direction??null,
+ const unit=metricUnit(kpi);
+ if(kpi.metric_kind==='count_events'||kpi.metric_kind==='count_non_unique')return {...kpi,...fields,unit,target:null,direction:'INFORMATION',
+  source_url:version.source_url??null,formula_ref:version.formula_ref??null};
+ return {...kpi,...fields,unit,target:version.target??null,direction:version.direction??null,
   source_url:version.source_url??null,formula_ref:version.formula_ref??null,
   assessmentUnavailable:version.direction==null};
 }

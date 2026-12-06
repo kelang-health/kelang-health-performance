@@ -10,7 +10,7 @@ function threshold(target, denominator, rate, roundUp) {
 }
 
 export function gapToTarget(record, kpi) {
- if (kpi.unit !== '%' || kpi.direction === 'INFORMATION') return unavailable('information');
+ if ((kpi.metric_kind && kpi.metric_kind!=='rate') || kpi.unit !== '%' || kpi.direction === 'INFORMATION') return unavailable('information');
  if (kpi.target == null) return unavailable('no-target');
  const {numerator, denominator} = record;
  if (denominator === 0) return unavailable('zero-denominator');

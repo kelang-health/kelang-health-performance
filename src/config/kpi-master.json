@@ -47,7 +47,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_HT_SCREEN_RISK",
@@ -97,7 +98,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_DM_CONTROL",
@@ -147,7 +149,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_HT_CONTROL",
@@ -197,7 +200,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_HT_SCREEN_FOLLOW",
@@ -247,7 +251,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_EPI_COMPLETE",
@@ -297,7 +302,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_ANC5INSUR",
@@ -349,7 +355,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_KPI_ANC12",
@@ -401,7 +408,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_POSTNATAL",
@@ -453,7 +461,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_CHILD",
@@ -503,7 +512,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_KPI_CHILDDEV1",
@@ -567,7 +577,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_KPI_CHILDDEV2",
@@ -631,7 +642,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_KPI_CHILDDEV3",
@@ -695,7 +707,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_KPI_HEIGHT05",
@@ -759,7 +772,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "count_events"
   },
   {
     "kpi_id": "S_FERROUS6_5",
@@ -809,7 +823,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_FERROUS6_12",
@@ -867,7 +882,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_NUTRITION_09",
@@ -931,7 +947,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "count_events"
   },
   {
     "kpi_id": "S_NUTRITION_10",
@@ -995,7 +1012,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "count_events"
   },
   {
     "kpi_id": "S_OBESITY05",
@@ -1059,7 +1077,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "count_events"
   },
   {
     "kpi_id": "S_THIN05",
@@ -1123,7 +1142,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "count_events"
   },
   {
     "kpi_id": "S_KPI_FOOD",
@@ -1173,7 +1193,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_BREAST_SCREEN",
@@ -1223,7 +1244,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_AGEING",
@@ -1273,7 +1295,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_AGED9",
@@ -1323,7 +1346,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_OPD_ALL",
@@ -1373,7 +1397,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "count_events"
   },
   {
     "kpi_id": "S_DENTAL_2",
@@ -1423,7 +1448,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "count_events"
   },
   {
     "kpi_id": "S_EPI2_DTP4",
@@ -1500,7 +1526,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_EPI3_JE3",
@@ -1577,7 +1604,8 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   },
   {
     "kpi_id": "S_EPI5_DTP5",
@@ -1654,6 +1682,7 @@
       "value": 0.1
     },
     "tier": null,
-    "headline": false
+    "headline": false,
+    "metric_kind": "rate"
   }
 ]
