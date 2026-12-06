@@ -5,7 +5,7 @@
  <meta name="theme-color" content="#123e43"><meta name="description" content="ระบบติดตามและเปรียบเทียบผลงานสุขภาพ หน่วยบริการสังกัดเทศบาลเมืองเขลางค์นคร">
  <title>Kelang Health Performance</title><link rel="icon" href="./assets/municipality-logo.png" type="image/png">
  <link rel="stylesheet" href="./assets/app.css?v=1.127">
-<script type="importmap">{"imports":{"./src/config/release.js":"./src/config/release.js?v=1.127"}}</script>
+<script type="importmap">{"imports":{"./src/config/release.js":"./src/config/release.js?v=1.128"}}</script>
 </head>
 <body data-route="overview">
  <a class="skip" href="#content">ข้ามไปเนื้อหา</a>
@@ -22,13 +22,13 @@
     <label>หน่วยบริการ<select id="facility"><option value="all">ทุกหน่วยบริการ</option></select></label>
     <label>กลุ่ม KPI<select id="category"><option value="all">ทุกกลุ่ม KPI</option></select></label>
    </section>
-   <p id="main-year-status" class="subtle">ขณะนี้ตั้งค่าเริ่มต้นแสดงปีงบประมาณ 2569 • ปีงบประมาณ 2570 อยู่ระหว่างรอข้อมูลหน่วยบริการ คาดว่าจะเริ่มประมวลผลช่วง 16–20 พฤศจิกายน 2569 ตามข้อมูลที่ผู้ดูแลแจ้ง</p><div id="message" role="status" aria-live="polite"></div><div id="freshness" class="freshness"></div>
+   <p id="main-year-status" class="subtle">กำลังอ่านการตั้งค่าปีงบประมาณ</p><div id="message" role="status" aria-live="polite"></div><div id="freshness" class="freshness"></div>
    <div id="view" aria-busy="true"><div class="empty">กำลังโหลดข้อมูลจริงจาก Hospital Profile และ HDC…</div></div>
    <footer><div id="developer-credit"></div></footer>
   </main>
  </div>
  <dialog id="dialog"><div class="dialog-head"><h2 id="dialog-title"></h2><button id="dialog-close" class="icon-button" aria-label="ปิดหน้าต่าง"><span data-ui-icon="close"></span></button></div><div id="dialog-body"></div></dialog>
  <script type="module" src="./src/display.js?v=1.119"></script>
- <script type="module" src="./src/app.js?v=1.127"></script>
+ <script type="module" src="./src/app.js?v=1.128"></script>
 </body>
 </html>
