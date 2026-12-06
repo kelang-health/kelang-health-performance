@@ -1,3 +1,4 @@
+import {isSmallSample} from '../utils/kpi-statistics.js';
 import {escapeHtml as e, kpiStatus} from '../utils/core.js';
 import {groupHdcReports} from '../utils/hdc-report-navigation.js';
 
@@ -5,8 +6,10 @@ const labels={pass:'ผ่านเกณฑ์',fail:'ไม่ผ่านเ�
 
 export function areaKpiReason(kpi,result){
  if(kpi.direction==='INFORMATION')return 'ข้อมูลประกอบ';
+ if(kpi.assessmentUnavailable)return 'ไม่ประเมิน · ยังไม่กำหนดเกณฑ์';
  if(kpi.target==null)return 'ยังไม่พบเกณฑ์ HDC';
  if(!Number.isFinite(result.value))return 'ยังไม่มีข้อมูลผลงาน';
+ if(isSmallSample(result,kpi))return 'ข้อมูลน้อย';
  if(result.partial)return 'ข้อมูลผลงานไม่ครบ';
  return '';
 }

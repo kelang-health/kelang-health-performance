@@ -30,3 +30,7 @@ export function countPublishedPersonnel(rows,facilities,includeOrganization=fals
  const codes=new Set(facilities.map(unit=>unit.facility_code));
  return new Set(rows.filter(person=>person.active&&person.published&&(codes.has(person.facility_code)||(includeOrganization&&!person.facility_code))).map(person=>person.id)).size;
 }
+
+export function headlineKpis(kpis){
+ return kpis.filter(kpi=>kpi.headline===true);
+}
