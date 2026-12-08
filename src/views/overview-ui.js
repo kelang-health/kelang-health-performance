@@ -1,6 +1,16 @@
 import {escapeHtml as e} from '../utils/core.js';
 import {areaKpiAssessment} from './area-kpi-summary.js';
 
+// Use one fiscal year per total so the displayed sum never mixes years.
+export function latestOverviewMetric(rows,units,field,selectedYear){
+ const codes=new Set(units.map(unit=>unit.facility_code));
+ const usable=rows.filter(row=>codes.has(row.facility_code)&&Number.isInteger(Number(row.fiscal_year))&&Number(row.fiscal_year)<=selectedYear&&row[field]!==null&&row[field]!==undefined&&row[field]!==''&&Number.isFinite(Number(row[field])));
+ if(!usable.length)return {value:null,year:null,count:0,total:codes.size};
+ const year=Math.max(...usable.map(row=>Number(row.fiscal_year)));
+ const current=usable.filter(row=>Number(row.fiscal_year)===year);
+ return {value:current.reduce((total,row)=>total+Number(row[field]),0),year,count:new Set(current.map(row=>row.facility_code)).size,total:codes.size};
+}
+
 export function countOverviewKpis(items){
  const totals={pass:0,fail:0,unassessed:0};
  for(const {k,a} of items)totals[areaKpiAssessment(k,a)]++;

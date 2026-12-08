@@ -43,3 +43,12 @@ test('only explicitly approved headline KPIs appear in the overview selection',a
  const master=JSON.parse(readFileSync(new URL('../src/config/kpi-master.json',import.meta.url)));
  assert.deepEqual(headlineKpis(master),[]);
 });
+
+test('Latest overview totals use one fiscal year and report partial coverage',async()=>{
+ const {latestOverviewMetric}=await import('../src/views/overview-ui.js');
+ const units=[{facility_code:'a'},{facility_code:'b'}];
+ const rows=[{facility_code:'a',fiscal_year:2569,households:10},{facility_code:'b',fiscal_year:2569,households:20},{facility_code:'a',fiscal_year:2570,households:12},{facility_code:'b',fiscal_year:2570,households:null}];
+ assert.deepEqual(latestOverviewMetric(rows,units,'households',2569),{value:30,year:2569,count:2,total:2});
+ assert.deepEqual(latestOverviewMetric(rows,units,'households',2570),{value:12,year:2570,count:1,total:2});
+ assert.deepEqual(latestOverviewMetric(rows,units,'households',2568),{value:null,year:null,count:0,total:2});
+});

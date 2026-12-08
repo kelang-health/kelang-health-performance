@@ -328,3 +328,40 @@ body[data-route="manage"] .manage-section{min-width:0}
 }
 
 .ncd-history .chart{min-width:650px}
+
+/* Compact service and population overview */
+body[data-route="overview"] .overview-primary-stats{grid-template-columns:repeat(4,minmax(0,1fr));align-items:stretch;gap:14px}
+.overview-primary-stats .overview-unit-card{position:relative;overflow:hidden;background:linear-gradient(145deg,#fff 45%,#f0f8f5);border-color:#dcebe5;padding:20px 22px}
+.overview-primary-stats .overview-unit-card::after{content:"";position:absolute;right:-28px;bottom:-45px;width:115px;height:115px;border:19px solid #e3f2eb;border-radius:50%;pointer-events:none}
+.overview-primary-stats .overview-unit-card .stat-label{color:#436763;font-weight:600}
+.overview-primary-stats .overview-unit-card .stat-value{color:#176f60;line-height:1.25;margin:12px 0 8px}
+.overview-primary-stats .overview-unit-card small{position:relative;z-index:1;display:block;max-width:21em;line-height:1.5}
+body[data-route="overview"] .overview-primary-stats .overview-population-card{grid-column:span 2;padding:20px 22px;background:#fff;border-color:#dcebe5}
+.overview-population-card>.stat-label{font-weight:600;color:#436763}
+.overview-population-card .overview-population-values{grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin:16px 0 10px}
+.overview-population-card .overview-population-values>div{border-bottom:0;border-left:1px solid #e5eeeb;padding:0 14px;min-width:0}
+.overview-population-card .overview-population-values>div:first-child{border-left:0;padding-left:0}
+.overview-population-card .overview-population-values dt{line-height:1.4}
+.overview-population-card .overview-population-values dd{margin-top:6px}
+.overview-population-card .overview-population-values dd strong{font-size:1.1rem;color:#176f60}
+@media(max-width:1100px){body[data-route="overview"] .overview-primary-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){body[data-route="overview"] .overview-primary-stats{gap:10px}.overview-primary-stats .overview-unit-card,body[data-route="overview"] .overview-primary-stats .overview-population-card{padding:16px}.overview-population-card .overview-population-values{grid-template-columns:1fr;gap:9px;margin:12px 0}.overview-population-card .overview-population-values>div,.overview-population-card .overview-population-values>div:first-child{display:flex;justify-content:space-between;gap:10px;align-items:baseline;border:0;border-bottom:1px solid #e5eeeb;padding:0 0 8px}.overview-population-card .overview-population-values dd{margin:0;text-align:right}}
+.overview-service-panel{background:#fff;border:1px solid #dce9e5;border-radius:16px;padding:22px;margin-bottom:20px;box-shadow:0 8px 28px #173e3810}
+.overview-service-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
+.overview-service-heading h2{margin:4px 0 2px;font-size:1.2rem}.overview-service-heading p{font-size:.85rem;margin:0}.overview-year{background:#edf6f2;color:#276d5e;border-radius:999px;padding:6px 12px;font-size:.8rem;white-space:nowrap}
+.overview-service-panel .overview-primary-stats{margin-bottom:12px}.overview-service-panel .overview-secondary-stats{margin-bottom:0;gap:12px}
+.overview-service-panel .overview-secondary-stats>.stat{background:#f8fbfa;border-color:#e5eeeb;padding:16px 18px}.overview-service-panel .overview-secondary-stats .stat-value{font-size:1.65rem;line-height:1.35;margin:6px 0}.overview-service-panel .overview-secondary-stats small{display:block;line-height:1.5}
+@media(max-width:600px){.overview-service-panel{padding:16px}.overview-service-heading{flex-wrap:wrap}.overview-service-heading p{line-height:1.5}.overview-service-panel .overview-secondary-stats>.stat{padding:14px}}
+.overview-service-panel .overview-primary-stats .overview-unit-card{grid-column:span 2}
+.overview-unit-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin:16px 0 0;position:relative;z-index:1}
+.overview-unit-values>div{min-width:0;padding-right:14px}.overview-unit-values>div+div{border-left:1px solid #d7e9e1;padding-left:18px;padding-right:0}
+.overview-unit-values dt{font-size:.85rem;color:#526f6a;line-height:1.45}.overview-unit-values dd{margin:5px 0;font-size:2rem;font-weight:700;color:#176f60;line-height:1.2}.overview-unit-values dd span{font-size:.9rem;font-weight:500}.overview-unit-values small{font-size:.76rem}
+@media(max-width:600px){.overview-unit-values{gap:10px}.overview-unit-values>div+div{padding-left:12px}.overview-unit-values dd{font-size:1.7rem}}
+/* Compact paired unit counts */
+body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid-template-columns:minmax(260px,1fr) minmax(0,2fr)}
+.overview-service-panel .overview-primary-stats .overview-unit-card,body[data-route="overview"] .overview-service-panel .overview-primary-stats .overview-population-card{grid-column:auto;padding:16px 18px}
+.overview-unit-values{grid-template-columns:1fr;gap:0;margin:10px 0 0}
+.overview-unit-values>div,.overview-unit-values>div+div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border:0}
+.overview-unit-values>div+div{border-top:1px solid #d7e9e1}
+.overview-unit-values dt{font-weight:600;color:#355c55}.overview-unit-values dt small{font-weight:400;margin-top:2px}.overview-unit-values dd{font-size:1.5rem;white-space:nowrap;margin:0}
+@media(max-width:800px){body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid-template-columns:1fr}}
