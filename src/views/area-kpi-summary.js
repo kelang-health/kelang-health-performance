@@ -5,6 +5,8 @@ import {groupHdcReports} from '../utils/hdc-report-navigation.js';
 const labels={pass:'ผ่านเกณฑ์',fail:'ไม่ผ่านเกณฑ์',unassessed:'ยังประเมินไม่ได้'};
 
 export function areaKpiReason(kpi,result){
+ if(result.zero_denominator)return 'ตัวหารเป็น 0';
+ if(kpi.definition_verified===false)return 'รอยืนยันนิยาม HDC';
  if(kpi.direction==='INFORMATION')return 'ข้อมูลประกอบ';
  if(kpi.assessmentUnavailable)return 'ไม่ประเมิน · ยังไม่กำหนดเกณฑ์';
  if(kpi.target==null)return 'ยังไม่พบเกณฑ์ HDC';
