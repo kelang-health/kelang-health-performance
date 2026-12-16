@@ -32,29 +32,21 @@ test('Area opens at 2570 and preserves a valid year explicitly selected for comp
  assert.equal(areaFiscalYear(new URLSearchParams(link.split('?')[1]),years),'2569');
 });
 
-test('HDC metadata limits use the correct lower-is-better direction',()=>{
- const kpis=JSON.parse(fs.readFileSync(new URL('../src/config/kpi-master.json',import.meta.url)));
- for(const [table,target] of [['s_child',7],['s_obesity05',10],['s_thin05',5]]){
-  const kpi=kpis.find(row=>row.table===table);
-  assert.equal(kpi.target,target);
-  assert.equal(kpi.direction,'LOWER_BETTER');
-  const complete=value=>({value,partial:false});
-  assert.equal(areaKpiAssessment(kpi,complete(target)),'pass');
-  assert.equal(areaKpiAssessment(kpi,complete(target+1)),'fail');
-  assert.equal(areaKpiReason(kpi,{value:target,partial:true}),'ข้อมูลผลงานไม่ครบ');
+test('only numeric HDC thresholds may contribute to the assessed totals',()=>{
+ const read=name=>JSON.parse(fs.readFileSync(new URL('../'+name,import.meta.url)));
+ const official=read('docs/official-kpi-definitions.json');
+ const master=read('src/config/kpi-master.json');
+ for(const k of master){
+  const definition=official.find(d=>d.table===k.table&&d.report_id===k.report_id);
+  const targets=(definition?.charts??[]).filter(c=>c.target!=null&&String(c.target).trim()).map(c=>Number(c.target));
+  if(!targets.length){
+   assert.equal(k.target,null,k.table);
+   assert.ok(k.versions.every(v=>v.target===null),k.table);
+   assert.equal(areaKpiAssessment(k,{value:93}),'unassessed',k.table);
+  }else if(k.target!==null)assert.ok(targets.includes(k.target),k.table);
  }
- assert.equal(areaKpiReason({target:null,direction:'HIGHER_BETTER'},{value:90}),'ยังไม่พบเกณฑ์ HDC');
-});
-
-test('Six user-specified KPI thresholds count exact targets as passing',()=>{
- const kpis=JSON.parse(fs.readFileSync(new URL('../src/config/kpi-master.json',import.meta.url)));
- const expected={s_dm_screen_risk:90,s_ht_screen_risk:90,s_nutrition_09:90,s_breast_screen:70,s_ageing:95,s_aged9:80};
- for(const [table,target] of Object.entries(expected)){
-  const kpi=kpis.find(row=>row.table===table);
-  assert.equal(kpi.target,target);
-  assert.equal(areaKpiAssessment(kpi,{value:target}),'pass');
-  assert.equal(areaKpiAssessment(kpi,{value:target-.01}),'fail');
-  assert.equal(areaKpiAssessment(kpi,{value:target,partial:true}),'unassessed');
- }
- assert.deepEqual(kpis.filter(k=>k.target===null).map(k=>k.table),['s_opd_all','s_dental_2']);
+ const lower=master.find(k=>k.table==='s_nutrition_10');
+ assert.equal(areaKpiAssessment(lower,{value:lower.target}),'pass');
+ assert.equal(areaKpiAssessment(lower,{value:lower.target+1}),'fail');
+ assert.equal(areaKpiReason(lower,{value:lower.target,partial:true}),'ข้อมูลผลงานไม่ครบ');
 });

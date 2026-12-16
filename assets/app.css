@@ -365,3 +365,22 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
 .overview-unit-values>div+div{border-top:1px solid #d7e9e1}
 .overview-unit-values dt{font-weight:600;color:#355c55}.overview-unit-values dt small{font-weight:400;margin-top:2px}.overview-unit-values dd{font-size:1.5rem;white-space:nowrap;margin:0}
 @media(max-width:800px){body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid-template-columns:1fr}}
+
+#navigation a[hidden]{display:none}
+.overview-links{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.overview-links a{display:flex;align-items:center;padding:8px 14px;min-height:44px;background:var(--panel,#fff);border:1px solid var(--line);border-radius:10px;color:var(--teal);font-weight:600}
+.heat-help{line-height:1.85}
+.heat-cell.zero-denominator,.badge.zero-denominator{background:#f3ecff;color:#543178}
+.heat-cell,.heat-cell small{font-size:max(14px,.9rem);line-height:1.55}
+@media(max-width:600px){
+ header #eye-mode,header #auth-button,header #menu-toggle{min-width:44px;min-height:44px}
+ #dashboard-filters select{min-height:44px}
+ body[data-route="heatmap"] #view .table-wrap table{display:block;min-width:0;width:100%}
+ body[data-route="heatmap"] #view .table-wrap thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ body[data-route="heatmap"] #view .table-wrap tbody{display:block}
+ body[data-route="heatmap"] #view .table-wrap tr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:6px;margin-bottom:16px}
+ body[data-route="heatmap"] #view .table-wrap td{min-width:0;white-space:normal;padding:0;border:none;position:static}
+ body[data-route="heatmap"] #view .table-wrap td:first-child{grid-column:1/-1;font-weight:600;padding:10px 0;font-size:1rem}
+ body[data-route="heatmap"] .heat-cell{width:100%;height:100%;min-height:60px;white-space:normal;overflow-wrap:anywhere;padding:8px 4px}
+ body[data-route="heatmap"] .heat-cell::before{display:block;content:attr(data-unit);font-weight:600}
+}
