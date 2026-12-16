@@ -1,3 +1,4 @@
+import {monitorGroup} from './monitor-summary.mjs';
 import {populationReportTable,populationSnapshot} from '../src/utils/population-comparison.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,7 +11,14 @@ fs.mkdirSync(path.join(out,'data'),{recursive:true});
 for(const file of ['hdc-snapshot.json','hdc-reports.json','hdc-ncd-history.json'])if(fs.existsSync(path.join(base,'data',file)))fs.copyFileSync(path.join(base,'data',file),path.join(out,'data',file));
 const readJson=file=>JSON.parse(fs.readFileSync(path.join(base,file),'utf8'));
 const populationReport=readJson('src/config/hdc-reports.json').find(report=>report.table===populationReportTable);
-const population=populationSnapshot(readJson('data/hdc-reports.json').datasets,populationReport.report_id);
+const reports=readJson('data/hdc-reports.json').datasets;
+const health={
+  version:1,
+  snapshot:monitorGroup(readJson('data/hdc-snapshot.json').datasets),
+  reports:monitorGroup(reports)
+};
+fs.writeFileSync(path.join(out,'data','hdc-health.json'),JSON.stringify(health));
+const population=populationSnapshot(reports,populationReport.report_id);
 fs.writeFileSync(path.join(out,'data','hdc-population.json'),JSON.stringify(population));
 const paths=[];const walk=p=>fs.readdirSync(p,{withFileTypes:true}).forEach(f=>f.isDirectory()?walk(path.join(p,f.name)):paths.push(path.join(p,f.name)));walk(out);
 for(const file of paths){const body=fs.readFileSync(file,'utf8');if(/sb_secret_|"role"\s*:\s*"service_role"|BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY/.test(body))throw new Error('Forbidden secret detected in public build');}

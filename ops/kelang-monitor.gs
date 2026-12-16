@@ -17,7 +17,7 @@ function evaluate_(read, now) {
   try {
     const workflow = read(ACTIONS);
     if (workflow.state !== 'active') add('disabled','งานเผยแพร่ GitHub Actions ไม่ได้เปิดใช้งาน');
-    const runs = read(ACTIONS+'/runs?event=schedule&per_page=30').workflow_runs
+    const runs = read(ACTIONS+'/runs?event=schedule&per_page=5').workflow_runs
       .filter(r=>r.event==='schedule').sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
     const ok = runs.find(r=>r.conclusion==='success');
     const last = ok && Date.parse(ok.updated_at);
@@ -26,23 +26,31 @@ function evaluate_(read, now) {
     if (runs.length && runs[0].status==='completed' && runs[0].conclusion!=='success')
       add('failed','รอบตามเวลาล่าสุดไม่สำเร็จ');
   } catch (_) {add('github','ตรวจสถานะ GitHub Actions ไม่สำเร็จ');}
-  for (const [file,label,expected] of [['hdc-snapshot','KPI หลัก',87],['hdc-reports','รายงานเสริม',279]]) {
-    try {
-      const data=read(BASE+'data/'+file+'.json').datasets;
-      if(!data||Array.isArray(data)||typeof data!=='object')throw Error('data');
-      const rows=Object.values(data);
-      if(rows.length!==expected)add(file+'-count',label+' มี '+rows.length+' ชุด คาดไว้ '+expected+' ชุด');
-      let old=0,unknown=0,cached=0;
-      for (const d of rows) {
-        const stamp=Date.parse(d && d.fetched_at);
-        if(!Number.isFinite(stamp)||stamp>now+600000)unknown++;
-        else if(now-stamp>48*HOUR)old++;
-        if(d && (d.stale||d.error))cached++;
-      }
-      if(old)add(file+'-age',label+' ดึงข้อมูลเกิน 48 ชั่วโมงแล้ว '+old+' ชุด');
-      if(unknown)add(file+'-unknown',label+' ยืนยันเวลาที่ดึงไม่ได้ '+unknown+' ชุด');
-      if(cached)add(file+'-cached',label+' ใช้แคชหรือ API ขัดข้อง '+cached+' ชุด');
-    } catch (_) {add(file+'-read','ตรวจไฟล์ '+label+' ไม่สำเร็จ');}
+  let health;
+  try {
+    health=read(BASE+'data/hdc-health.json');
+    if (health.version !== 1) throw Error('schema');
+  } catch (_) {
+    add('health-read','ตรวจไฟล์สถานะ HDC ไม่สำเร็จ');
+    return issues;
+  }
+  for (const [file,label,expected] of [['snapshot','KPI หลัก',87],['reports','รายงานเสริม',279]]) {
+    const group=health[file];
+    if (!Array.isArray(group?.fetchedMs) || !Number.isSafeInteger(group.flagged) ||
+        group.flagged<0 || group.flagged>group.fetchedMs.length) {
+      add(file+'-read','ยืนยันสถานะ '+label+' ไม่ได้');
+      continue;
+    }
+    const count=group.fetchedMs.length;
+    if(count!==expected)add(file+'-count',label+' มี '+count+' ชุด คาดไว้ '+expected+' ชุด');
+    let old=0,unknown=0;
+    for (const stamp of group.fetchedMs) {
+      if(!Number.isSafeInteger(stamp)||stamp<=0||stamp>now+600000)unknown++;
+      else if(now-stamp>48*HOUR)old++;
+    }
+    if(old)add(file+'-age',label+' ดึงข้อมูลเกิน 48 ชั่วโมงแล้ว '+old+' ชุด');
+    if(unknown)add(file+'-unknown',label+' ยืนยันเวลาที่ดึงไม่ได้ '+unknown+' ชุด');
+    if(group.flagged)add(file+'-cached',label+' ใช้แคชหรือ API ขัดข้อง '+group.flagged+' ชุด');
   }
   return issues;
 }
@@ -68,7 +76,7 @@ function runMonitor_(props, read, send, now, test) {
   if(!test&&!recovered&&(!signature||(signature===previous.signature&&now-previous.sent<24*HOUR)))return;
   const title=test?'ทดสอบการแจ้งเตือน':recovered?'ระบบกลับมาปกติ':'พบปัญหาการอัปเดต';
   const lines=issues.length?issues.map(i=>'• '+i.text):['ตรวจรอบตามเวลาและความสดของข้อมูลทั้งสองชุดผ่าน'];
-  const text=['Kelang Health • '+title,Utilities.formatDate(new Date(now),'Asia/Bangkok','dd/MM/yyyy HH:mm')+' น. ไทย',...lines,BASE+'#quality'].join('\n');
+  const text=['[เขลางค์ Health] '+title,Utilities.formatDate(new Date(now),'Asia/Bangkok','dd/MM/yyyy HH:mm')+' น. ไทย',...lines,BASE+'#quality'].join('\n');
   send(props,text);
   if(!test)props.setProperty(STATE,JSON.stringify({signature,sent:now}));
 }
@@ -84,33 +92,17 @@ function stopKelang() {
 function installKelang() {
   const props=PropertiesService.getScriptProperties();
   runMonitor_(props,fetchJson_,deliver_,Date.now(),true);
-  stopKelang();
-  props.deleteProperty(STATE);
-  ScriptApp.newTrigger('checkKelang').timeBased().everyHours(6).create();
-}
-
-// Optional pairing for a dedicated new bot. No messages are sent and no updates are logged.
-function pairKelang() {
-  const props=PropertiesService.getScriptProperties();
-  const token=(props.getProperty('KELANG_TELEGRAM_BOT_TOKEN')||'').trim();
-  const code=(props.getProperty('KELANG_PAIR_CODE')||'').trim();
-  if(!/^\d+:[A-Za-z0-9_-]{20,}$/.test(token)||code.length<16||code===token||props.getProperty('KELANG_TELEGRAM_CHAT_ID'))
-    throw Error('ตรวจโทเคนและรหัสจับคู่ ต้องไม่มี Chat ID อยู่เดิม');
-  let updates;
+  // Keep the previous schedule if creating the replacement hits a trigger quota.
+  const previous=ScriptApp.getProjectTriggers().filter(t=>t.getHandlerFunction()==='checkKelang');
+  const created=[];
   try {
-    const data=fetchJson_('https://api.telegram.org/bot'+token+'/getUpdates?limit=100&timeout=0');
-    if(!data.ok||!Array.isArray(data.result))throw Error();
-    updates=data.result;
-  } catch (_) {throw Error('อ่านรหัสห้องไม่ได้ ตรวจการเชื่อมต่อบอต');}
-  const ids=new Set();
-  for (const update of updates) {
-    const msg=update.message;
-    if(!msg || msg.chat?.type!=='private' || msg.from?.is_bot || msg.from?.id!==msg.chat.id)continue;
-    if(!Number.isSafeInteger(msg.chat.id)||msg.chat.id<=0||!Number.isFinite(msg.date))continue;
-    const age=Date.now()-msg.date*1000;
-    if(age>=0&&age<=300000&&msg.text==='/kelang '+code)ids.add(String(msg.chat.id));
+    for(const hour of [4,10,16,22]) {
+      created.push(ScriptApp.newTrigger('checkKelang').timeBased().inTimezone('Asia/Bangkok')
+        .atHour(hour).nearMinute(30).everyDays(1).create());
+    }
+  } catch (err) {
+    for(const t of created)ScriptApp.deleteTrigger(t);
+    throw err;
   }
-  if(ids.size!==1)throw Error('ต้องพบรหัสจับคู่ในห้องเดียวภายใน 5 นาที');
-  props.setProperty('KELANG_TELEGRAM_CHAT_ID',[...ids][0]);
-  props.deleteProperty('KELANG_PAIR_CODE');
+  for(const t of previous)ScriptApp.deleteTrigger(t);
 }
