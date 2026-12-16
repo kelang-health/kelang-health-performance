@@ -1,3 +1,4 @@
+import {auditSnapshot,retainPublished} from './retain-snapshots.mjs';
 import fs from 'node:fs';
 import {fetchHdc} from '../src/api/hdc/client.js';
 import {reportRows} from '../src/utils/hdc-report-fields.js';
@@ -7,16 +8,8 @@ const reports = read('src/config/hdc-reports.json');
 const facilities = read('src/config/facilities.json');
 const primary = read('data/hdc-snapshot.json').datasets;
 const file = new URL('../data/hdc-reports.json', import.meta.url);
-const datasets = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)).datasets : {};
-try{
- const response = await fetch('https://kelang-health.github.io/kelang-health-performance/data/hdc-reports.json',{signal:AbortSignal.timeout(15000)});
- if(response.ok){
-  const deployed = await response.json();
-  for(const [key,value] of Object.entries(deployed.datasets)){
-  if(!datasets[key]?.rows.length || (value.rows.length && Date.parse(value.fetched_at)>Date.parse(datasets[key].fetched_at)))datasets[key]=value;
-  }
- }
-}catch{console.log('Using repository HDC report snapshot.');}
+const local = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file)).datasets : {};
+const datasets = await retainPublished('hdc-reports',local);
 const years = [...new Set(Object.keys(primary).map(key=>Number(key.split('|')[1])))].sort();
 
 for(const year of years){
@@ -33,8 +26,11 @@ for(const year of years){
   }else{
    datasets[key] = {...response, rows:reportRows(response.rows,r.table)};
   }
-  fs.writeFileSync(file,JSON.stringify({datasets}));
   await new Promise(resolve=>setTimeout(resolve,1600));
  }
  console.log('FY'+year, Object.entries(datasets).filter(([key,value])=>key.endsWith('|'+year) && value.rows.length).length+' supplementary reports with rows');
 }
+
+// Persist the merge even on a push when there were no upstream calls.
+auditSnapshot('hdc-reports',datasets);
+fs.writeFileSync(file,JSON.stringify({datasets}));
