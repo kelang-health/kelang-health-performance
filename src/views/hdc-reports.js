@@ -1,3 +1,4 @@
+import {fetchStatus,maxFetchHours} from '../utils/snapshot-health.js';
 import {groupHdcReports, heatmapHash, reportHash} from '../utils/hdc-report-navigation.js';
 import {reportRows} from '../utils/hdc-report-fields.js?v=1.109';
 import {escapeHtml as e, formatSourceDate, normalizeCode} from '../utils/core.js';
@@ -32,9 +33,12 @@ export function renderHdcReports({reports, datasets, year, facility, facilities,
  if(differentId||reportIds.size>1)columns.splice(1,0,'id');
  const hasMeasures = columns.some(field=>!['id','hospcode','areacode','yymm'].includes(field));
  const unitNames = new Map(facilities.map(unit=>[unit.facility_code,unit.short_name]));
+ const freshness=fetchStatus(data);
+ const warning=freshness==='overdue'?'ข้อมูลถูกดึงมาเกิน '+maxFetchHours+' ชั่วโมงแล้ว โปรดตรวจสอบก่อนใช้งาน':
+  freshness==='unknown'?'ยังยืนยันเวลาดึงข้อมูลไม่ได้':freshness==='cached'?'ใช้ข้อมูลที่ดึงสำเร็จก่อนหน้า':'';
  const status = data?.error ? (rows.length?'แสดงข้อมูลที่ดึงสำเร็จล่าสุด • ':'')+data.error : '';
  const detail = rows.length ? table(columns.map(field=>e(labels[field]??field)),rows.map(row=>columns.map(field=>e(field==='hospcode'?(unitNames.get(normalizeCode(row.hospcode))??row.hospcode):(row[field]??'—'))))) : '<p>ยังไม่มีแถวข้อมูลสำหรับปีและหน่วยบริการที่เลือก</p>';
  const source = differentId ? report.dataset_url : report.source_url;
  const link = /^https:\/\//i.test(source??'') ? `<a href="${e(source)}" target="_blank" rel="noopener">เปิดนิยามและรายงานต้นทาง</a>` : '';
- return picker+panel(report.title,`<p>${e(groups.find(group=>group.reports.includes(report))?.label??report.category)} · ${e(report.table)} · ${link}</p>${status?`<p role="status">${e(status)}</p>`:''}<p>ข้อมูล HDC ถึงวันที่ ${e(formatSourceDate(data?.source_date))} · ดึงสำเร็จล่าสุด ${e(formatSourceDate(data?.fetched_at))}</p><p>แสดงค่าที่ HDC ส่งมาตามแถวต้นทาง</p>${rows.length&&!hasMeasures?'<p>พบแถวใน API • เปิดรายงานต้นทางเพื่อดูค่าที่อยู่นอกฟิลด์ที่รองรับ</p>':''}${differentId?'<p>ชุดข้อมูลนี้มีรหัสรายงานต่างจากนิยามอ้างอิงของ j-report</p>':''}${detail}`);
+ return picker+panel(report.title,`<p>${e(groups.find(group=>group.reports.includes(report))?.label??report.category)} · ${e(report.table)} · ${link}</p>${warning?`<p role="status" class="notice">${e(warning)}</p>`: ''}${status?`<p role="status">${e(status)}</p>`:''}<p>ข้อมูล HDC ถึงวันที่ ${e(formatSourceDate(data?.source_date))} · ดึงสำเร็จล่าสุด ${e(formatSourceDate(data?.fetched_at))}</p><p>แสดงค่าที่ HDC ส่งมาตามแถวต้นทาง</p>${rows.length&&!hasMeasures?'<p>พบแถวใน API • เปิดรายงานต้นทางเพื่อดูค่าที่อยู่นอกฟิลด์ที่รองรับ</p>':''}${differentId?'<p>ชุดข้อมูลนี้มีรหัสรายงานต่างจากนิยามอ้างอิงของ j-report</p>':''}${detail}`);
 }
