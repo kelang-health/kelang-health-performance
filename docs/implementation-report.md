@@ -24,7 +24,7 @@ Repository: [kelang-health/kelang-health-performance](https://github.com/kelang-
 
 ## Phase 2 — Core: เสร็จ
 
-สร้างโครงการแยก `D:\AppServ\www\kelang-health-performance`, Git branch `codex/initial-implementation`, master facility/KPI, responsive shell, hash navigation, adapter HDC/Supabase, caching, bounded retry, timeout/AbortController, Promise.allSettled, script build ที่เลือกเฉพาะไฟล์สาธารณะ
+จัดทำทะเบียนหน่วยบริการและตัวชี้วัด พร้อมโครงสร้างหน้าเว็บที่รองรับมือถือและการเปิดลิงก์รายหน้า
 
 เพิ่ม: index.html, assets/, src/config/, src/api/, src/utils/, src/charts/, package.json, .gitignore, .env.example, scripts/build.mjs, scripts/serve.mjs
 
@@ -44,7 +44,7 @@ Repository: [kelang-health/kelang-health-performance](https://github.com/kelang-
 
 ## Phase 4 — Hospital Profile: เสร็จ
 
-ย้ายข้อมูล aggregate เข้า med-device-sharing ในตาราง hp_* แยกจากระบบยืมอุปกรณ์ ไม่มีการแก้ไขตารางระบบเดิม และไม่สร้าง Supabase project เพิ่ม
+ย้ายข้อมูล aggregate เข้า โครงการฐานข้อมูลร่วม ในตาราง hp_* แยกจากระบบยืมอุปกรณ์ ไม่มีการแก้ไขตารางระบบเดิม และไม่สร้าง Supabase project เพิ่ม
 
 | ข้อมูล | จำนวนต้นทาง | จำนวนที่เก็บ |
 |---|---:|---:|
@@ -66,9 +66,9 @@ SQL ที่ใช้: docs/schema.sql, docs/profile-rpc.sql, docs/audit-permis
 
 ข้อมูลปีพื้นฐาน/แผนรายปีอนุมาน FY2569 จากชุดเดือนเก่าเพราะต้นทางไม่ให้ปี เก็บหมายเหตุไว้ใน provenance ไม่ใช้เวลานำเข้าเป็น source_updated_at
 
-แผนบ้านฟ่อน 194,062.45 บาทเก็บ pending, ไม่รวมยอดยืนยันแล้วจนกว่าจะตรวจสอบ ยอดยืนยันแล้ว 18,891,173.00 บาท ยอดเบิกจ่าย 8,646,658.98 บาท ประชากรพื้นที่ 51,561 คน
+แผนเงินที่ยังรอตรวจสอบจะไม่รวมในยอดยืนยัน รายละเอียดอยู่ในระบบที่จำกัดสิทธิ์
 
-บัญชี Supabase ADMIN เดิมที่ active 2 บัญชีใช้ระบบใหม่ได้; บัญชี Staff ต้องได้รับ assignment ในหน้าจัดการข้อมูล ไม่ย้ายรหัสผ่าน GAS ไม่ตั้งรหัสผ่านใหม่ให้เอง
+ผู้ดูแลกำหนดสิทธิ์ของเจ้าหน้าที่ตามหน่วยที่รับผิดชอบ
 
 ## Phase 5 — Integration: เสร็จ
 
@@ -105,7 +105,7 @@ Branch ส่งมอบคือ `main`; เอกสารที่เปล�
 
 HDC MOPH → payload/report mappings จาก HDC App → GitHub Actions scheduled public aggregate snapshot → Static web
 
-Hospital Profile Google Sheets/GAS → สำรองและ migration → Supabase med-device-sharing hp_* → Static web
+Hospital Profile Google Sheets/GAS → สำรองและ migration → Supabase โครงการฐานข้อมูลร่วม hp_* → Static web
 
 HDC ไม่เก็บใน Supabase และไม่ใช้ credentials ของระบบ PHP เดิม Browser ไม่ดึงทุก endpoint HDC เพื่อหลีกเลี่ยง rate limit
 
@@ -135,7 +135,7 @@ HDC snapshot ประมาณ 0.69 MB, 78 datasets ของ 26 KPI × 3 FY �
 
 ## งานที่ต้องติดตามจากข้อมูลต้นทาง
 
-1. เจ้าของข้อมูลตรวจแผนเงินบ้านฟ่อนรายการ pending ว่าเป็นแผนเพิ่มจริงหรือบันทึกผิด
+1. เจ้าของข้อมูลตรวจสอบแผนเงินที่รอยืนยันในระบบภายใน
 2. ผู้ดูแลมอบหมาย Staff และสร้างบัญชี Supabase สำหรับเจ้าหน้าที่ที่ยังไม่มี โดยไม่คัดลอกรหัสผ่าน GAS
 3. ยืนยันปีของข้อมูลพื้นฐาน/แผนรายปีที่ต้นทางไม่มีปี และบันทึก source update date เมื่อมี
 4. ตรวจการส่ง HDC ของ 45030 เพราะ OPD/ทันตกรรมยังไม่มีข้อมูลใน FY2569

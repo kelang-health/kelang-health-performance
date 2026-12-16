@@ -22,7 +22,7 @@
 
 ## Cloud
 
-เพิ่มตารางเดียว `public.hp_spending_reports` ใน project `txjuiaiwffsxfcrxpkvd`:
+เพิ่มตารางเดียว `public.hp_spending_reports` ในโครงการที่กำหนดสำหรับ Hospital Profile:
 
 - period 0: แผนรายละเอียดปี 2570 ของหน่วย พร้อม source filename/sheet/hash/cell values/formulas
 - period 1–12: ยอดจริงใน payload.amounts keyed by source row ID พร้อมหมายเหตุ อ้าง plan id/revision
