@@ -20,7 +20,7 @@ export function gapToTarget(record, kpi) {
  const bounds = kpi.direction === 'RANGE' ? kpi.target : [kpi.target, kpi.target];
  if (!Array.isArray(bounds) || bounds.length !== 2 || !Number.isSafeInteger(rate) || rate <= 0 ||
      !bounds.every(v => Number.isFinite(v) && v >= 0 && v <= rate) || bounds[0] > bounds[1]) return unavailable('no-target');
- const lower = threshold(bounds[0], denominator, rate, true);
+ const lower = kpi.strictMinimum ? threshold(bounds[0], denominator, rate, false)+1 : threshold(bounds[0], denominator, rate, true);
  const upper = threshold(bounds[1], denominator, rate, false);
  if ((kpi.direction === 'HIGHER_BETTER' || kpi.direction === 'RANGE') && numerator < lower)
   return {amount:lower-numerator, reason:'shortfall'};

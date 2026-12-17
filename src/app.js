@@ -1,5 +1,5 @@
 import {ageRows,mmrResults} from './utils/mmr.js';
-import {heatmapKpi,heatmapStatus} from './config/jreport-targets.js';
+import {heatmapKpi,heatmapStatus} from './config/jreport-targets.js?v=1.143';
 import {confirmedTarget} from './config/confirmed-targets.js';
 import {budgetNotice} from './views/finance-notice.js';
 import {fetchSummary,maxFetchHours} from './utils/snapshot-health.js';
@@ -39,7 +39,7 @@ import {runtime} from './config/runtime.js';
 import {request} from './api/request.js';
 import {loadProfile,rest,readAll,login,logout,currentSession,refreshSession,onSession} from './api/supabase/client.js';
 import {fetchGroup,fetchHdc} from './api/hdc/client.js';
-import {number,sum,monthsForPeriod,fiscalYear,fiscalMonths,monthNames,eligible,percent,kpiStatus,facilityResults,organization,periodMatches,ncdSummary,formatSourceDate,escapeHtml as e} from './utils/core.js?v=1.139';
+import {number,sum,monthsForPeriod,fiscalYear,fiscalMonths,monthNames,eligible,percent,kpiStatus,facilityResults,organization,periodMatches,ncdSummary,formatSourceDate,escapeHtml as e} from './utils/core.js?v=1.143';
 import {bars,columnChart} from './charts/charts.js';
 import {renderStaffWorkspace,renderDocumentForm,documentPayload,printableDocument,printableCertificate,preparePrintableDocument,templateByCode} from './staff/documents.js';
 const $=id=>document.getElementById(id);
@@ -228,8 +228,7 @@ function performance(){
 }
 function criterion(k){
  if(!isRate(k)||k.direction==='INFORMATION')return 'ข้อมูลประกอบ';
- if(k.jreport)return 'J-Report '+state.year+' '+(k.direction==='LOWER_BETTER'?'≤ ':'≥ ')+targetLabel(k);
- if(k.noMatch)return 'J-Report มีเกณฑ์เฉพาะการติดตาม ไม่พบเกณฑ์สัดส่วนที่ตรวจพบ';
+ if(k.jreport)return 'J-Report '+state.year+' '+(k.direction==='LOWER_BETTER'?'≤ ':k.strictMinimum?'> ':'≥ ')+targetLabel(k)+(k.table==='s_kpi_childdev3'?' ภายใน 30 วัน':k.table==='s_kpi_childdev2'?' ของเด็กที่คัดกรองแล้ว':'');
  if(k.management)return 'เกณฑ์บริหาร '+state.year+' ≥ '+targetLabel(k)+(k.table.includes('anc')?' · ลำปางและประเทศ':'')+(k.definition_verified===false?' · นิยาม HDC รอยืนยัน':'');
  if(k.definition_verified===false)return 'รอยืนยันนิยาม HDC';
  if(k.assessmentUnavailable)return 'ยังไม่มีเกณฑ์ยืนยันปี '+state.year;
