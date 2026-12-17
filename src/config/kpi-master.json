@@ -321,7 +321,25 @@
     "metric_kind": "rate",
     "owner": null,
     "review_cycle": null,
-    "action_note": null
+    "action_note": null,
+    "mmr": {
+      "kpi_id": "mmr1",
+      "table": "s_epi1",
+      "report_id": "c88658f4d09acb8c76e6c06ffb58ebaf",
+      "name": "MMR เข็ม 1 · อายุครบ 1 ปี",
+      "years": [
+        2569,
+        2570
+      ],
+      "numerator_field": "mmr_",
+      "denominator_field": "target",
+      "rate": 100,
+      "unit": "%",
+      "metric_kind": "rate",
+      "scope": "AREA",
+      "direction": "HIGHER_BETTER",
+      "target": null
+    }
   },
   {
     "kpi_id": "S_ANC5INSUR",
@@ -1620,7 +1638,25 @@
     "metric_kind": "rate",
     "owner": null,
     "review_cycle": null,
-    "action_note": null
+    "action_note": null,
+    "mmr": {
+      "kpi_id": "mmr2",
+      "table": "s_epi2",
+      "report_id": "71e49e4b61aafee17761601c506d5f85",
+      "name": "MMR เข็ม 2 · อายุครบ 2 ปี",
+      "years": [
+        2569,
+        2570
+      ],
+      "numerator_field": "mmr2_",
+      "denominator_field": "target",
+      "rate": 100,
+      "unit": "%",
+      "metric_kind": "rate",
+      "scope": "AREA",
+      "direction": "HIGHER_BETTER",
+      "target": null
+    }
   },
   {
     "kpi_id": "S_EPI3_JE3",

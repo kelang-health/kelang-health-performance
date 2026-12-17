@@ -2466,5 +2466,129 @@
         "column": "m09"
       }
     ]
+  },
+  {
+    "table": "s_epi1",
+    "report_id": "c88658f4d09acb8c76e6c06ffb58ebaf",
+    "measure": "mmr",
+    "fiscal_year": 2569,
+    "rate": "100",
+    "formulas": [
+      {
+        "column": "f_mmr",
+        "formula": "(#{mmr}/#{target})*100"
+      },
+      {
+        "column": "f_mmrq1",
+        "formula": "(#{mmrq1}/#{targetq1})*100"
+      },
+      {
+        "column": "f_mmrq2",
+        "formula": "(#{mmrq2}/#{targetq2})*100"
+      },
+      {
+        "column": "f_mmrq3",
+        "formula": "(#{mmrq3}/#{targetq3})*100"
+      },
+      {
+        "column": "f_mmrq4",
+        "formula": "(#{mmrq4}/#{targetq4})*100"
+      }
+    ],
+    "bname": "จำนวนเด็กอายุครบ 1 ปี ที่อาศัยอยู่จริงในพื้นที่รับผิดชอบทั้งหมด ในงวดที่รายงาน จากแฟ้ม Person ตามมาตรฐานโครงสร้าง 43 แฟ้ม (สถานะบุคคล Type area = 1 และ 3)",
+    "source_url": "https://api-center-hdc.moph.go.th/v1/report-public/detail?reportCode=c88658f4d09acb8c76e6c06ffb58ebaf&byear=2569"
+  },
+  {
+    "table": "s_epi1",
+    "report_id": "c88658f4d09acb8c76e6c06ffb58ebaf",
+    "measure": "mmr",
+    "fiscal_year": 2570,
+    "rate": "100",
+    "formulas": [
+      {
+        "column": "f_mmr",
+        "formula": "(#{mmr}/#{target})*100"
+      },
+      {
+        "column": "f_mmrq1",
+        "formula": "(#{mmrq1}/#{targetq1})*100"
+      },
+      {
+        "column": "f_mmrq2",
+        "formula": "(#{mmrq2}/#{targetq2})*100"
+      },
+      {
+        "column": "f_mmrq3",
+        "formula": "(#{mmrq3}/#{targetq3})*100"
+      },
+      {
+        "column": "f_mmrq4",
+        "formula": "(#{mmrq4}/#{targetq4})*100"
+      }
+    ],
+    "bname": "จำนวนเด็กอายุครบ 1 ปี ที่อาศัยอยู่จริงในพื้นที่รับผิดชอบทั้งหมด ในงวดที่รายงาน จากแฟ้ม Person ตามมาตรฐานโครงสร้าง 43 แฟ้ม (สถานะบุคคล Type area = 1 และ 3)",
+    "source_url": "https://api-center-hdc.moph.go.th/v1/report-public/detail?reportCode=c88658f4d09acb8c76e6c06ffb58ebaf&byear=2570"
+  },
+  {
+    "table": "s_epi2",
+    "report_id": "71e49e4b61aafee17761601c506d5f85",
+    "measure": "mmr2",
+    "fiscal_year": 2569,
+    "rate": "100",
+    "formulas": [
+      {
+        "column": "f_mmr2",
+        "formula": "(#{mmr2}/#{target})*rate"
+      },
+      {
+        "column": "f_mmr2q1",
+        "formula": "(#{mmr2q1}/#{targetq1})*rate"
+      },
+      {
+        "column": "f_mmr2q2",
+        "formula": "(#{mmr2q2}/#{targetq2})*rate"
+      },
+      {
+        "column": "f_mmr2q3",
+        "formula": "(#{mmr2q3}/#{targetq3})*rate"
+      },
+      {
+        "column": "f_mmr2q4",
+        "formula": "(#{mmr2q4}/#{targetq4})*rate"
+      }
+    ],
+    "bname": "จำนวนเด็กอายุครบ 2 ปี ที่อาศัยอยู่จริงในพื้นที่รับผิดชอบทั้งหมด ในงวดที่รายงาน จากแฟ้ม Person ตามมาตรฐานโครงสร้าง 43 แฟ้ม (สถานะบุคคล Type area = 1 และ 3)",
+    "source_url": "https://api-center-hdc.moph.go.th/v1/report-public/detail?reportCode=71e49e4b61aafee17761601c506d5f85&byear=2569"
+  },
+  {
+    "table": "s_epi2",
+    "report_id": "71e49e4b61aafee17761601c506d5f85",
+    "measure": "mmr2",
+    "fiscal_year": 2570,
+    "rate": "100",
+    "formulas": [
+      {
+        "column": "f_mmr2",
+        "formula": "(#{mmr2}/#{target})*rate"
+      },
+      {
+        "column": "f_mmr2q1",
+        "formula": "(#{mmr2q1}/#{targetq1})*rate"
+      },
+      {
+        "column": "f_mmr2q2",
+        "formula": "(#{mmr2q2}/#{targetq2})*rate"
+      },
+      {
+        "column": "f_mmr2q3",
+        "formula": "(#{mmr2q3}/#{targetq3})*rate"
+      },
+      {
+        "column": "f_mmr2q4",
+        "formula": "(#{mmr2q4}/#{targetq4})*rate"
+      }
+    ],
+    "bname": "จำนวนเด็กอายุครบ 2 ปี ที่อาศัยอยู่จริงในพื้นที่รับผิดชอบทั้งหมด ในงวดที่รายงาน จากแฟ้ม Person ตามมาตรฐานโครงสร้าง 43 แฟ้ม (สถานะบุคคล Type area = 1 และ 3)",
+    "source_url": "https://api-center-hdc.moph.go.th/v1/report-public/detail?reportCode=71e49e4b61aafee17761601c506d5f85&byear=2570"
   }
 ]
