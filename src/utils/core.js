@@ -32,7 +32,7 @@ export function kpiStatus(value,kpi,record){
   if(exact??(value<=kpi.target))return {key:'pass',text:'ผ่านเป้า'};
   near=value<=kpi.target+tolerance(kpi.target);
  }else{
-  if(exact??(value>=kpi.target))return {key:'pass',text:'ผ่านเป้า'};
+  if(exact??(kpi.strictMinimum?value>kpi.target:value>=kpi.target))return {key:'pass',text:'ผ่านเป้า'};
   near=value>=kpi.target-tolerance(kpi.target);
  }
  return near?{key:'near',text:'ใกล้เป้า'}:{key:'low',text:'ไม่ผ่าน'};
