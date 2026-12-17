@@ -14,6 +14,7 @@ try{snapshot.datasets=JSON.parse(fs.readFileSync(new URL('data/hdc-snapshot.json
 // Carry forward the most recent deployed successful datasets, rather than reverting to the original repository snapshot.
 snapshot.datasets=await retainPublished('hdc-snapshot',snapshot.datasets);
 const years=process.env.HDC_SKIP_REFRESH==='1'?[]:process.env.HDC_YEARS?process.env.HDC_YEARS.split(',').map(Number):[currentFy-1,currentFy,currentFy-2];
+await (await import('./sync-mmr.mjs')).syncMmr(kpis,facilities,years);
 let successful=0;
 for(const year of years){
  const responses=await fetchGroup(kpis,year,facilities,true);
