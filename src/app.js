@@ -36,7 +36,7 @@ import {runtime} from './config/runtime.js';
 import {request} from './api/request.js';
 import {loadProfile,rest,readAll,login,logout,currentSession,refreshSession,onSession} from './api/supabase/client.js';
 import {fetchGroup,fetchHdc} from './api/hdc/client.js';
-import {number,sum,monthsForPeriod,fiscalYear,fiscalMonths,monthNames,eligible,percent,kpiStatus,facilityResults,organization,periodMatches,ncdSummary,formatSourceDate,escapeHtml as e} from './utils/core.js?v=1.135';
+import {number,sum,monthsForPeriod,fiscalYear,fiscalMonths,monthNames,eligible,percent,kpiStatus,facilityResults,organization,periodMatches,ncdSummary,formatSourceDate,escapeHtml as e} from './utils/core.js?v=1.139';
 import {bars,columnChart} from './charts/charts.js';
 import {renderStaffWorkspace,renderDocumentForm,documentPayload,printableDocument,printableCertificate,preparePrintableDocument,templateByCode} from './staff/documents.js';
 const $=id=>document.getElementById(id);
@@ -223,12 +223,26 @@ function performance(){
   panel('รายละเอียดทุกหน่วยบริการ',statusLegend(k)+metricTable(rows,k),'',`<button data-export-hdc="${k.kpi_id}">ส่งออก CSV</button> <button data-kpi="${k.kpi_id}">นิยามและรายละเอียด</button>`)+
   priorityPanel(kpis())+kpiCards()+(state.route==='service'?serviceStatsPanel():'');
 }
+function criterion(k){
+ if(!isRate(k)||k.direction==='INFORMATION')return 'ข้อมูลประกอบ';
+ if(k.definition_verified===false)return 'รอยืนยันนิยาม HDC';
+ if(k.assessmentUnavailable)return 'ยังไม่มีเกณฑ์ยืนยันปี '+state.year;
+ if(k.target==null)return 'HDC ไม่ระบุเกณฑ์';
+ return 'เกณฑ์ '+state.year+' '+({HIGHER_BETTER:'≥ ',LOWER_BETTER:'≤ '}[k.direction]??'')+targetLabel(k);
+}
+function ironDetails(rows,k){
+ const r=rows.length===1?rows[0]:null;
+ if(!r?.eligible||!r.rounds)return '';
+ return '<h3>ผลรายรอบ HDC</h3>'+table(['รอบ','ผลงาน / ตัวหาร','ร้อยละ','สถานะ'],r.rounds.map((p,i)=>[
+  ['ต.ค.–มี.ค.','เม.ย.–ก.ย.'][i],fmt(p.numerator)+' / '+fmt(p.denominator),e(valueLabel(p.value,k)),badge(kpiStatus(p.value,k,p))
+ ]))+'<p class="subtle">รอบครึ่งปีแยกจากตัวกรองไตรมาส ผลสะสมใช้ผลรวมตัวตั้งหารผลรวมตัวหารทั้งสองรอบ</p>';
+}
 function statusLegend(kpi){
  if(kpi.metric_kind && kpi.metric_kind!=='rate')return `<p class="subtle">${e(metricNote(kpi))} • แสดงเป็นข้อมูลประกอบ</p>`;
- if(kpi.target==null)return '<p class="subtle">'+(kpi.definition_verified===false?'รอยืนยันนิยาม HDC':'ยังไม่มีเป้าหมาย HDC สำหรับปีนี้')+' • ไม่ประเมินผ่าน ไม่ผ่าน หรือใกล้เป้า</p>';
+ if(kpi.target==null)return '<p class="subtle">'+e(criterion(kpi))+' • ไม่ประเมินผ่าน ไม่ผ่าน หรือใกล้เป้า</p>';
  const margin=kpi.near_margin??{mode:'relative',value:.1};
  const distance=margin.mode==='points'?fmt(margin.value,1)+' จุดร้อยละ':fmt(margin.value*100,1)+'% ของขอบเป้า';
- return `<p class="subtle">ผ่านเมื่อถึงเกณฑ์ ${e(targetLabel(kpi))} • ใกล้เป้าเมื่ออยู่นอกเกณฑ์ไม่เกิน ${e(distance)} • ข้อมูลน้อยเมื่อตัวหารต่ำกว่า ${min_denominator}</p>`;
+ return `<p class="subtle">${e(criterion(kpi))} • ใกล้เป้าเมื่ออยู่นอกเกณฑ์ไม่เกิน ${e(distance)} • ข้อมูลน้อยเมื่อตัวหารต่ำกว่า ${min_denominator}</p>`;
 }
 function targetLabel(kpi){
  if(kpi.metric_kind && kpi.metric_kind!=='rate')return 'ไม่ประเมิน';
@@ -276,14 +290,14 @@ function heatmap(){
   publicationSetting(data('hp_settings'),k.kpi_id,state.year).mode!=='hide');
  const sections=groupHdcReports(visible).map(({label,reports})=>panel(label,table(['ตัวชี้วัด',...units.map(f=>f.short_name)],reports.map(k=>{
   const rows=recordSet(k);
-  const link=`<a href="${e(reportHash({...context,table:k.table}))}">${e(k.name)}</a>`;
+  const link=`<a href="${e(reportHash({...context,table:k.table}))}">${e(k.name)}</a><br><small>${e(criterion(k))}${k.table==='s_ferrous6_12'?' · กดช่องเพื่อดู 2 รอบ':''}</small>`;
   return [link,...units.map(f=>{
    const r=rows.find(item=>item.facility.facility_code===f.facility_code);
    const status=r?.eligible?kpiStatus(r.value,k,r):{key:'na',text:'N/A – ไม่อยู่ในกลุ่มประเมิน'};
-   return `<button data-unit="${e(f.short_name)}" class="heat-cell ${status.key}" data-kpi="${k.kpi_id}" data-detail-facility="${f.facility_code}" aria-label="${e(k.name+' '+f.short_name+' '+(r?.eligible?valueLabel(r.value,k)+' ':'')+status.text)}">${r?.eligible?e(valueLabel(r.value,k)):'N/A'}<br><small>${statusIcon(status.key)} ${e(status.text)}</small></button>`;
+   return `<button data-unit="${e(f.short_name)}" class="heat-cell ${status.key}" data-kpi="${k.kpi_id}" data-detail-facility="${f.facility_code}" aria-label="${e(k.name+' '+f.short_name+' '+(r?.eligible?valueLabel(r.value,k)+' '+(isRate(k)?fmt(r.numerator)+' / '+fmt(r.denominator)+' ':''):'')+criterion(k)+' '+status.text)}">${r?.eligible?e(valueLabel(r.value,k)):'N/A'}${r?.eligible&&isRate(k)&&!r.pairIssue?`<br><small>${fmt(r.numerator)} / ${fmt(r.denominator)}</small>`: ''}<br><small>${statusIcon(status.key)} ${e(status.text)}</small></button>`;
   })];
  }))));
- return browsing+'<p class="heat-help">✓ ผ่านเป้า · ใกล้เป้า (ยังไม่ผ่าน) · ไม่ผ่าน · ข้อมูลน้อย · ไม่มีเป้า (ไม่ประเมิน) · ข้อมูลประกอบ · — ข้อมูลขาดหรือตัวหารเป็น 0 ตามข้อความกำกับ · N/A นอกกลุ่มประเมิน <a href="#guide">วิธีอ่านข้อมูล</a></p>'+(sections.length?'<p class="subtle">เลือกชื่อตัวชี้วัดเพื่อเปิดรายงาน HDC หรือเลือกช่องสถานะเพื่อดูผลและลิงก์รายงานของหน่วยนั้น</p>'+sections.join(''):panel('ยังไม่มี KPI ที่พร้อมแสดง','<p>เลือกปีหรือช่วงเวลาอื่นเพื่อดูผลประเมิน หรือเปิดทะเบียนรายงาน HDC ด้านบน</p>'));
+ return browsing+'<p class="heat-help">แต่ละช่องแสดงร้อยละ และผลงาน / ตัวหาร เกณฑ์ผ่านอยู่ใต้ชื่อตัวชี้วัด ตัวหารไม่ใช่เกณฑ์ผ่าน<br>✓ ผ่านเป้า · ใกล้เป้า (ยังไม่ผ่าน) · ไม่ผ่าน · ข้อมูลน้อย · ไม่ประเมินเมื่อไม่มีเกณฑ์ยืนยันในปีที่เลือก · ข้อมูลประกอบ · — ข้อมูลขาดหรือตัวหารเป็น 0 ตามข้อความกำกับ · N/A นอกกลุ่มประเมิน <a href="#guide">วิธีอ่านข้อมูล</a></p>'+(sections.length?'<p class="subtle">เลือกชื่อตัวชี้วัดเพื่อเปิดรายงาน HDC หรือเลือกช่องสถานะเพื่อดูผลและลิงก์รายงานของหน่วยนั้น</p>'+sections.join(''):panel('ยังไม่มี KPI ที่พร้อมแสดง','<p>เลือกปีหรือช่วงเวลาอื่นเพื่อดูผลประเมิน หรือเปิดทะเบียนรายงาน HDC ด้านบน</p>'));
 }
 function trend(){
  const k=currentKpi();
@@ -586,6 +600,7 @@ function ownershipDetails(kpi){
 }
 function formulaLabel(k,period){
  if(k.definition_verified===false)return 'รอยืนยันนิยาม HDC';
+ if(k.table==='s_ferrous6_12'&&period!=='all')return 'HDC รายงานเป็นรอบครึ่งปี ไม่มีสูตรรายไตรมาส';
  if(!k.formula_ref)return 'ยังไม่กำหนดสำหรับปีนี้';
  let a=k.numerator_field,b=k.denominator_field;
  if(period==='all'){
@@ -601,7 +616,7 @@ function formulaLabel(k,period){
  }
  return k.unit==='%'?a+' / '+b+' × '+k.rate:a+' ('+k.unit+')';
 }
-function detailKpi(id,code){const k=yearKpis().find(k=>k.kpi_id===id);const rows=recordSet(k).filter(r=>!code||r.facility.facility_code===code);const response=state.hdc[id];const reportLink=`<a href="${e(reportHash({table:k.table,year:state.year,facility:code??state.facility,period:state.period}))}">เปิดรายงาน HDC ในระบบ →</a>`;const sourceLink=k.source_url?`<a href="${e(k.source_url)}" target="_blank" rel="noopener">เปิดนิยาม HDC →</a>`:'';openDialog(k.name,`<p>${k.scope==='AREA'?'ประเมิน 7 หน่วยพื้นที่':'ผลงานบริการ 8 หน่วย'} • ${state.year} • ${e($('period').selectedOptions[0].text)}</p><p class="subtle">${state.year===legacyFiscalYear&&isRate(k)?e(k.note):''}<br>สูตร: ${e(formulaLabel(k,state.period))}</p><div class="link-row">${reportLink}${sourceLink}</div>${response?.error?`<div class="notice">${e(response.error)}${response.stale?' • กำลังแสดงข้อมูลล่าสุดที่มี ณ '+e(formatSourceDate(response.source_date)):''}</div>`:''}${ownershipDetails(k)}${statusLegend(k)}${metricTable(rows,k)}<div class="subtle">ข้อมูล HDC ถึงวันที่ ${e(formatSourceDate(response?.source_date))}</div>`);}
+function detailKpi(id,code){const k=yearKpis().find(k=>k.kpi_id===id);const rows=recordSet(k).filter(r=>!code||r.facility.facility_code===code);const response=state.hdc[id];const reportLink=`<a href="${e(reportHash({table:k.table,year:state.year,facility:code??state.facility,period:state.period}))}">เปิดรายงาน HDC ในระบบ →</a>`;const sourceLink=k.source_url?`<a href="${e(k.source_url)}" target="_blank" rel="noopener">เปิดนิยาม HDC →</a>`:'';openDialog(k.name,`<p>${k.scope==='AREA'?'ประเมิน 7 หน่วยพื้นที่':'ผลงานบริการ 8 หน่วย'} • ${state.year} • ${e($('period').selectedOptions[0].text)}</p><p class="subtle">${state.year===legacyFiscalYear&&isRate(k)?e(k.note):''}<br>สูตร: ${e(formulaLabel(k,state.period))}</p><div class="link-row">${reportLink}${sourceLink}</div>${response?.error?`<div class="notice">${e(response.error)}${response.stale?' • กำลังแสดงข้อมูลล่าสุดที่มี ณ '+e(formatSourceDate(response.source_date)):''}</div>`:''}${ownershipDetails(k)}${statusLegend(k)}${ironDetails(rows,k)}${metricTable(rows,k)}<div class="subtle">ข้อมูล HDC ถึงวันที่ ${e(formatSourceDate(response?.source_date))}</div>`);}
 function openLogin(returnRoute='manage'){state.loginReturnRoute=returnRoute;openDialog('เข้าสู่ระบบเจ้าหน้าที่',`<form id="login-form"><p>ใช้บัญชีเจ้าหน้าที่เทศบาลที่ได้รับมอบหมาย</p><label>อีเมล<input name="email" type="email" autocomplete="username" required></label><label style="margin-top:15px">รหัสผ่าน<input name="password" type="password" autocomplete="current-password" required></label><div class="form-error" id="login-error"></div><div class="form-actions"><button class="primary" type="submit">เข้าสู่ระบบ</button></div><p class="subtle">บัญชี Hospital Profile เดิมใช้กับ <a href="${runtime.legacyUrl}" target="_blank" rel="noopener">ระบบเดิม</a> ได้ตามเดิม</p></form>`);}
 function field(label,name,value,type='number',extra=''){return `<label>${e(label)}<input name="${e(name)}" type="${type}" value="${e(value??'')}" ${type==='number'?`min="0" ${extra.includes('step=')?'':'step="1"'}`:''} ${extra}></label>`;}
 function profileForm(code){if(!canEdit(code))throw new Error('ไม่ได้รับสิทธิ์แก้ไขหน่วยนี้');const p=data('hp_population').find(r=>r.facility_code===code&&+r.fiscal_year===state.year)??{};const s=data('hp_staff').find(r=>r.facility_code===code&&+r.fiscal_year===state.year&&r.profession==='รวมบุคลากร')??{};const v=data('hp_volunteers').find(r=>r.facility_code===code&&+r.fiscal_year===state.year)??{};const f=data('hp_facility_profiles').find(r=>r.facility_code===code)??{};openDialog('แก้ไขข้อมูลพื้นฐาน '+code,`<form id="profile-form" data-code="${code}"><p>ปีงบประมาณ ${state.year} • เว้นว่างได้หากยังไม่มีข้อมูล</p><div class="form-grid">${[['ประชากร','population',p.population],['ชาย','male',p.male],['หญิง','female',p.female],['หลังคาเรือน','households',p.households],['ชุมชน','communities',p.communities],['เจ้าหน้าที่','staff_count',s.staff_count],['บุคลากรสนับสนุน','support_count',s.support_count],['อสม.','volunteer_count',v.volunteer_count]].map(a=>field(...a)).join('')}${field('ที่อยู่','address',f.address,'text')}${field('ข้อมูลเพิ่มเติม','notes',f.notes,'text')}</div><div id="profile-error" class="form-error"></div><div class="form-actions"><button type="submit" class="primary">บันทึกข้อมูล</button></div></form>`);}
