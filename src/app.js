@@ -1,6 +1,6 @@
 import {ageRows,mmrResults} from './utils/mmr.js';
-import {heatmapKpi,heatmapStatus} from './config/jreport-targets.js?v=1.144';
-import {confirmedTarget} from './config/confirmed-targets.js';
+import {heatmapKpi,heatmapStatus} from './config/jreport-targets.js?v=1.148';
+import {confirmedTarget} from './config/confirmed-targets.js?v=1.148';
 import {budgetNotice} from './views/finance-notice.js';
 import {fetchSummary,maxFetchHours} from './utils/snapshot-health.js';
 import {ncdHistoryMetrics,ncdHistoryKpi,ncdHistoryView,ncdAnnualPoints} from './views/ncd-history.js';
@@ -80,7 +80,7 @@ function kpis(){return yearKpis().filter(k=>(state.scope==='all'||k.scope===stat
 function recordSet(k,previous=false){
  const master=state.kpis.find(item=>item.kpi_id===k.kpi_id)??k;
  const current=kpiForYear(master,state.year);
- const selected=k.jreport&&k.quarter_numerator_prefix&&master.metric_kind==='count_events'
+ const selected=(k.jreport||k.management)&&k.quarter_numerator_prefix&&master.metric_kind==='count_events'
   ?{...kpiForYear(master,state.year-(previous?1:0)),metric_kind:'rate',unit:'%'}
   :kpiForYear(master,state.year-(previous?1:0));
  if(previous&&(!comparableFormulas(current,selected) ||
@@ -213,7 +213,7 @@ function areaPerformance(){
  }else{
   summary=renderAreaKpiSummary(summarizeAreaKpis(visible,aggregate),context,panel,table,criterion);
  }
- const quarterly=visible.map(raw=>heatmapKpi(raw,state.year,'q1')).filter(k=>k.jreport&&k.summary_numerator_fields&&k.quarter_numerator_prefix&&k.metric_kind==='rate'&&state.kpis.find(m=>m.kpi_id===k.kpi_id)?.metric_kind==='count_events');
+ const quarterly=visible.map(raw=>heatmapKpi(raw,state.year,'q1')).filter(k=>(k.jreport||k.management)&&k.summary_numerator_fields&&k.quarter_numerator_prefix&&k.metric_kind==='rate'&&state.kpis.find(m=>m.kpi_id===k.kpi_id)?.metric_kind==='count_events');
  if(state.period==='all'&&quarterly.length&&!state.profile.errors.some(r=>r.table==='hp_settings')){
   const rows=quarterly.map(k=>[e(k.name),e(criterion(k)),...[1,2,3,4].map(q=>{
    const units=facilityResults(state.hdc[k.kpi_id]?.rows??[],k,state.facilities,'q'+q).filter(r=>state.facility==='all'||r.facility.facility_code===state.facility);
@@ -256,7 +256,7 @@ function performance(){
 function criterion(k){
  if(!isRate(k)||k.direction==='INFORMATION')return 'ข้อมูลประกอบ';
  if(k.jreport)return 'J-Report '+state.year+' '+(k.direction==='LOWER_BETTER'?'≤ ':k.strictMinimum?'> ':'≥ ')+targetLabel(k)+(k.table==='s_kpi_childdev3'?' ภายใน 30 วัน':k.table==='s_kpi_childdev2'?' ของเด็กที่คัดกรองแล้ว':'');
- if(k.management)return 'เกณฑ์บริหาร '+state.year+' ≥ '+targetLabel(k)+(k.table.includes('anc')?' · ลำปางและประเทศ':'')+(k.definition_verified===false?' · นิยาม HDC รอยืนยัน':'');
+ if(k.management)return 'เกณฑ์บริหาร '+state.year+' '+(k.strictMinimum?'> ':'≥ ')+targetLabel(k)+(k.table.includes('anc')?' · ลำปางและประเทศ':'')+(k.definition_verified===false?' · นิยาม HDC รอยืนยัน':'');
  if(k.definition_verified===false)return 'รอยืนยันนิยาม HDC';
  if(k.assessmentUnavailable)return 'ยังไม่มีเกณฑ์ยืนยันปี '+state.year;
  if(k.target==null)return 'HDC ไม่ระบุเกณฑ์';

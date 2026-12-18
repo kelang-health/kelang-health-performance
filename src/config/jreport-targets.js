@@ -1,4 +1,4 @@
-import {managementKpi} from './confirmed-targets.js';
+import {managementKpi} from './confirmed-targets.js?v=1.148';
 import {kpiStatus} from '../utils/core.js';
 
 // kelang-health/j-report with administrator-confirmed DSPM targets for FY2570
@@ -18,7 +18,7 @@ const comparisons=new Map([
  ['s_kpi_food',[60,'HIGHER_BETTER','กินนมแม่อย่างเดียวในช่วงอายุต่ำกว่า 6 เดือน สำรวจเมื่อครบ 6 เดือน']]
 ]);
 export function heatmapKpi(raw,year,period='all'){
- const k=managementKpi(raw,year);
+ const k=managementKpi(raw,year,period);
  if(+year!==2570||k.target!=null||!k.definition_verified)return k;
  const match=comparisons.get(k.table);
  if(!match)return k;
