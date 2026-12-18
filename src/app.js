@@ -11,6 +11,7 @@ import {runChart} from './charts/kpi-run.js';
 import {isRate,isSmallSample,wilson95,intervalCrossesTarget} from './utils/kpi-statistics.js';
 import {min_denominator} from './config/kpi-policy.js';
 import {kpiFunnel} from './charts/kpi-funnel.js';
+import {areaBars} from './charts/area-bars.js?v=1.146';
 import {gapToTarget,prioritizeGaps} from './utils/kpi-gap.js';
 import {ncdStageTable,ncdStageExport} from './views/ncd-stages.js?v=1.126';
 import {manageMenu,sessionIdentity,renderSessionIdentity} from './views/manage-ui.js';
@@ -236,10 +237,10 @@ function performance(){
  const a=aggregate(k);
  const allUnits=facilityResults(state.hdc[k.kpi_id]?.rows??[],k,state.facilities,state.period);
  const benchmark=organization(allUnits,k);
- const chart=kpiFunnel(allUnits,benchmark,k);
+ const chart=state.route==='area'?areaBars(allUnits,k):kpiFunnel(allUnits,benchmark,k);
  return panel('เลือกตัวชี้วัด',`<div class="controls">${kpiSelect()}</div>`)+
   `<div class="grid stats">${stat('ผลงานรวม',valueLabel(a.value,k),a.partial?'ข้อมูลไม่ครบทุกหน่วย':'',true)}${stat('ตัวตั้ง',fmt(a.numerator))}${stat('ตัวหาร',fmt(a.denominator))}${stat('เป้าหมาย',targetLabel(k),state.route==='area'?criterion(k):'')}</div>`+
-  (chart?panel('ความไม่แน่นอนของผลงานรายหน่วย',chart,`ขอบเขต ${k.scope} • ตัวหารต่ำกว่า ${min_denominator} แสดงข้อมูลน้อย • ค่าองค์กรรวมหน่วยที่มีข้อมูลในขอบเขต`):'')+
+  (chart?(state.route==='area'?panel('ผลงานรายหน่วยบริการ',chart,`${criterion(k)} • เปรียบเทียบหน่วยพื้นที่ที่เข้าเกณฑ์ทั้งหมด`):panel('ความไม่แน่นอนของผลงานรายหน่วย',chart,`ขอบเขต ${k.scope} • ตัวหารต่ำกว่า ${min_denominator} แสดงข้อมูลน้อย • ค่าองค์กรรวมหน่วยที่มีข้อมูลในขอบเขต`)):'')+
   panel('รายละเอียดทุกหน่วยบริการ',statusLegend(k)+metricTable(rows,k),'',`<button data-export-hdc="${k.kpi_id}">ส่งออก CSV</button> <button data-kpi="${k.kpi_id}">นิยามและรายละเอียด</button>`)+
   priorityPanel(kpis())+kpiCards()+(state.route==='service'?serviceStatsPanel():'');
 }
