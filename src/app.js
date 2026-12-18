@@ -223,6 +223,15 @@ function areaPerformance(){
   })]);
   summary+=panel('โภชนาการเด็ก 0–5 ปี รายไตรมาส',table(['ตัวชี้วัด','เกณฑ์','ไตรมาส 1','ไตรมาส 2','ไตรมาส 3','ไตรมาส 4'],rows),'เลือกไตรมาสเพื่อประเมินรายหน่วย • ยอดสะสมทั้งปีนับครั้ง เด็กคนเดิมอาจได้รับการประเมินหลายครั้ง');
  }
+ if(state.period!=='all'&&!state.profile.errors.some(r=>r.table==='hp_settings')){
+  // J-Report pcHdcSpecs marks these exact reports as annual, not quarterly.
+  const annualReports=new Map([['s_dm_screen_risk','323a75335033c5976566d99f5ad53b33'],['s_ht_screen_risk','6833128a5d76a6afcae3e4a6af0e718c'],['s_dm_control','137a726340e4dfde7bbbc5d8aeee3ac3'],['s_ht_control','2e3813337b6b5377c2f68affe247d5f9'],['s_ht_screen_follow','b57439ff27302ade8c38d1dd189644a4'],['s_aged9','aa86b13e8cb60cae6c3216b7e3e5f151']]);
+  const annual=visible.filter(k=>annualReports.get(k.table)===k.report_id);
+  if(annual.length){
+   const rows=annual.map(k=>{const response=state.hdc[k.kpi_id];const units=facilityResults(response?.rows??[],k,state.facilities,'all').filter(r=>state.facility==='all'||r.facility.facility_code===state.facility);const a=organization(units,k);return [e(k.name),e(valueLabel(a.value,k)),fmt(a.numerator),fmt(a.denominator),a.complete+'/'+a.expected,e(response?.error?'ข้อมูลเดิม • '+response.error:'รายปี HDC')];});
+   summary+=panel('ข้อมูลอ้างอิงรายปีจาก HDC',table(['ตัวชี้วัด','ผลงานรายปี','ตัวตั้ง','ตัวหาร','หน่วยที่มีผล','สถานะ'],rows),'รายงานเหล่านี้ใน J-Report เป็นข้อมูลรายปี จึงแสดงแยกเพื่ออ้างอิง ไม่ใช้แทนผลไตรมาสที่เลือก');
+  }
+ }
  return summary+(kpis().length?performance():'');
 }
 function intervalLabel(record,kpi){
