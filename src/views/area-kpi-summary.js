@@ -1,4 +1,3 @@
-import {isSmallSample} from '../utils/kpi-statistics.js';
 import {escapeHtml as e, kpiStatus} from '../utils/core.js';
 import {groupHdcReports} from '../utils/hdc-report-navigation.js';
 
@@ -11,14 +10,13 @@ export function areaKpiReason(kpi,result){
  if(kpi.assessmentUnavailable)return 'ไม่ประเมิน · ยังไม่กำหนดเกณฑ์';
  if(kpi.target==null)return 'ยังไม่พบเกณฑ์ HDC';
  if(!Number.isFinite(result.value))return 'ยังไม่มีข้อมูลผลงาน';
- if(isSmallSample(result,kpi))return 'ข้อมูลน้อย';
  if(result.partial)return 'ข้อมูลผลงานไม่ครบ';
  return '';
 }
 
 export function areaKpiAssessment(kpi,result){
  if(areaKpiReason(kpi,result))return 'unassessed';
- return kpiStatus(result.value,kpi,result).key==='pass'?'pass':'fail';
+ return kpiStatus(result.value,kpi,result,{assessSmallSample:true}).key==='pass'?'pass':'fail';
 }
 
 function counts(items){
@@ -57,5 +55,5 @@ export function renderAreaKpiSummary(summary,context,panel,table,criterion=()=> 
   `<details><summary>${e(group.label)}</summary><ul class="kpi-summary-items">${group.items.map(({kpi,status,reason})=>`<li><button type="button" class="table-link" data-kpi="${e(kpi.kpi_id)}">${e(kpi.name)}</button> <small>${e(criterion(kpi))}</small> <span class="badge ${status==='pass'?'pass':status==='fail'?'low':'info'}">${e(reason||labels[status])}</span></li>`).join('')}</ul></details>`,
   String(group.total),String(group.pass),String(group.fail),String(group.unassessed),meter(group)
  ]);
- return panel('ภาพรวมผลประเมินตัวชี้วัด',`<div class="area-kpi-summary"><p class="kpi-summary-rate">${e(rate)}</p><div class="kpi-summary-legend">${legend}</div>${meter(summary)}<p class="subtle">ตัวชี้วัดทั้งหมด ${summary.total} ตัว • นับสถานะใกล้เป้าเป็นไม่ผ่าน • การประเมินต้องมีเกณฑ์และข้อมูลครบตามหน่วยที่เลือก</p><h3>ผลประเมินแยกตามหมวดสาธารณสุข</h3>${rows.length?table(['หมวดตัวชี้วัด','ทั้งหมด','ผ่าน','ไม่ผ่าน','ยังประเมินไม่ได้','สัดส่วน'],rows):'<p>ไม่พบตัวชี้วัดตามตัวกรองที่เลือก</p>'}</div>`,context);
+ return panel('ภาพรวมผลประเมินตัวชี้วัด',`<div class="area-kpi-summary"><p class="kpi-summary-rate">${e(rate)}</p><div class="kpi-summary-legend">${legend}</div>${meter(summary)}<p class="subtle">ตัวชี้วัดทั้งหมด ${summary.total} ตัว • นับสถานะใกล้เป้าเป็นไม่ผ่าน • ประเมินข้อมูลจำนวนน้อยตามเกณฑ์ • ต้องมีตัวหารมากกว่า 0 และข้อมูลครบตามหน่วยที่เลือก</p><h3>ผลประเมินแยกตามหมวดสาธารณสุข</h3>${rows.length?table(['หมวดตัวชี้วัด','ทั้งหมด','ผ่าน','ไม่ผ่าน','ยังประเมินไม่ได้','สัดส่วน'],rows):'<p>ไม่พบตัวชี้วัดตามตัวกรองที่เลือก</p>'}</div>`,context);
 }

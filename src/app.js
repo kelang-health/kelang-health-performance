@@ -17,7 +17,7 @@ import {manageMenu,sessionIdentity,renderSessionIdentity} from './views/manage-u
 import {icon,statusIcon} from './utils/ui-icons.js?v=1.127';
 import {countOverviewKpis,overviewProgress,overviewKpiGroups,headlineKpis,latestOverviewMetric} from './views/overview-ui.js?v=1.131';
 import {populationComparison,populationReportTable} from './utils/population-comparison.js?v=1.113';
-import {summarizeAreaKpis, renderAreaKpiSummary} from './views/area-kpi-summary.js?v=1.144';
+import {summarizeAreaKpis, renderAreaKpiSummary} from './views/area-kpi-summary.js?v=1.145';
 import {groupHdcReports, mergeHdcReports, reportHash, heatmapHash, areaHash, areaFiscalYear} from './utils/hdc-report-navigation.js?v=1.111';
 import {renderHdcReports} from './views/hdc-reports.js?v=1.136';
 import {createAnnualEntry} from './annual-entry/controller.js';

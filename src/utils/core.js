@@ -8,7 +8,7 @@ export function fiscalYear(year,month){return Number(year)+(Number(year)<2400?54
 export function normalizeCode(code){return /^\d{1,5}$/.test(String(code))?String(code).padStart(5,'0'):null;}
 export function eligible(kpi,facility){if(!facility.active)return false;if(kpi.scope==='AREA')return facility.area_unit;if(kpi.scope==='SERVICE')return facility.service_unit;if(kpi.scope==='QUALITY')return kpi.eligible_units?.includes(facility.facility_code)??false;return kpi.scope==='ORGANIZATION';}
 export function percent(a,b,rate=100){a=number(a);b=number(b);return a===null||b===null||b<=0?null:a/b*rate;}
-export function kpiStatus(value,kpi,record){
+export function kpiStatus(value,kpi,record,options={}){
  if(record?.eligible===false)return {key:'na',text:'N/A – ไม่อยู่ในกลุ่มประเมิน'};
  if(record?.pairIssue)return {key:'missing',text:record.pairIssue};
  if(record?.field_conflict)return {key:'missing',text:'ฟิลด์ไตรมาสไม่ตรงกัน'};
@@ -17,7 +17,7 @@ export function kpiStatus(value,kpi,record){
 
  if(kpi.direction==='INFORMATION')return {key:'info',text:'ข้อมูลประกอบ'};
  if(kpi.target==null)return {key:'no-target',text:kpi.definition_verified===false?'ไม่ประเมิน · รอยืนยันนิยาม':kpi.assessmentUnavailable?'ไม่ประเมิน · รอเกณฑ์รายปี':'ไม่ประเมิน · HDC ไม่ระบุเกณฑ์'};
- if(isSmallSample(record,kpi))return {key:'small',text:'ข้อมูลน้อย'};
+ if(!options.assessSmallSample&&isSmallSample(record,kpi))return {key:'small',text:'ข้อมูลน้อย'};
  const {mode,value:margin}=kpi.near_margin??{mode:'relative',value:.1};
  const tolerance=boundary=>mode==='points'?margin:Math.abs(boundary)*margin;
  // Use exact count thresholds for proportions, before display rounding.

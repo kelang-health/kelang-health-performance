@@ -50,3 +50,13 @@ test('only numeric HDC thresholds may contribute to the assessed totals',()=>{
  assert.equal(areaKpiAssessment(lower,{value:lower.target+1}),'fail');
  assert.equal(areaKpiReason(lower,{value:lower.target,partial:true}),'ข้อมูลผลงานไม่ครบ');
 });
+
+test('Area assesses small valid denominators and real zero against the reference threshold',()=>{
+ const higher={unit:'%',metric_kind:'rate',target:90,direction:'HIGHER_BETTER'};
+ const lower={...higher,target:5,direction:'LOWER_BETTER'};
+ assert.equal(areaKpiAssessment(higher,{value:100,numerator:1,denominator:1}),'pass');
+ assert.equal(areaKpiAssessment(higher,{value:0,numerator:0,denominator:1}),'fail');
+ assert.equal(areaKpiAssessment(lower,{value:0,numerator:0,denominator:1}),'pass');
+ assert.equal(areaKpiAssessment(higher,{value:null,numerator:0,denominator:0,zero_denominator:true}),'unassessed');
+ assert.equal(areaKpiAssessment(higher,{value:100,numerator:1,denominator:1,partial:true}),'unassessed');
+});
