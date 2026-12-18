@@ -6,17 +6,17 @@ import {kpiForYear} from '../src/utils/kpi-versions.js';
 const master=JSON.parse(fs.readFileSync('src/config/kpi-master.json'));
 const raw=(table,y=2570)=>kpiForYear(master.find(k=>k.table===table),y);
 const result=(k,n,d)=>heatmapStatus(k,{numerator:n,denominator:d,value:d?n/d*100:null});
-test('seven verified J-Report matches only, no overwrite of HDC or other years',()=>{
- const expected={s_postnatal:85,s_child:7,s_kpi_childdev1:90,s_kpi_childdev2:30,s_kpi_childdev3:100,s_ferrous6_5:80,s_kpi_food:60};
+test('eleven verified J-Report matches only, no overwrite of HDC or other years',()=>{
+ const expected={s_kpi_height05:54,s_nutrition_10:10,s_thin05:5,s_obesity05:10,s_postnatal:85,s_child:7,s_kpi_childdev1:90,s_kpi_childdev2:30,s_kpi_childdev3:100,s_ferrous6_5:80,s_kpi_food:60};
  for(const {table} of master){
-  const v=raw(table),k=heatmapKpi(v,2570);
+  const v=raw(table),k=heatmapKpi(v,2570,'q1');
   assert.equal(Boolean(k.jreport),table in expected);
   if(!k.jreport)continue;
   assert.equal(k.target,expected[table]);assert.equal(v.target,null);
   assert.equal(result(k,k.target,100).key,table==='s_kpi_childdev1'?'near':'pass');
-  assert.equal(result(k,k.target+(table==='s_child'?1:-1),100).key==='pass',false);
+  assert.equal(result(k,k.target+(k.direction==='LOWER_BETTER'?1:-1),100).key==='pass',false);
   assert.equal(heatmapKpi(raw(table,2569),2569).jreport,undefined);
-  assert.equal(heatmapKpi({...v,target:99},2570).target,99);
+  assert.equal(heatmapKpi({...v,target:99},2570,'q1').target,99);
  }
 });
 test('small sample, detection versus follow-up, absent and zero pairs',()=>{
@@ -38,4 +38,12 @@ test('screening is strictly above 90%, detection at least 30%, follow-up exactly
  assert.equal(result(c,99,100).key,'near');
  assert.equal(result(c,100,100).key,'pass');
  assert.match(result(c,1,1).text,/^ถึงเกณฑ์/);
+});
+
+test('nutrition uses matched quarterly pairs only and leaves cumulative event counts intact',()=>{
+ const k=raw('s_nutrition_10');
+ assert.equal(heatmapKpi(k,2570).metric_kind,'count_events');
+ assert.equal(heatmapKpi(k,2570,'q2').unit,'%');
+ assert.equal(heatmapKpi({...k,report_id:'other'},2570,'q2').target,null);
+ assert.equal(heatmapKpi({...k,quarter_denominator_prefix:'other'},2570,'q2').target,null);
 });

@@ -6,7 +6,7 @@ const labels={pass:'ผ่านเกณฑ์',fail:'ไม่ผ่านเ�
 
 export function areaKpiReason(kpi,result){
  if(result.zero_denominator)return 'ตัวหารเป็น 0';
- if(kpi.definition_verified===false)return 'รอยืนยันนิยาม HDC';
+ if(kpi.definition_verified===false&&!kpi.management)return 'รอยืนยันนิยาม HDC';
  if(kpi.direction==='INFORMATION')return 'ข้อมูลประกอบ';
  if(kpi.assessmentUnavailable)return 'ไม่ประเมิน · ยังไม่กำหนดเกณฑ์';
  if(kpi.target==null)return 'ยังไม่พบเกณฑ์ HDC';
@@ -18,7 +18,7 @@ export function areaKpiReason(kpi,result){
 
 export function areaKpiAssessment(kpi,result){
  if(areaKpiReason(kpi,result))return 'unassessed';
- return kpiStatus(result.value,kpi).key==='pass'?'pass':'fail';
+ return kpiStatus(result.value,kpi,result).key==='pass'?'pass':'fail';
 }
 
 function counts(items){
@@ -49,12 +49,12 @@ function meter(result){
  return `<div class="kpi-meter" role="img" aria-label="${e(text)}">${segments}</div>`;
 }
 
-export function renderAreaKpiSummary(summary,context,panel,table){
+export function renderAreaKpiSummary(summary,context,panel,table,criterion=()=> ''){
  const evaluated=summary.pass+summary.fail;
  const rate=evaluated?`${percentage.format(summary.pass/evaluated)} ผ่านเกณฑ์จาก ${evaluated} ตัวที่ประเมินได้`:'ยังไม่มีตัวชี้วัดที่พร้อมประเมินในช่วงนี้';
  const legend=Object.entries(labels).map(([key,label])=>`<div class="kpi-summary-count"><span class="kpi-summary-dot kpi-meter-${key}" aria-hidden="true"></span><span>${label}</span><strong>${summary[key]}</strong></div>`).join('');
  const rows=summary.groups.map(group=>[
-  `<details><summary>${e(group.label)}</summary><ul class="kpi-summary-items">${group.items.map(({kpi,status,reason})=>`<li><button type="button" class="table-link" data-kpi="${e(kpi.kpi_id)}">${e(kpi.name)}</button> <span class="badge ${status==='pass'?'pass':status==='fail'?'low':'info'}">${e(reason||labels[status])}</span></li>`).join('')}</ul></details>`,
+  `<details><summary>${e(group.label)}</summary><ul class="kpi-summary-items">${group.items.map(({kpi,status,reason})=>`<li><button type="button" class="table-link" data-kpi="${e(kpi.kpi_id)}">${e(kpi.name)}</button> <small>${e(criterion(kpi))}</small> <span class="badge ${status==='pass'?'pass':status==='fail'?'low':'info'}">${e(reason||labels[status])}</span></li>`).join('')}</ul></details>`,
   String(group.total),String(group.pass),String(group.fail),String(group.unassessed),meter(group)
  ]);
  return panel('ภาพรวมผลประเมินตัวชี้วัด',`<div class="area-kpi-summary"><p class="kpi-summary-rate">${e(rate)}</p><div class="kpi-summary-legend">${legend}</div>${meter(summary)}<p class="subtle">ตัวชี้วัดทั้งหมด ${summary.total} ตัว • นับสถานะใกล้เป้าเป็นไม่ผ่าน • การประเมินต้องมีเกณฑ์และข้อมูลครบตามหน่วยที่เลือก</p><h3>ผลประเมินแยกตามหมวดสาธารณสุข</h3>${rows.length?table(['หมวดตัวชี้วัด','ทั้งหมด','ผ่าน','ไม่ผ่าน','ยังประเมินไม่ได้','สัดส่วน'],rows):'<p>ไม่พบตัวชี้วัดตามตัวกรองที่เลือก</p>'}</div>`,context);
