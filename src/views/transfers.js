@@ -11,6 +11,14 @@ export async function mountTransfers(root,rest,permissions,user,escape){
   ]);
   const rows=inputRows({payload:base.plan}), last=history[0];
   const required=v=>{const n=cents(v);if(n===null)throw Error();return n};
+  if(rows.length&&(rows.some(r=>cents(r.annual)===null||cents(base.protected_amounts[r.id])===null)||!(Date.parse(base.verified_until)>Date.now()))){
+   root.innerHTML='<h3>แผนปี 2570 ที่อนุมัติเดิม · อ่านอย่างเดียว</h3>'+
+    '<p>ยอดต่อรายการหรือยอดพร้อมโยกยังไม่ครบหรือหมดอายุ จึงปิดการโอน</p>'+
+    '<div style="overflow:auto"><table><thead><tr><th>รายการ</th><th>แผนปี 2570 ที่อนุมัติเดิม</th><th>โอนลด</th><th>โอนเพิ่ม</th><th>หลังปรับ</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><th>'+escape(r.id)+' '+escape(r.label)+'</th><td>'+(cents(r.annual)===null?'ไม่ระบุ':money(r.annual))+'</td><td>—</td><td>—</td><td>—</td></tr>').join('')+
+    '</tbody><tfoot><tr><th>รวมตามแผนอนุมัติ</th><td>'+money(base.plan.annual)+'</td><td>—</td><td>—</td><td>—</td></tr></tfoot></table></div>';
+   return;
+  }
   const total=rows.reduce((a,r)=>a+required(r.annual),0);
   if(!rows.length||total!==required(base.plan.annual)||!(Date.parse(base.verified_until)>Date.now()))throw Error();
   const fmt=n=>money(n/100);

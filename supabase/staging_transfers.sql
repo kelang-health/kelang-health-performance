@@ -1,4 +1,22 @@
--- Staging only. Provision once after checking the first signed plan.
+-- Staging only. Fingerprints include the exact report identity, revision and
+-- JSONB payload confirmed for FY2570. Never regenerate on data refresh.
+create view hp_private.original_2570 as
+select p.facility_code,p.id,p.revision,p.payload
+from public.hp_spending_reports p join (values
+ ('06116','bd8e6f6338c21bbfd156652f72586cf18558cdd20422242bdfaf9d84cdb47e8f'),
+ ('06117','776ff80f7a79e4296d1d69b037eff473a0d9e746b3bf510d8d1ac05c77098721'),
+ ('06118','3b4e2db725efbf3fa5a748e85687f3140bef21d212cd4c2f44bfbd6ab576cbfd'),
+ ('06119','6438682db8a591f830993fe80bea6cf9a073c6d36e6001ec156cf3bfbca9dedb'),
+ ('06120','230276b4b39af8289581fa2ddbf5aeea9d166e7644aa06a7dbcc61554d1457c5'),
+ ('06121','b5511136ec77b4d9dcaccff2e07499d730bbe6674e18d370c809eda69c96d93f'),
+ ('06122','a1d5c2b4b946c356fd429cbeb89bf469da4003b1248017d4f3b6503554993289'),
+ ('45030','5b88ee4ee0c0d0f6206fc93ae94a9b2b316dda7acfe0be4726f11f5a209a7af6')
+) pins(code,digest) on pins.code=p.facility_code
+where p.fiscal_year=2570 and p.period=0 and p.status='plan'
+ and encode(sha256(convert_to(jsonb_build_array(p.id,p.revision,p.payload)::text,'UTF8')),'hex')=pins.digest;
+revoke all on hp_private.original_2570 from public,anon,authenticated;
+
+
 -- protected_amounts = paid plus outstanding commitments, net of overlap.
 -- Keep current through a trusted reconciliation process. No client writes.
 create table public.hp_transfer_base (
@@ -8,6 +26,25 @@ create table public.hp_transfer_base (
  plan jsonb not null, protected_amounts jsonb not null,
  verified_until timestamptz not null
 );
+-- Only the DB owner provisions a copy. Never upsert or replace on refresh.
+create function hp_private.guard_original() returns trigger language plpgsql set search_path='' as $$
+begin
+ if tg_op='DELETE' then raise exception 'immutable baseline'; end if;
+ if tg_op='UPDATE' and (new.plan,new.evidence) is distinct from (old.plan,old.evidence)
+ then raise exception 'immutable baseline'; end if;
+ if not exists(select from hp_private.original_2570 where facility_code=new.facility_code and payload=new.plan)
+ then raise exception 'source changed'; end if;
+ return new;
+end $$;
+revoke all on function hp_private.guard_original() from public,anon,authenticated;
+create trigger freeze_original before insert or update or delete on public.hp_transfer_base
+for each row execute function hp_private.guard_original();
+
+-- An empty protection map and expired review explicitly disable transfers.
+insert into public.hp_transfer_base
+select facility_code,2570,id::text||' rev '||revision,payload,'{}'::jsonb,now()
+from hp_private.original_2570 where facility_code='06116';
+
 create table public.hp_transfer_events (
  revision int primary key check(revision>0),
  facility_code text not null check(facility_code='06116'),
@@ -43,8 +80,7 @@ begin
  or new.changes is distinct from prev.changes or hp_private.is_admin() is not true
  or prev.snapshot is distinct from to_jsonb(b) or prev.actor=auth.uid())) then raise exception 'workflow'; end if;
  lock table public.hp_spending_reports in share mode;
- if b.verified_until<=clock_timestamp() or not exists(select from public.hp_spending_reports
- where facility_code='06116' and fiscal_year=2570 and period=0 and status='plan' and payload=b.plan)
+ if b.verified_until<=clock_timestamp() or not exists(select from hp_private.original_2570 where facility_code='06116' and payload=b.plan)
  or jsonb_typeof(new.changes)<>'object' then raise exception 'unverified'; end if;
  for item in select r from jsonb_array_elements(b.plan->'groups') g,
  lateral jsonb_array_elements(g->'rows') r where r->>'input'='true' loop
