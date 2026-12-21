@@ -13,7 +13,7 @@ create function hp_private.is_admin() returns boolean language sql as $$select c
 create table hp_spending_reports(facility_code text,fiscal_year int,period int,status text,payload jsonb);
 insert into hp_spending_reports values ('06116',2570,0,'plan','${JSON.stringify(plan)}'),('06116',2570,10,'confirmed','{"amounts":{"a":20,"b":0,"r58":0}}');
 alter table hp_spending_reports add id int default 1, add revision int default 3;
-insert into hp_spending_reports select code,2570,0,'plan',case when code='06121' then jsonb_set(jsonb_set(payload,'{groups,1,rows,0,annual}','0'),'{groups,0,rows,0,months}','[7,8]') else payload end,1,2 from hp_spending_reports cross join unnest(array['06117','06118','06119','06120','06121','06122','45030']) code where period=0;`);
+insert into hp_spending_reports select code,2570,0,'plan',case when code='06121' then jsonb_set(jsonb_set(payload,'{groups,1,rows,0,annual}','0'),'{groups,0,rows,0,months}','[7,8]') when code in ('06118','06119') then jsonb_set(jsonb_set(payload,'{groups,1,rows,0,annual}','0'),'{groups,0,rows,1,months}','[0,0]') else payload end,1,2 from hp_spending_reports cross join unnest(array['06117','06118','06119','06120','06121','06122','45030']) code where period=0;`);
 const originals=(await db.query("select facility_code,payload,encode(sha256(convert_to(jsonb_build_array(id,revision,payload)::text,'UTF8')),'hex') pin from hp_spending_reports where period=0 order by facility_code")).rows;
 await db.exec(fs.readFileSync('supabase/staging_transfers.sql','utf8').replace(/\('(\d{5})','[a-f0-9]{64}'/g,(_,code)=>"('"+code+"','"+originals.find(r=>r.facility_code===code).pin+"'"));
 assert.equal((await db.query('select * from hp_private.original_2570')).rows.length,8);
@@ -60,9 +60,9 @@ console.log('SQL guards PASS');
 const browser=await chromium.launch({headless:true,channel:'msedge'});
 const reviewer=actor.slice(0,-1)+'2',second=actor.slice(0,-1)+'3';
 try{
-for(const width of [1440,390,391,392,393,394,395,396]){
+for(const width of [1440,390,391,392,393,1441,394,395,396]){
  const code=width===393?'06121':'06116';
- const role=width===392?'MONITOR':[394,396].includes(width)?'ADMIN':'STAFF';
+ const role=width===392?'MONITOR':[1441,394,396].includes(width)?'ADMIN':'STAFF';
  const id=role==='ADMIN'?reviewer:code==='06121'?second:actor;
  await db.exec("set test.actor='"+id+"';set test.unit='"+(role==='MONITOR'?'viewer':code)+"';set test.admin='"+(role==='ADMIN'?'yes':'no')+"'");
  let dialogText='';
@@ -113,14 +113,30 @@ for(const width of [1440,390,391,392,393,394,395,396]){
  }
  if(role==='ADMIN'){
   assert(await inputs.first().isDisabled());assert.equal(await send.count(),0);
+  const approve=p.locator('[data-save=approved]'),field=p.locator('[data-approval]');
+  assert.match(await p.locator('[data-review]').innerText(),/สูงกว่ายอดหลังปรับ/);
+  assert.match(await p.locator('[data-review]').innerText(),/ขาดแผน พ.ย./);
+  assert(await approve.isDisabled());
+  await field.fill('  \t\n\u00a0');assert(await approve.isDisabled());
+  await field.fill('ตรวจแผนรายเดือนแล้ว');assert(await approve.isEnabled());
+  if(width===1441){console.log('Desktop approval guards PASS');await p.close();continue}
   if(width===394){
    assert.equal(await p.locator('[data-save=approved]').count(),1);
    await assert.rejects(save({revision:3,status:'returned',changes:pair('10.01','10.01')}),/reason/);
    await p.click('[data-save=returned]');
    await p.locator('#transfers h3').filter({hasText:'ส่งคืนแก้ไข'}).waitFor();
   }else{
+   const review={revision:5,status:'approved',changes:pair('9.99','9.99')};
+   for(const reason of [null,'','  ','\t\n','\u200b\u00a0'])await assert.rejects(save({...review,reason}),/approval reason required/);
+   await assert.rejects(save({...review,changes:pair('1','1'),reason:'ตรวจแล้ว'}),/workflow/);
+   await db.exec("reset role;update hp_spending_reports set revision=4 where period=0 and facility_code='06116';set role authenticated");
+   await assert.rejects(save({...review,reason:'ตรวจแล้ว'}),/unverified/);
+   await db.exec("reset role;update hp_spending_reports set revision=3 where period=0 and facility_code='06116';set role authenticated");
    await p.click('[data-save=approved]');
    await p.locator('#transfers h3').filter({hasText:'อนุมัติแล้ว'}).waitFor();
+   assert.match(await p.locator('#transfers').innerText(),/ตรวจแผนรายเดือนแล้ว/);
+   assert.equal(await field.count(),0);
+   await assert.rejects(db.exec("update hp_transfer_events set reason='changed' where revision=5"),/permission denied/);
   }
   console.log('Review PASS',width);await p.close();continue;
  }
@@ -168,7 +184,24 @@ assert.deepEqual(events[5].plan_warnings,['b:missing']);
 assert.deepEqual(events[4].plan_warnings,['a:above','b:missing']);
 assert.equal(events[5].actor,second);
 assert.equal(events[4].actor,reviewer);
+assert.equal(events[4].reason,'ตรวจแผนรายเดือนแล้ว');
+assert.match(events[4].snapshot.evidence,/rev 3/);
+assert.deepEqual(events[4].plan_warnings,events[3].plan_warnings);
 assert.equal(events[3].actor,actor);
 assert.equal(events[4].changes.a[0],'9.99');
 assert(events.every(e=>e.created_at));
+for(const [facility_code,value,expected] of [['06118',10,['a:above']],['06119',1,[]],['06121','10.01',['b:missing']]]){
+ const changes=pair(value,value);
+ await db.exec("set role authenticated;set test.unit='"+facility_code+"';set test.actor='"+actor+"';set test.admin='no'");
+ if(facility_code!=='06121')await save({facility_code,changes});
+ await db.exec("set test.actor='"+reviewer+"';set test.admin='yes'");
+ const approval={facility_code,revision:2,status:'approved',changes};
+ if(expected.length)await assert.rejects(save(approval),/approval reason required/);
+ await save({...approval,reason:expected.length?'ตรวจแล้ว':null});
+ const [event]=(await db.query("select * from hp_transfer_events where status='approved'")).rows;
+ assert.deepEqual(event.plan_warnings,expected);
+ assert.equal(event.reason,expected.length?'ตรวจแล้ว':null);
+ assert.equal(event.actor,reviewer);assert(event.created_at);
+ console.log('Approval PASS',facility_code,expected);
+}
 console.log('Independent units, return, resubmit, approval and originals PASS');

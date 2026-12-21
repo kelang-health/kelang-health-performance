@@ -99,7 +99,14 @@ begin
    new.plan_warnings:=prev.plan_warnings; new.snapshot:=prev.snapshot;
    return new;
  end if;
- new.reason:=null;
+ -- Recompute warnings on every insert, using the immutable submitted values for review.
+ new.plan_warnings:='{}';
+ if new.status='approved' then
+   new.changes:=prev.changes;
+   new.reason:=nullif(btrim(new.reason,E' \t\n\r\f'||U&'\000B\0085\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\200B\2028\2029\202F\205F\3000\FEFF'),'');
+ else
+   new.reason:=null;
+ end if;
  if new.status='approved' and prev.snapshot is distinct from to_jsonb(b) then raise exception 'review changed'; end if;
  lock table public.hp_spending_reports in share mode;
  if not exists(select from hp_private.confirmed_2570 c where c.facility_code=new.facility_code and (c.raw_plan,c.plan,c.evidence)=(b.raw_plan,b.plan,b.evidence))
@@ -132,6 +139,10 @@ begin
  end loop;
  if cardinality(seen)=0 or new.changes-seen<>'{}'::jsonb or total is distinct from (b.plan->>'annual')::numeric
  or (new.status<>'draft' and (net<>0 or moved=0)) then raise exception 'balance'; end if;
+ if new.status='approved' then
+   if new.plan_warnings is distinct from prev.plan_warnings then raise exception 'review changed'; end if;
+   if cardinality(new.plan_warnings)>0 and new.reason is null then raise exception 'approval reason required'; end if;
+ end if;
  new.snapshot:=to_jsonb(b);
  return new;
 end $$;

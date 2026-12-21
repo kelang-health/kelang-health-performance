@@ -7,7 +7,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
   const query='facility_code=eq.'+encodeURIComponent(code)+'&fiscal_year=eq.2570';
   const [[base],history]=await Promise.all([
    rest('hp_transfer_base',query),
-   rest('hp_transfer_events',query+'&select=revision,status,changes,created_at,actor,reason&order=revision.desc')
+   rest('hp_transfer_events',query+'&select=revision,status,changes,created_at,actor,reason,plan_warnings&order=revision.desc')
   ]);
   const title=code+' '+name+' · ปี 2570';
   const source='<p style="overflow-wrap:anywhere">'+escape(title)+' · '+escape(base.evidence)+'</p>';
@@ -50,9 +50,19 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
   function draw(event){
    const locked=issues.length>0||!editable||event!==last||['submitted','approved'].includes(event?.status);
    const approve=event===last&&event?.status==='submitted'&&permissions.some(p=>p.role==='ADMIN')&&!history.some(h=>['draft','submitted'].includes(h.status)&&h.actor===user);
+   const flagged=event?.plan_warnings??[];
+   const review=flagged.map(entry=>{
+    const key=entry.slice(0,entry.lastIndexOf(':'));
+    const row=rows.find(r=>r.id===key);
+    const cause=entry.endsWith(':above')?'แผนที่ทราบสูงกว่ายอดหลังปรับ':
+     'ขาดแผน '+['ต.ค.','พ.ย.'].filter((_,i)=>!row||allocation(row,i)===null).join(' และ ');
+    return '<li>'+escape(key+' '+(row?.label??'')+' · '+cause)+'</li>';
+   }).join('');
    root.innerHTML='<h3>ปรับแผน '+escape(code)+' · '+(labels[event?.status]||'ร่างใหม่')+'</h3>'+source+monthly+
     (issues.length?'<p>รอตรวจข้อมูล · '+escape(issues.join(' · '))+'</p>':'')+
     (event?'<p style="overflow-wrap:anywhere">ผู้บันทึก '+escape(event.actor)+' · '+escape(event.created_at)+' '+escape(event.reason||'')+'</p>':'')+
+    (locked&&review?'<section data-review><strong>รายการที่ต้องพิจารณา</strong><ul>'+review+'</ul></section>':'')+
+    (approve&&review?'<label>เหตุผลประกอบการอนุมัติ (จำเป็น)<textarea data-approval required rows="3" style="width:100%;box-sizing:border-box"></textarea></label>':'')+
     '<label>ประวัติ <select>'+history.map((h,i)=>'<option value="'+i+'" '+(event===h?'selected':'')+'>#'+h.revision+' '+labels[h.status]+' '+escape(h.created_at)+'</option>').join('')+'</select></label>'+
     '<div style="overflow:auto"><table><thead><tr><th>รายการ</th><th>แผนปี 2570 ที่อนุมัติเดิม</th><th>โอนลด</th><th>โอนเพิ่ม</th><th>หลังปรับ</th><th>แผน ต.ค. 2569</th><th>แผน พ.ย. 2569</th></tr></thead><tbody>'+
     rows.map(r=>'<tr><th>'+escape(r.label)+'<br><small>พร้อมโยก '+fmt(required(r.annual))+'</small></th><td>'+fmt(required(r.annual))+'</td>'+
@@ -62,6 +72,8 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     (approve&&!issues.length?'<button data-save="approved">ยืนยันอนุมัติ</button> ':'')+(approve?'<button data-save="returned">ส่งคืนแก้ไข</button>':'')+'<p role="alert"></p>';
    root.querySelector('select').onchange=e=>draw(history[e.target.value]);
    const buttons=root.querySelectorAll('[data-save]');
+   const field=root.querySelector('[data-approval]');
+   const approvalReason=()=>field?.value.replace(/[\s\u0085\u200B]/gu,'')?field.value.trim():null;
    let busy=false,summary='';
    function update(){
     let out=0,inc=0,valid=true,unchanged=true;
@@ -88,7 +100,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     summary=[title,'โอนลด '+fmt(out)+' บาท','โอนเพิ่ม '+fmt(inc)+' บาท','วงเงินเดิม '+fmt(total)+' บาท','หลังปรับ '+fmt(total-out+inc)+' บาท','ผลต่าง '+fmt(inc-out)+' บาท'].join('\n');
     if(warnings.length)summary+='\nโปรดตรวจแผนรายเดือนที่สูงกว่ายอดหลังปรับ · '+warnings.join(', ');
     if(coverage.some(n=>n<rows.length))summary+='\nแผนรายเดือนมีช่องที่ไม่ระบุ';
-    for(const b of buttons)b.disabled=busy||b.dataset.save!=='returned'&&(!valid||(b.dataset.save!=='draft'&&(out!==inc||!out))||(b.dataset.save==='approved'&&!unchanged));
+    for(const b of buttons)b.disabled=busy||b.dataset.save!=='returned'&&(!valid||(b.dataset.save!=='draft'&&(out!==inc||!out))||(b.dataset.save==='approved'&&(!unchanged||field&&!approvalReason())));
     return changes;
    }
    root.oninput=update;update();
@@ -96,9 +108,9 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     const changes=update();if(button.disabled)return;
     const status=button.dataset.save;
     if(status==='submitted'&&!window.confirm(summary+'\nยืนยันส่งตรวจและล็อกร่างนี้หรือไม่'))return;
-    const reason=status==='returned'?window.prompt('ระบุเหตุผลที่ส่งคืนแก้ไข')?.trim():null;
+    const reason=status==='returned'?window.prompt('ระบุเหตุผลที่ส่งคืนแก้ไข')?.trim():status==='approved'?approvalReason():null;
     if(status==='returned'&&!reason)return;
-    busy=true;update();
+    busy=true;if(field)field.disabled=true;update();
     for(const input of root.querySelectorAll('input'))input.disabled=true;
     root.querySelector('select').disabled=true;
     try{
