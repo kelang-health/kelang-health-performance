@@ -37,11 +37,65 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
   const monthly='<p>แผนรายเดือนจากแผนปี 2570 · ต.ค. '+coverage[0]+'/'+rows.length+
    ' รายการ · พ.ย. '+coverage[1]+'/'+rows.length+' รายการ · ใช้ประกอบการตรวจเท่านั้น</p>';
   if(issues.length){
-   root.innerHTML='<h3>แผนปี 2570 ที่อนุมัติเดิม · อ่านอย่างเดียว</h3>'+source+monthly+
+   // The proposal is deliberately not an official transfer event. Unverified
+   // annual values stay unknown; only explicitly entered proposals are saved.
+   let proposal, loadError=false;
+   if(editable&&base.write_enabled===false){
+    try{[proposal]=await rest('hp_transfer_proposals',query+'&select=revision,changes,created_at&order=revision.desc&limit=1')}
+    catch{loadError=true}
+   }
+   const allowProposal=editable&&base.write_enabled===false&&!loadError;
+   const inputs=(r,j)=>{
+    const amount=proposal?.changes?.[r.id]?.[j]??'';
+    return '<input style="width:8rem" inputmode="decimal" data-transfer-proposal aria-label="'+(j?'โอนเพิ่ม':'โอนลด')+' '+escape(r.label)+'" value="'+escape(String(amount))+'">';
+   };
+   root.innerHTML='<h3>แผนปี 2570 ที่อนุมัติเดิม · '+(allowProposal?'ร่างเบื้องต้น':'อ่านอย่างเดียว')+'</h3>'+source+monthly+
     '<p>รอตรวจข้อมูล · '+escape(issues.join(' · '))+'</p>'+
+    (allowProposal?'<p>บันทึกร่างเพื่อเตรียมปรับแผนเท่านั้น ยังส่งตรวจหรืออนุมัติไม่ได้ และไม่เปลี่ยนวงเงินหรือยอดที่มีผล'+
+     (proposal?' · บันทึกล่าสุด '+escape(proposal.created_at):'')+'</p>':loadError?'<p role="alert">ยังเปิดร่างออนไลน์ไม่ได้ กรุณาโหลดใหม่</p>':'')+
     '<div style="overflow:auto"><table><thead><tr><th>รายการ</th><th>แผนปี 2570 ที่อนุมัติเดิม</th><th>โอนลด</th><th>โอนเพิ่ม</th><th>หลังปรับ</th><th>แผน ต.ค. 2569</th><th>แผน พ.ย. 2569</th></tr></thead><tbody>'+
-    rows.map(r=>'<tr><th>'+escape(r.id)+' '+escape(r.label)+'</th><td>'+(cents(r.annual)===null?'ไม่ระบุ':money(r.annual))+'</td><td>—</td><td>—</td><td>—</td>'+monthCells(r)+'</tr>').join('')+
-    '</tbody><tfoot><tr><th>รวมตามแผนอนุมัติ</th><td>'+money(base.plan.annual)+'</td><td>—</td><td>—</td><td>—</td>'+monthTotals+'</tr></tfoot></table></div>';
+    rows.map(r=>'<tr><th>'+escape(r.id)+' '+escape(r.label)+'</th><td>'+display(cents(r.annual))+'</td><td>'+(allowProposal?inputs(r,0):'—')+'</td><td>'+(allowProposal?inputs(r,1):'—')+'</td><td>—</td>'+monthCells(r)+'</tr>').join('')+
+    '</tbody><tfoot><tr><th>รวมตามแผนอนุมัติ</th><td>'+display(cents(base.plan.annual))+'</td><td>—</td><td>—</td><td>—</td>'+monthTotals+'</tr></tfoot></table></div>'+
+    (allowProposal?'<p role="status"></p><button type="button" data-save-proposal>บันทึกร่างเบื้องต้น</button><p role="alert"></p>':'');
+   if(allowProposal){
+    const button=root.querySelector('[data-save-proposal]');
+    const fields=root.querySelectorAll('[data-transfer-proposal]');
+    const status=root.querySelector('[role=status]');
+    const alert=root.querySelector('[role=alert]');
+    let busy=false;
+    function update(){
+     let out=0,inc=0;
+     const changes=Object.create(null);
+     try{
+      rows.forEach((row,i)=>{
+       const pair=[fields[2*i].value.trim(),fields[2*i+1].value.trim()];
+       const [minus,plus]=pair.map(cents);
+       const annual=cents(row.annual);
+       if(annual!==null&&minus!==null&&minus>annual)throw new Error('ยอดโอนลดมากกว่ายอดเดิมที่ระบุ: '+row.label);
+       if(minus!==null||plus!==null)changes[row.id]=pair.map(v=>v===''?null:v);
+       out+=minus??0;inc+=plus??0;
+      });
+      button.disabled=busy||(!Object.keys(changes).length&&!proposal);
+      status.textContent='โอนลด '+money(out/100)+' บาท · โอนเพิ่ม '+money(inc/100)+' บาท · ผลต่าง '+money((inc-out)/100)+' บาท'+(inc!==out?' (ยังไม่สมดุล)':'');
+      return changes;
+     }catch(error){
+      status.textContent=error.message;button.disabled=true;
+      return null;
+     }
+    }
+    root.oninput=update;update();
+    button.onclick=async()=>{
+     const changes=update();if(!changes||button.disabled)return;
+     busy=true;update();alert.textContent='';
+     fields.forEach(field=>{field.disabled=true});
+     try{
+      await rest('hp_transfer_proposals','select=revision','POST',{facility_code:code,fiscal_year:2570,revision:(proposal?.revision??0)+1,changes});
+      await mountTransfers(root,rest,permissions,user,escape,code,name);
+     }catch{
+      alert.textContent='ยังบันทึกร่างไม่ได้ กรุณาโหลดใหม่เพื่อตรวจสถานะล่าสุด';
+     }
+    };
+   }
    return;
   }
   const total=rows.reduce((a,r)=>a+required(r.annual),0);
