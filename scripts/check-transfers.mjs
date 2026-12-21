@@ -15,7 +15,7 @@ insert into hp_spending_reports values ('06116',2570,0,'plan','${JSON.stringify(
 alter table hp_spending_reports add id int default 1, add revision int default 3;
 insert into hp_spending_reports select code,2570,0,'plan',case when code='06121' then jsonb_set(jsonb_set(payload,'{groups,1,rows,0,annual}','0'),'{groups,0,rows,0,months}','[7,8]') when code in ('06118','06119') then jsonb_set(jsonb_set(payload,'{groups,1,rows,0,annual}','0'),'{groups,0,rows,1,months}','[0,0]') else payload end,1,2 from hp_spending_reports cross join unnest(array['06117','06118','06119','06120','06121','06122','45030']) code where period=0;`);
 const originals=(await db.query("select facility_code,payload,encode(sha256(convert_to(jsonb_build_array(id,revision,payload)::text,'UTF8')),'hex') pin from hp_spending_reports where period=0 order by facility_code")).rows;
-await db.exec(fs.readFileSync('supabase/staging_transfers.sql','utf8').replace(/\('(\d{5})','[a-f0-9]{64}'/g,(_,code)=>"('"+code+"','"+originals.find(r=>r.facility_code===code).pin+"'"));
+await db.exec(fs.readFileSync('supabase/migrations/20261221073515_hp_finance_transfers_2570.sql','utf8').replace(/\('(\d{5})','[a-f0-9]{64}'/g,(_,code)=>"('"+code+"','"+originals.find(r=>r.facility_code===code).pin+"'"));
 assert.equal((await db.query('select * from hp_private.original_2570')).rows.length,8);
 assert.equal((await db.query('select * from hp_transfer_base')).rows.length,8);
 await assert.rejects(db.exec("update hp_transfer_base set plan='{}'"),/immutable baseline/);
@@ -52,6 +52,11 @@ assert.equal((await db.query('select * from hp_transfer_events')).rows.length,0)
 await db.exec("set test.unit='06116'");
 await assert.rejects(save({revision:1,changes:pair(1,1)}),/workflow/);
 await db.exec("set test.unit='06117'");
+await assert.rejects(save({facility_code:'06117',changes:pair(1,1)}),/read only/);
+await db.exec("reset role");
+assert.deepEqual((await db.query("select facility_code from hp_transfer_base where write_enabled order by 1")).rows.map(r=>r.facility_code),['06116','06121']);
+// In-memory only. Exercise the annual checks and warning matrix with synthetic plans.
+await db.exec("update hp_transfer_base set write_enabled=true where facility_code in ('06117','06118','06119');set role authenticated");
 await assert.rejects(save({facility_code:'06117',changes:pair(1,1)}),/group balance/);
 await db.exec("set test.unit='viewer'");
 assert.equal((await db.query('select * from hp_transfer_base')).rows.length,8);

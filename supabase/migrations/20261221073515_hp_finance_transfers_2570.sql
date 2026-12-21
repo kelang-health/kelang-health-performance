@@ -1,4 +1,4 @@
--- Staging only. Fingerprints include the exact report identity, revision and
+-- FY2570 transfers. Additive migration. No changes to source reports. Fingerprints include the exact report identity, revision and
 -- JSONB payload confirmed for FY2570. Never regenerate on data refresh.
 create view hp_private.original_2570 as
 select p.facility_code,p.id,p.revision,p.payload
@@ -37,7 +37,8 @@ create table public.hp_transfer_base (
  facility_code text primary key check(facility_code in ('06116','06117','06118','06119','06120','06121','06122','45030')),
  fiscal_year int not null check(fiscal_year=2570),
  evidence text not null check(length(trim(evidence))>0),
- raw_plan jsonb not null, plan jsonb not null
+ raw_plan jsonb not null, plan jsonb not null,
+ write_enabled boolean not null default false
 );
 -- Only the DB owner provisions a copy. Never upsert or replace on refresh.
 create function hp_private.guard_original() returns trigger language plpgsql set search_path='' as $$
@@ -54,8 +55,12 @@ create trigger freeze_original before insert or update or delete on public.hp_tr
 for each row execute function hp_private.guard_original();
 
 insert into public.hp_transfer_base
-select facility_code,2570,evidence,raw_plan,plan
+select facility_code,2570,evidence,raw_plan,plan,facility_code in ('06116','06121')
 from hp_private.confirmed_2570;
+do $$
+begin
+ if (select count(*) from public.hp_transfer_base)<>8 then raise exception 'Incomplete pinned plans'; end if;
+end $$;
 
 create table public.hp_transfer_events (
  revision int not null check(revision>0),
@@ -85,6 +90,7 @@ begin
  if new.fiscal_year is distinct from 2570 or auth.uid() is null
  or hp_private.spending_manager(new.facility_code) is not true then raise exception 'permission'; end if;
  select * into strict b from public.hp_transfer_base where facility_code=new.facility_code for update;
+ if not b.write_enabled then raise exception 'read only'; end if;
  select * into prev from public.hp_transfer_events where facility_code=new.facility_code order by revision desc limit 1;
  if new.revision<>coalesce(prev.revision,0)+1 or prev.status='approved'
  or (prev.status='submitted' and new.status not in ('approved','returned'))
@@ -108,7 +114,8 @@ begin
    new.reason:=null;
  end if;
  if new.status='approved' and prev.snapshot is distinct from to_jsonb(b) then raise exception 'review changed'; end if;
- lock table public.hp_spending_reports in share mode;
+ perform 1 from public.hp_spending_reports where facility_code=new.facility_code
+ and fiscal_year=2570 and period=0 for share;
  if not exists(select from hp_private.confirmed_2570 c where c.facility_code=new.facility_code and (c.raw_plan,c.plan,c.evidence)=(b.raw_plan,b.plan,b.evidence))
  or jsonb_typeof(new.changes)<>'object' then raise exception 'unverified'; end if;
  if exists(select from jsonb_array_elements(b.plan->'groups') g

@@ -6,13 +6,14 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
  try{
   const query='facility_code=eq.'+encodeURIComponent(code)+'&fiscal_year=eq.2570';
   const [[base],history]=await Promise.all([
-   rest('hp_transfer_base',query),
+   rest('hp_transfer_base',query+'&select=facility_code,fiscal_year,evidence,plan,write_enabled'),
    rest('hp_transfer_events',query+'&select=revision,status,changes,created_at,actor,reason,plan_warnings&order=revision.desc')
   ]);
   const title=code+' '+name+' · ปี 2570';
   const source='<p style="overflow-wrap:anywhere">'+escape(title)+' · '+escape(base.evidence)+'</p>';
   const editable=canManage(permissions,code);
   const issues=[];
+  if(base.write_enabled!==true)issues.push('ยังไม่เปิดรับรายการโอนของหน่วยนี้');
   const rows=inputRows({payload:base.plan}), last=history[0];
   const required=v=>{const n=cents(v);if(n===null)throw Error();return n};
   for(const group of base.plan.groups){
