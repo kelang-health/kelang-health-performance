@@ -9,10 +9,11 @@ export async function mountTransfers(root,rest,permissions,user,escape){
    rest('hp_transfer_base',query),
    rest('hp_transfer_events',query+'&select=revision,status,changes,created_at,actor&order=revision.desc')
   ]);
+  const source='<p>หมวด 8 · r58 เจ้าของงานยืนยันยอดเดิม 0 บาท (ต้นทางไม่ระบุ · รุ่น 3)</p>';
   const rows=inputRows({payload:base.plan}), last=history[0];
   const required=v=>{const n=cents(v);if(n===null)throw Error();return n};
   if(rows.length&&(rows.some(r=>cents(r.annual)===null||cents(base.protected_amounts[r.id])===null)||!(Date.parse(base.verified_until)>Date.now()))){
-   root.innerHTML='<h3>แผนปี 2570 ที่อนุมัติเดิม · อ่านอย่างเดียว</h3>'+
+   root.innerHTML='<h3>แผนปี 2570 ที่อนุมัติเดิม · อ่านอย่างเดียว</h3>'+source+
     '<p>ยอดต่อรายการหรือยอดพร้อมโยกยังไม่ครบหรือหมดอายุ จึงปิดการโอน</p>'+
     '<div style="overflow:auto"><table><thead><tr><th>รายการ</th><th>แผนปี 2570 ที่อนุมัติเดิม</th><th>โอนลด</th><th>โอนเพิ่ม</th><th>หลังปรับ</th></tr></thead><tbody>'+
     rows.map(r=>'<tr><th>'+escape(r.id)+' '+escape(r.label)+'</th><td>'+(cents(r.annual)===null?'ไม่ระบุ':money(r.annual))+'</td><td>—</td><td>—</td><td>—</td></tr>').join('')+
@@ -26,11 +27,11 @@ export async function mountTransfers(root,rest,permissions,user,escape){
   function draw(event){
    const locked=event!==last||event?.status==='approved';
    const approve=event?.status==='submitted'&&permissions.some(p=>p.role==='ADMIN')&&event.actor!==user;
-   root.innerHTML='<h3>ปรับแผน 06116 · '+(labels[event?.status]||'ร่างใหม่')+'</h3>'+
+   root.innerHTML='<h3>ปรับแผน 06116 · '+(labels[event?.status]||'ร่างใหม่')+'</h3>'+source+
     '<label>ประวัติ <select>'+history.map((h,i)=>'<option value="'+i+'" '+(event===h?'selected':'')+'>#'+h.revision+' '+labels[h.status]+' '+escape(h.created_at)+'</option>').join('')+'</select></label>'+
     '<div style="overflow:auto"><table><thead><tr><th>รายการ</th><th>แผนปี 2570 ที่อนุมัติเดิม</th><th>โอนลด</th><th>โอนเพิ่ม</th><th>หลังปรับ</th></tr></thead><tbody>'+
     rows.map(r=>'<tr><th>'+escape(r.label)+'<br><small>พร้อมโยก '+fmt(required(r.annual)-required(base.protected_amounts[r.id]))+'</small></th><td>'+fmt(required(r.annual))+'</td>'+
-     ['โอนลด','โอนเพิ่ม'].map((title,j)=>'<td><input style="width:8rem" inputmode="decimal" aria-label="'+title+' '+escape(r.label)+'" value="'+escape(String(event?event.changes[r.id][j]:0))+'" '+(locked?'disabled':'')+'></td>').join('')+'<td></td></tr>').join('')+
+     ['โอนลด','โอนเพิ่ม'].map((title,j)=>'<td><input style="width:8rem" inputmode="decimal" aria-label="'+title+' '+escape(r.label)+'" value="'+escape(String(event?event.changes[r.id][j]:0))+'" '+(locked||(j===0&&required(r.annual)===0)?'disabled':'')+'></td>').join('')+'<td></td></tr>').join('')+
     '</tbody><tfoot><tr><th>รวม</th><td>'+fmt(total)+'</td><td></td><td></td><td></td></tr></tfoot></table></div><p role="status"></p>'+
     (locked?'':'<button data-save="draft">บันทึกร่าง</button> <button data-save="submitted">ส่งอนุมัติ</button> '+(approve?'<button data-save="approved">ยืนยันอนุมัติ</button>':''))+'<p role="alert"></p>';
    root.querySelector('select').onchange=e=>draw(history[e.target.value]);

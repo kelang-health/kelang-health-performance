@@ -19,20 +19,33 @@ revoke all on hp_private.original_2570 from public,anon,authenticated;
 
 -- protected_amounts = paid plus outstanding commitments, net of overlap.
 -- Keep current through a trusted reconciliation process. No client writes.
+-- The pinned raw payload stays intact. Only this owner-confirmed line is resolved.
+create view hp_private.confirmed_06116 as
+select facility_code,payload raw_plan,
+ id::text||' rev 3 · 06116/2570 หมวด 8 r58 เจ้าของงานยืนยัน 0 บาท (ต้นทาง null)' evidence,
+ jsonb_set(payload,array['groups',(gi-1)::text,'rows',(ri-1)::text,'annual'],'0'::jsonb,false) plan
+from hp_private.original_2570,
+ lateral jsonb_array_elements(payload->'groups') with ordinality gs(g,gi),
+ lateral jsonb_array_elements(g->'rows') with ordinality rs(r,ri)
+where facility_code='06116' and revision=3 and (payload->>'annual')::numeric=1818700
+ and g->>'id'='8' and r->>'id'='r58' and r->>'input'='true'
+ and r->'annual'='null'::jsonb;
+revoke all on hp_private.confirmed_06116 from public,anon,authenticated;
+
 create table public.hp_transfer_base (
  facility_code text primary key check(facility_code='06116'),
  fiscal_year int not null check(fiscal_year=2570),
  evidence text not null check(length(trim(evidence))>0),
- plan jsonb not null, protected_amounts jsonb not null,
+ raw_plan jsonb not null, plan jsonb not null, protected_amounts jsonb not null,
  verified_until timestamptz not null
 );
 -- Only the DB owner provisions a copy. Never upsert or replace on refresh.
 create function hp_private.guard_original() returns trigger language plpgsql set search_path='' as $$
 begin
  if tg_op='DELETE' then raise exception 'immutable baseline'; end if;
- if tg_op='UPDATE' and (new.plan,new.evidence) is distinct from (old.plan,old.evidence)
+ if tg_op='UPDATE' and (new.raw_plan,new.plan,new.evidence) is distinct from (old.raw_plan,old.plan,old.evidence)
  then raise exception 'immutable baseline'; end if;
- if not exists(select from hp_private.original_2570 where facility_code=new.facility_code and payload=new.plan)
+ if not exists(select from hp_private.confirmed_06116 c where (c.facility_code,c.raw_plan,c.plan,c.evidence)=(new.facility_code,new.raw_plan,new.plan,new.evidence))
  then raise exception 'source changed'; end if;
  return new;
 end $$;
@@ -42,8 +55,8 @@ for each row execute function hp_private.guard_original();
 
 -- An empty protection map and expired review explicitly disable transfers.
 insert into public.hp_transfer_base
-select facility_code,2570,id::text||' rev '||revision,payload,'{}'::jsonb,now()
-from hp_private.original_2570 where facility_code='06116';
+select facility_code,2570,evidence,raw_plan,plan,'{}'::jsonb,now()
+from hp_private.confirmed_06116;
 
 create table public.hp_transfer_events (
  revision int primary key check(revision>0),
@@ -80,7 +93,7 @@ begin
  or new.changes is distinct from prev.changes or hp_private.is_admin() is not true
  or prev.snapshot is distinct from to_jsonb(b) or prev.actor=auth.uid())) then raise exception 'workflow'; end if;
  lock table public.hp_spending_reports in share mode;
- if b.verified_until<=clock_timestamp() or not exists(select from hp_private.original_2570 where facility_code='06116' and payload=b.plan)
+ if b.verified_until<=clock_timestamp() or not exists(select from hp_private.confirmed_06116 c where (c.raw_plan,c.plan,c.evidence)=(b.raw_plan,b.plan,b.evidence))
  or jsonb_typeof(new.changes)<>'object' then raise exception 'unverified'; end if;
  for item in select r from jsonb_array_elements(b.plan->'groups') g,
  lateral jsonb_array_elements(g->'rows') r where r->>'input'='true' loop
