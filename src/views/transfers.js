@@ -8,10 +8,30 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
  root.textContent='กำลังตรวจสอบแผนอนุมัติ';
  try{
   const query='facility_code=eq.'+encodeURIComponent(code)+'&fiscal_year=eq.2570';
-  const [[base],history]=await Promise.all([
-   rest('hp_transfer_base',query+'&select=facility_code,fiscal_year,evidence,plan,write_enabled'),
+  const checkZero=['06119','45030'].includes(code);
+  const [[record],history]=await Promise.all([
+   rest('hp_transfer_base',query+'&select=facility_code,fiscal_year,evidence,plan,write_enabled'+(checkZero?',zero_confirmation':'')),
    rest('hp_transfer_events',query+'&select=revision,status,changes,created_at,actor,reason,plan_warnings&order=revision.desc')
   ]);
+  // Project confirmed no-budget entries only on the existing-item transfer screen.
+  // The original plan and the separate detail proposal stay untouched.
+  const base={...record};
+  if(checkZero&&record.write_enabled&&!advancedMode){
+   const proof=record.zero_confirmation;
+   const expected=code==='06119'?{r22:'3',r23:'4',r52:'7',r54:'7',r55:'8',r58:'11'}:{r120:'8'};
+   const ids=Object.keys(expected);
+   if(proof?.unit!==code||proof.revision!==2||proof.basis!=='unbudgeted'||
+      Object.keys(proof.lines).length!==ids.length||ids.some(k=>proof.lines[k]!==expected[k]))throw Error();
+   const seen=new Set();
+   base.plan=structuredClone(record.plan);
+   for(const group of base.plan.groups)for(const row of group.rows){
+    if(!Object.hasOwn(expected,row.id))continue;
+    if(!row.input||row.annual!==null||String(group.id)!==expected[row.id]||seen.has(row.id))throw Error();
+    row.annual=0;seen.add(row.id);
+   }
+   if(seen.size!==ids.length)throw Error();
+   base.evidence+=' · ยืนยันไม่ได้ตั้งงบ 0 บาทเฉพาะ '+ids.join(', ')+' (ต้นฉบับไม่ระบุ)';
+  }
   const title=code+' '+name+' · ปี 2570';
   const source='<p style="overflow-wrap:anywhere">'+escape(title)+' · '+escape(base.evidence)+'</p>';
   const editable=canManage(permissions,code);
@@ -64,7 +84,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
    if(editable){
     try{
      [proposal]=await rest('hp_transfer_detail_drafts',query+'&select=revision,changes,advanced,created_at&order=revision.desc&limit=1');
-     if(!proposal&&base.write_enabled===false){
+     if(!proposal&&(base.write_enabled===false||checkZero)){
       const [legacy]=await rest('hp_transfer_proposals',query+'&select=changes&order=revision.desc&limit=1');
       if(legacy)proposal={changes:legacy.changes};
      }
@@ -76,7 +96,8 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     return '<input inputmode="decimal" data-transfer-proposal aria-label="'+(j?'โอนเพิ่ม':'โอนลด')+' '+escape(r.label)+'" value="'+escape(String(amount))+'">';
    };
    root.innerHTML='<h3>แผนปี 2570 ที่อนุมัติเดิม · '+(allowProposal?'ร่างเบื้องต้น':'อ่านอย่างเดียว')+'</h3>'+source+monthly+
-    (issues.length?'<p>รอตรวจข้อมูล · '+escape(issues.join(' · '))+'</p>':'<button type="button" data-back-transfer>กลับไปหน้าโอนเดิม</button>')+
+    (issues.length?'<p>รอตรวจข้อมูล · '+escape(issues.join(' · '))+'</p>':'')+
+    (advancedMode?'<button type="button" data-back-transfer>กลับไปหน้าโอนเดิม</button>':'')+
     (issues.length&&editable?'<div class="transfer-detail-block" data-finance-corrections role="region" aria-label="สิ่งที่ต้องตรวจ/แก้ก่อนส่งตรวจ"><h4>สิ่งที่ต้องตรวจ/แก้ก่อนส่งตรวจ</h4><ul>'+corrections.map(v=>'<li>'+escape(v)+'</li>').join('')+'</ul><p>เทียบกับเอกสารอนุมัติรายปีของหน่วยและเตรียมหลักฐานให้ผู้ตรวจยืนยันก่อนเปิดส่งตรวจ ใช้หน้าร่างด้านล่างเตรียมรายการได้ โดยไม่แก้ยอดในแผนต้นฉบับจากหน้านี้</p></div>':'')+
     (allowProposal?'<p>บันทึกร่างเพื่อเตรียมปรับแผนเท่านั้น ยังส่งตรวจหรืออนุมัติไม่ได้ และไม่เปลี่ยนวงเงินหรือยอดที่มีผล'+
      (proposal?' · บันทึกล่าสุด '+escape(proposal.created_at):'')+'</p>':loadError?'<p role="alert">ยังเปิดร่างออนไลน์ไม่ได้ กรุณาโหลดใหม่</p>':'')+
