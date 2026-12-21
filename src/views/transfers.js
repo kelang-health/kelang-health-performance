@@ -23,14 +23,24 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     issues.push('ยอดย่อยหมวด '+group.id+' ไม่ตรงกับยอดหมวด');
   }
   if(!issues.length&&rows.reduce((s,r)=>s+required(r.annual),0)!==cents(base.plan.annual))issues.push('ยอดรวมไม่ตรงกับแผน');
-  const invalidPlan=issues.length>0;
-  if(rows.some(r=>cents(base.protected_amounts[r.id])===null)||!(Date.parse(base.verified_until)>Date.now()))issues.push('ยอดเบิกและผูกพันยังไม่ครบหรือหมดอายุ');
-  if(invalidPlan||issues.length&&!last){
-   root.innerHTML='<h3>แผนปี 2570 ที่อนุมัติเดิม · อ่านอย่างเดียว</h3>'+source+
+  // Fiscal-order slots in the pinned plan, never the submitted expense amounts.
+  function allocation(row,index){
+   try{return cents(row.months?.[index])}catch{return null}
+  }
+  const display=n=>n===null?'ไม่ระบุ':money(n/100);
+  const months=[0,1];
+  const monthCells=row=>months.map(i=>'<td>'+display(allocation(row,i))+'</td>').join('');
+  const coverage=months.map(i=>rows.filter(r=>allocation(r,i)!==null).length);
+  const monthTotals=months.map(i=>'<td>'+(coverage[i]===rows.length?
+   display(rows.reduce((sum,r)=>sum+allocation(r,i),0)):'ข้อมูลไม่ครบ')+'</td>').join('');
+  const monthly='<p>แผนรายเดือนจากแผนปี 2570 · ต.ค. '+coverage[0]+'/'+rows.length+
+   ' รายการ · พ.ย. '+coverage[1]+'/'+rows.length+' รายการ · ใช้ประกอบการตรวจเท่านั้น</p>';
+  if(issues.length){
+   root.innerHTML='<h3>แผนปี 2570 ที่อนุมัติเดิม · อ่านอย่างเดียว</h3>'+source+monthly+
     '<p>รอตรวจข้อมูล · '+escape(issues.join(' · '))+'</p>'+
-    '<div style="overflow:auto"><table><thead><tr><th>รายการ</th><th>แผนปี 2570 ที่อนุมัติเดิม</th><th>โอนลด</th><th>โอนเพิ่ม</th><th>หลังปรับ</th></tr></thead><tbody>'+
-    rows.map(r=>'<tr><th>'+escape(r.id)+' '+escape(r.label)+'</th><td>'+(cents(r.annual)===null?'ไม่ระบุ':money(r.annual))+'</td><td>—</td><td>—</td><td>—</td></tr>').join('')+
-    '</tbody><tfoot><tr><th>รวมตามแผนอนุมัติ</th><td>'+money(base.plan.annual)+'</td><td>—</td><td>—</td><td>—</td></tr></tfoot></table></div>';
+    '<div style="overflow:auto"><table><thead><tr><th>รายการ</th><th>แผนปี 2570 ที่อนุมัติเดิม</th><th>โอนลด</th><th>โอนเพิ่ม</th><th>หลังปรับ</th><th>แผน ต.ค. 2569</th><th>แผน พ.ย. 2569</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><th>'+escape(r.id)+' '+escape(r.label)+'</th><td>'+(cents(r.annual)===null?'ไม่ระบุ':money(r.annual))+'</td><td>—</td><td>—</td><td>—</td>'+monthCells(r)+'</tr>').join('')+
+    '</tbody><tfoot><tr><th>รวมตามแผนอนุมัติ</th><td>'+money(base.plan.annual)+'</td><td>—</td><td>—</td><td>—</td>'+monthTotals+'</tr></tfoot></table></div>';
    return;
   }
   const total=rows.reduce((a,r)=>a+required(r.annual),0);
@@ -40,14 +50,14 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
   function draw(event){
    const locked=issues.length>0||!editable||event!==last||['submitted','approved'].includes(event?.status);
    const approve=event===last&&event?.status==='submitted'&&permissions.some(p=>p.role==='ADMIN')&&!history.some(h=>['draft','submitted'].includes(h.status)&&h.actor===user);
-   root.innerHTML='<h3>ปรับแผน '+escape(code)+' · '+(labels[event?.status]||'ร่างใหม่')+'</h3>'+source+
+   root.innerHTML='<h3>ปรับแผน '+escape(code)+' · '+(labels[event?.status]||'ร่างใหม่')+'</h3>'+source+monthly+
     (issues.length?'<p>รอตรวจข้อมูล · '+escape(issues.join(' · '))+'</p>':'')+
     (event?'<p style="overflow-wrap:anywhere">ผู้บันทึก '+escape(event.actor)+' · '+escape(event.created_at)+' '+escape(event.reason||'')+'</p>':'')+
     '<label>ประวัติ <select>'+history.map((h,i)=>'<option value="'+i+'" '+(event===h?'selected':'')+'>#'+h.revision+' '+labels[h.status]+' '+escape(h.created_at)+'</option>').join('')+'</select></label>'+
-    '<div style="overflow:auto"><table><thead><tr><th>รายการ</th><th>แผนปี 2570 ที่อนุมัติเดิม</th><th>โอนลด</th><th>โอนเพิ่ม</th><th>หลังปรับ</th></tr></thead><tbody>'+
-    rows.map(r=>'<tr><th>'+escape(r.label)+'<br><small>พร้อมโยก '+(issues.length?'—':fmt(required(r.annual)-required(base.protected_amounts[r.id])))+'</small></th><td>'+fmt(required(r.annual))+'</td>'+
-     ['โอนลด','โอนเพิ่ม'].map((title,j)=>'<td><input style="width:8rem" inputmode="decimal" aria-label="'+title+' '+escape(r.label)+'" value="'+escape(String(event?event.changes[r.id][j]:0))+'" '+(locked||(j===0&&required(r.annual)===0)?'disabled':'')+'></td>').join('')+'<td></td></tr>').join('')+
-    '</tbody><tfoot><tr><th>รวม</th><td>'+fmt(total)+'</td><td></td><td></td><td></td></tr></tfoot></table></div><p role="status"></p>'+
+    '<div style="overflow:auto"><table><thead><tr><th>รายการ</th><th>แผนปี 2570 ที่อนุมัติเดิม</th><th>โอนลด</th><th>โอนเพิ่ม</th><th>หลังปรับ</th><th>แผน ต.ค. 2569</th><th>แผน พ.ย. 2569</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr><th>'+escape(r.label)+'<br><small>พร้อมโยก '+fmt(required(r.annual))+'</small></th><td>'+fmt(required(r.annual))+'</td>'+
+     ['โอนลด','โอนเพิ่ม'].map((title,j)=>'<td><input style="width:8rem" inputmode="decimal" aria-label="'+title+' '+escape(r.label)+'" value="'+escape(String(event?event.changes[r.id][j]:0))+'" '+(locked||(j===0&&required(r.annual)===0)?'disabled':'')+'></td>').join('')+'<td></td>'+monthCells(r)+'</tr>').join('')+
+    '</tbody><tfoot><tr><th>รวม</th><td>'+fmt(total)+'</td><td></td><td></td><td></td>'+monthTotals+'</tr></tfoot></table></div><p role="status"></p>'+
     (locked?'':'<button data-save="draft">บันทึกร่าง</button> <button data-save="submitted">ยืนยันส่งตรวจ</button>')+
     (approve&&!issues.length?'<button data-save="approved">ยืนยันอนุมัติ</button> ':'')+(approve?'<button data-save="returned">ส่งคืนแก้ไข</button>':'')+'<p role="alert"></p>';
    root.querySelector('select').onchange=e=>draw(history[e.target.value]);
@@ -55,21 +65,29 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
    let busy=false,summary='';
    function update(){
     let out=0,inc=0,valid=true,unchanged=true;
-    const changes={};
+    const changes={},warnings=[];
     root.querySelectorAll('tbody tr').forEach((tr,i)=>{
      const r=rows[i],cell=tr.cells[4];
      try{
       const pair=Array.from(tr.querySelectorAll('input'),x=>x.value);
       const [a,b]=pair.map(required), n=required(r.annual);
-      if(!issues.length&&a>n-required(base.protected_amounts[r.id]))throw Error();
+      if(a>n)throw Error();
       changes[r.id]=pair;
       if(event&&pair.some((x,j)=>x!==event.changes[r.id][j]))unchanged=false;
-      out+=a;inc+=b;cell.textContent=fmt(n-a+b);
+      out+=a;inc+=b;
+      const adjusted=n-a+b,[oct,nov]=months.map(i=>allocation(r,i));
+      cell.textContent=fmt(adjusted);
+      if([oct,nov,oct!==null&&nov!==null?oct+nov:null].some(v=>v!==null&&v>adjusted)){
+       cell.textContent+=' ⚠ แผน ต.ค.–พ.ย. ที่ทราบสูงกว่ายอดหลังปรับ';
+       warnings.push(r.id);
+      }
      }catch{valid=false;cell.textContent='ตรวจยอดโอน'}
     });
     [out,inc,total-out+inc].forEach((v,i)=>root.querySelector('tfoot tr').cells[i+2].textContent=valid?fmt(v):'—');
     root.querySelector('[role=status]').textContent=valid?'ส่วนต่างสุทธิ '+fmt(inc-out)+' บาท'+(inc!==out?' · ยอดไม่สมดุล':''):'กรอกยอดให้ครบ ไม่ติดลบ และไม่เกินยอดพร้อมโยก';
     summary=[title,'โอนลด '+fmt(out)+' บาท','โอนเพิ่ม '+fmt(inc)+' บาท','วงเงินเดิม '+fmt(total)+' บาท','หลังปรับ '+fmt(total-out+inc)+' บาท','ผลต่าง '+fmt(inc-out)+' บาท'].join('\n');
+    if(warnings.length)summary+='\nโปรดตรวจแผนรายเดือนที่สูงกว่ายอดหลังปรับ · '+warnings.join(', ');
+    if(coverage.some(n=>n<rows.length))summary+='\nแผนรายเดือนมีช่องที่ไม่ระบุ';
     for(const b of buttons)b.disabled=busy||b.dataset.save!=='returned'&&(!valid||(b.dataset.save!=='draft'&&(out!==inc||!out))||(b.dataset.save==='approved'&&!unchanged));
     return changes;
    }
@@ -86,9 +104,9 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     try{
      await rest('hp_transfer_events','','POST',{facility_code:code,reason,fiscal_year:2570,revision:(last?.revision??0)+1,status,changes:['approved','returned'].includes(status)?last.changes:changes});
      await mountTransfers(root,rest,permissions,user,escape,code,name);
-    }catch{root.querySelector('[role=alert]').textContent='ยังยืนยันการบันทึกไม่ได้ กรุณาโหลดใหม่เพื่อตรวจประวัติและยอดพร้อมโยก'}
+    }catch{root.querySelector('[role=alert]').textContent='ยังยืนยันการบันทึกไม่ได้ กรุณาโหลดใหม่เพื่อตรวจประวัติและยอดรายปี'}
    };
   }
   draw(last);
- }catch{root.textContent='ยังตรวจสอบฐานอนุมัติและยอดพร้อมโยกไม่ได้ จึงปิดการปรับแผน'}
+ }catch{root.textContent='ยังตรวจสอบฐานอนุมัติและแผนรายปีไม่ได้ จึงปิดการปรับแผน'}
 }

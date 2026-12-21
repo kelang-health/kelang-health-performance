@@ -17,8 +17,6 @@ where p.fiscal_year=2570 and p.period=0 and p.status='plan'
 revoke all on hp_private.original_2570 from public,anon,authenticated;
 
 
--- protected_amounts = paid plus outstanding commitments, net of overlap.
--- Keep current through a trusted reconciliation process. No client writes.
 -- The pinned raw payload stays intact. Only this owner-confirmed line is resolved.
 create view hp_private.confirmed_2570 as
 select facility_code,payload raw_plan,
@@ -39,8 +37,7 @@ create table public.hp_transfer_base (
  facility_code text primary key check(facility_code in ('06116','06117','06118','06119','06120','06121','06122','45030')),
  fiscal_year int not null check(fiscal_year=2570),
  evidence text not null check(length(trim(evidence))>0),
- raw_plan jsonb not null, plan jsonb not null, protected_amounts jsonb not null,
- verified_until timestamptz not null
+ raw_plan jsonb not null, plan jsonb not null
 );
 -- Only the DB owner provisions a copy. Never upsert or replace on refresh.
 create function hp_private.guard_original() returns trigger language plpgsql set search_path='' as $$
@@ -56,9 +53,8 @@ revoke all on function hp_private.guard_original() from public,anon,authenticate
 create trigger freeze_original before insert or update or delete on public.hp_transfer_base
 for each row execute function hp_private.guard_original();
 
--- An empty protection map and expired review explicitly disable transfers.
 insert into public.hp_transfer_base
-select facility_code,2570,evidence,raw_plan,plan,'{}'::jsonb,now()
+select facility_code,2570,evidence,raw_plan,plan
 from hp_private.confirmed_2570;
 
 create table public.hp_transfer_events (
@@ -67,7 +63,7 @@ create table public.hp_transfer_events (
  fiscal_year int not null check(fiscal_year=2570),
  status text not null check(status in ('draft','submitted','returned','approved')),
  changes jsonb not null, actor uuid not null, created_at timestamptz not null,
- reason text, snapshot jsonb not null, primary key(facility_code,revision)
+ reason text, plan_warnings text[] not null default '{}', snapshot jsonb not null, primary key(facility_code,revision)
 );
 alter table public.hp_transfer_base enable row level security;
 alter table public.hp_transfer_events enable row level security;
@@ -83,7 +79,7 @@ declare
  b public.hp_transfer_base;
  prev public.hp_transfer_events;
  item jsonb; k text; delta jsonb; seen text[]:='{}';
- original numeric; minus numeric; plus numeric; floor_amt numeric; paid numeric;
+ original numeric; minus numeric; plus numeric; october numeric; november numeric;
  total numeric:=0; net numeric:=0; moved numeric:=0;
 begin
  if new.fiscal_year is distinct from 2570 or auth.uid() is null
@@ -100,13 +96,13 @@ begin
  new.actor:=auth.uid(); new.created_at:=clock_timestamp();
  if new.status='returned' then
    if nullif(btrim(new.reason),'') is null or length(new.reason)>1000 then raise exception 'reason'; end if;
-   new.snapshot:=prev.snapshot;
+   new.plan_warnings:=prev.plan_warnings; new.snapshot:=prev.snapshot;
    return new;
  end if;
  new.reason:=null;
  if new.status='approved' and prev.snapshot is distinct from to_jsonb(b) then raise exception 'review changed'; end if;
  lock table public.hp_spending_reports in share mode;
- if b.verified_until<=clock_timestamp() or not exists(select from hp_private.confirmed_2570 c where c.facility_code=new.facility_code and (c.raw_plan,c.plan,c.evidence)=(b.raw_plan,b.plan,b.evidence))
+ if not exists(select from hp_private.confirmed_2570 c where c.facility_code=new.facility_code and (c.raw_plan,c.plan,c.evidence)=(b.raw_plan,b.plan,b.evidence))
  or jsonb_typeof(new.changes)<>'object' then raise exception 'unverified'; end if;
  if exists(select from jsonb_array_elements(b.plan->'groups') g
    where g->>'annual' is null or (g->>'annual')::numeric is distinct from
@@ -118,16 +114,20 @@ begin
    if k is null or k=any(seen) or jsonb_typeof(delta) is distinct from 'array'
    or jsonb_array_length(delta)<>2 then raise exception 'items'; end if;
    seen:=array_append(seen,k);
-   if exists(select from unnest(array[item->>'annual',b.protected_amounts->>k,delta->>0,delta->>1]) v
+   if exists(select from unnest(array[item->>'annual',delta->>0,delta->>1]) v
      where v is null or v !~ '^[0-9]{1,9}(\.[0-9]{1,2})?$') then raise exception 'amount'; end if;
-   original:=(item->>'annual')::numeric; floor_amt:=(b.protected_amounts->>k)::numeric;
+   original:=(item->>'annual')::numeric;
    minus:=(delta->>0)::numeric; plus:=(delta->>1)::numeric;
-   select sum((payload->'amounts'->>k)::numeric) into paid from public.hp_spending_reports
-   where facility_code=new.facility_code and fiscal_year=2570 and period>0 and status='confirmed'
-   having count(*)=count(payload->'amounts'->>k);
-   if paid is null and exists(select from public.hp_spending_reports where facility_code=new.facility_code
-     and fiscal_year=2570 and period>0 and status='confirmed') or paid>floor_amt
-     or minus>original-floor_amt then raise exception 'protected'; end if;
+   if minus>original then raise exception 'overdraw'; end if;
+   -- Per-month allocations in the pinned annual plan. Never use report amounts.
+   october:=case when item->'months'->>0 ~ '^[0-9]{1,9}([.][0-9]{1,2})?$' then (item->'months'->>0)::numeric end;
+   november:=case when item->'months'->>1 ~ '^[0-9]{1,9}([.][0-9]{1,2})?$' then (item->'months'->>1)::numeric end;
+   if october is null or november is null then
+     new.plan_warnings:=array_append(new.plan_warnings,k||':missing');
+   end if;
+   if greatest(october,november,october+november)>original-minus+plus then
+     new.plan_warnings:=array_append(new.plan_warnings,k||':above');
+   end if;
    total:=total+original; net:=net+plus-minus; moved:=moved+minus;
  end loop;
  if cardinality(seen)=0 or new.changes-seen<>'{}'::jsonb or total is distinct from (b.plan->>'annual')::numeric
