@@ -8,9 +8,10 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
  root.textContent='กำลังตรวจสอบแผนอนุมัติ';
  try{
   const query='facility_code=eq.'+encodeURIComponent(code)+'&fiscal_year=eq.2570';
+  const checkParent=['06117','06122'].includes(code);
   const checkZero=['06119','45030'].includes(code);
   const [[record],history]=await Promise.all([
-   rest('hp_transfer_base',query+'&select=facility_code,fiscal_year,evidence,plan,write_enabled'+(checkZero?',zero_confirmation':'')),
+   rest('hp_transfer_base',query+'&select=facility_code,fiscal_year,evidence,plan,write_enabled'+(checkZero?',zero_confirmation':checkParent?',parent_confirmation':'')),
    rest('hp_transfer_events',query+'&select=revision,status,changes,created_at,actor,reason,plan_warnings&order=revision.desc')
   ]);
   // Project confirmed no-budget entries only on the existing-item transfer screen.
@@ -31,6 +32,36 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
    }
    if(seen.size!==ids.length)throw Error();
    base.evidence+=' · ยืนยันไม่ได้ตั้งงบ 0 บาทเฉพาะ '+ids.join(', ')+' (ต้นฉบับไม่ระบุ)';
+  }
+  let parentId,details='';
+  if(checkParent&&record.write_enabled&&!advancedMode){
+   const fon=code==='06117',proof=record.parent_confirmation;
+   parentId=fon?'r44':'r51';
+   const ids=fon?['r45','r46','r47','r48']:['r52','r53','r54','r55','r56','r57'];
+   if(proof?.unit!==code||proof.revision!==2||proof.parent!==parentId||
+      proof.amount!==(fon?864000:837600)||record.plan.annual!==(fon?2900000:2357903))throw Error();
+   base.plan=structuredClone(record.plan);
+   const group=id=>base.plan.groups.find(g=>String(g.id)===id);
+   const rows=group('6').rows,parent=rows.find(r=>r.id===parentId);
+   if(parent.input!==false||parent.annual!==proof.amount)throw Error();
+   parent.input=true;
+   details='<br><small>รายละเอียดเท่านั้น ไม่รวมซ้ำ'+ids.map(id=>{
+    const child=rows.find(r=>r.id===id);
+    if(!child.input||child.annual!==null||child.months.length!==12||
+       child.months.some(v=>v!==proof.child_monthly[id]))throw Error();
+    child.input=false;
+    return '<br>'+id+' '+escape(child.label);
+   }).join('')+'</small>';
+   base.evidence+=' · โอนเฉพาะบรรทัดแม่ '+parentId+' และรายการเดิมอื่นที่มีวงเงินของตนเอง';
+   if(fon){
+    const zero=group('1').rows.find(r=>r.id==='r8'),empty=group('11');
+    if(proof.zero!=='r8'||zero.annual!==null||!zero.input||group('1').annual!==0||
+       empty.annual!==0||empty.rows.some(r=>r.input||Number(r.annual)!==0)||
+       !empty.rows.some(r=>r.id==='r62'&&r.annual===0&&r.source_cells.Q===0))throw Error();
+    zero.annual=0;
+    base.plan.groups=base.plan.groups.filter(g=>g!==empty);
+    base.evidence+=' · r8 ยืนยันไม่ได้ตั้งงบ 0 บาท (ต้นฉบับเว้นว่าง) · หมวด 11 ศูนย์บาท ไม่มีรายการโอน';
+   }
   }
   const title=code+' '+name+' · ปี 2570';
   const source='<p style="overflow-wrap:anywhere">'+escape(title)+' · '+escape(base.evidence)+'</p>';
@@ -84,7 +115,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
    if(editable){
     try{
      [proposal]=await rest('hp_transfer_detail_drafts',query+'&select=revision,changes,advanced,created_at&order=revision.desc&limit=1');
-     if(!proposal&&(base.write_enabled===false||checkZero)){
+     if(!proposal&&(base.write_enabled===false||checkZero||checkParent)){
       const [legacy]=await rest('hp_transfer_proposals',query+'&select=changes&order=revision.desc&limit=1');
       if(legacy)proposal={changes:legacy.changes};
      }
@@ -190,7 +221,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     (approve&&review?'<label>เหตุผลประกอบการอนุมัติ (จำเป็น)<textarea data-approval required rows="3" style="width:100%;box-sizing:border-box"></textarea></label>':'')+
     '<label>ประวัติ <select>'+history.map((h,i)=>'<option value="'+i+'" '+(event===h?'selected':'')+'>#'+h.revision+' '+labels[h.status]+' '+escape(h.created_at)+'</option>').join('')+'</select></label>'+
     '<p class="transfer-table-help">เลื่อนในตารางเพื่อดูยอดและแผนรายเดือน โดยชื่อรายการจะอยู่ด้านซ้าย</p><div class="transfer-table-scroll" tabindex="0" role="region" aria-label="ตารางรายการปรับแผน"><table class="transfer-money-table"><thead><tr><th scope="col">รายการ</th><th>แผนปี 2570 ที่อนุมัติเดิม</th><th>โอนลด</th><th>โอนเพิ่ม</th><th>หลังปรับ</th><th>แผน ต.ค. 2569</th><th>แผน พ.ย. 2569</th></tr></thead><tbody>'+
-    rows.map(r=>'<tr><th>'+escape(r.label)+'<br><small>พร้อมโยก '+fmt(required(r.annual))+'</small></th><td>'+fmt(required(r.annual))+'</td>'+
+    rows.map(r=>'<tr><th>'+escape(r.label)+(r.id===parentId?details:'')+'<br><small>พร้อมโยก '+fmt(required(r.annual))+'</small></th><td>'+fmt(required(r.annual))+'</td>'+
      ['โอนลด','โอนเพิ่ม'].map((title,j)=>'<td><input inputmode="decimal" aria-label="'+title+' '+escape(r.label)+'" value="'+escape(String(event?event.changes[r.id][j]:0))+'" '+(locked||(j===0&&required(r.annual)===0)?'disabled':'')+'></td>').join('')+'<td></td>'+monthCells(r)+'</tr>').join('')+
     '</tbody><tfoot><tr><th>รวม</th><td>'+fmt(total)+'</td><td></td><td></td><td></td>'+monthTotals+'</tr></tfoot></table></div><p role="status"></p>'+
     (editable?'<button type="button" data-open-detail-transfer>ร่างตั้งรายการใหม่ / จัดสรรภายใน</button> ':'')+
