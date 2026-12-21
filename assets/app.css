@@ -416,3 +416,30 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
  #transfers .transfer-money-table :is(thead,tbody,tfoot) tr>:first-child{inline-size:clamp(6rem,36vw,10rem)}
  #transfers .transfer-money-table input{min-block-size:44px}
 }
+
+/* Only the transfer print button activates this dedicated sheet. */
+.transfer-print-button{margin:0 0 .6rem;min-height:44px;color:#176459;border-color:#267e70;font-weight:700}
+#khp-transfer-print{display:none}
+@page khp-fy2570-transfer{size:A4 landscape;margin:11mm}
+@media print{
+ html:has(body.khp-transfer-printing),body.khp-transfer-printing{background:#fff!important;color:#111!important;min-width:0!important;width:auto!important;margin:0!important;padding:0!important;overflow:visible!important}
+ body.khp-transfer-printing>:not(#khp-transfer-print){display:none!important}
+ body.khp-transfer-printing>#khp-transfer-print{display:block!important;page:khp-fy2570-transfer;color:#111;background:#fff;font:10pt/1.32 'Noto Sans Thai',sans-serif;overflow:visible}
+ #khp-transfer-print h1{font-size:16pt;margin:0 0 2mm}
+ #khp-transfer-print h2{font-size:12pt;margin:4mm 0 2mm;break-after:avoid}
+ #khp-transfer-print h4{font-size:10.5pt;margin:2mm 0}
+ #khp-transfer-print p{font-size:9.5pt;margin:1.2mm 0;overflow-wrap:anywhere}
+ #khp-transfer-print .transfer-print-unit,#khp-transfer-print .transfer-print-status,#khp-transfer-print .transfer-print-total{font-weight:700}
+ #khp-transfer-print table{inline-size:100%;min-inline-size:0;table-layout:fixed;border-collapse:collapse;margin:2mm 0}
+ #khp-transfer-print thead{display:table-header-group}
+ #khp-transfer-print tfoot{display:table-row-group;font-weight:700}
+ #khp-transfer-print tr{break-inside:avoid}
+ #khp-transfer-print :is(th,td){position:static;white-space:normal;overflow-wrap:anywhere;padding:1mm 1.5mm;border:0.2mm solid #aab3b3;text-align:left;background:#fff;color:#111}
+ #khp-transfer-print thead th{background:#edf2f2;font-weight:700}
+ #khp-transfer-print table.transfer-printed-lines tr>:first-child{width:35%}
+ #khp-transfer-print table.transfer-printed-lines tr>:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+ #khp-transfer-print .transfer-detail-block{padding:0;border:0;display:block;box-shadow:none}
+ #khp-transfer-print fieldset{margin:2mm 0;padding:1mm 2mm;border:0.2mm solid #aab3b3;min-inline-size:0}
+ #khp-transfer-print label{display:block;margin:0;white-space:normal;overflow-wrap:anywhere}
+ #khp-transfer-print .transfer-printed-value{display:inline;font-weight:600}
+}

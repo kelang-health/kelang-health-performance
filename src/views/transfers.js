@@ -1,5 +1,6 @@
 import {inputRows,cents,money,canManage,canView} from '../staff/spending/core.js';
 import {analyzeTransferDraft} from './transfer-detail-core.js';
+import {addTransferPrintButton} from './transfer-print.js?v=1.159';
 import {mountTransferDetails} from './transfer-detail-form.js';
 
 export async function mountTransfers(root,rest,permissions,user,escape,code,name,advancedMode=false){
@@ -36,7 +37,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
   const coverage=months.map(i=>rows.filter(r=>allocation(r,i)!==null).length);
   const monthTotals=months.map(i=>'<td>'+(coverage[i]===rows.length?
    display(rows.reduce((sum,r)=>sum+allocation(r,i),0)):'ข้อมูลไม่ครบ')+'</td>').join('');
-  const monthly='<p>แผนรายเดือนจากแผนปี 2570 · ต.ค. '+coverage[0]+'/'+rows.length+
+  const monthly='<p data-transfer-month-note>แผนรายเดือนจากแผนปี 2570 · ต.ค. '+coverage[0]+'/'+rows.length+
    ' รายการ · พ.ย. '+coverage[1]+'/'+rows.length+' รายการ · ใช้ประกอบการตรวจเท่านั้น</p>';
   const corrections=[];
   for(const group of base.plan.groups){
@@ -83,6 +84,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     rows.map(r=>'<tr><th>'+escape(r.id)+' '+escape(r.label)+'</th><td>'+display(cents(r.annual))+'</td><td>'+(allowProposal?inputs(r,0):'—')+'</td><td>'+(allowProposal?inputs(r,1):'—')+'</td><td>—</td>'+monthCells(r)+'</tr>').join('')+
     '</tbody><tfoot><tr><th>รวมตามแผนอนุมัติ</th><td>'+display(cents(base.plan.annual))+'</td><td>—</td><td>—</td><td>—</td>'+monthTotals+'</tr></tfoot></table></div>'+
     (allowProposal?'<div data-transfer-details></div><p role="status"></p><button type="button" data-save-proposal>บันทึกร่างเบื้องต้น</button><p role="alert"></p>':'');
+   addTransferPrintButton(root,{title,source:base.evidence,status:'ร่างเบื้องต้น · ยังไม่ผ่านการอนุมัติ',saved:proposal?.created_at});
    const back=root.querySelector('[data-back-transfer]');if(back)back.onclick=()=>mountTransfers(root,rest,permissions,user,escape,code,name);
    if(allowProposal){
     const button=root.querySelector('[data-save-proposal]');
@@ -157,6 +159,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     (editable?'<button type="button" data-open-detail-transfer>ร่างตั้งรายการใหม่ / จัดสรรภายใน</button> ':'')+
     (locked?'':'<button data-save="draft">บันทึกร่าง</button> <button data-save="submitted">ยืนยันส่งตรวจ</button>')+
     (approve&&!issues.length?'<button data-save="approved">ยืนยันอนุมัติ</button> ':'')+(approve?'<button data-save="returned">ส่งคืนแก้ไข</button>':'')+'<p role="alert"></p>';
+   addTransferPrintButton(root,{title,source:base.evidence,status:labels[event?.status]||'ร่างใหม่',revision:event?.revision,saved:event?.created_at,reason:event?.reason,approved:event?.status==='approved'});
    root.querySelector('select').onchange=e=>draw(history[e.target.value]);
    const openDetails=root.querySelector('[data-open-detail-transfer]');if(openDetails)openDetails.onclick=()=>mountTransfers(root,rest,permissions,user,escape,code,name,true);
    const buttons=root.querySelectorAll('[data-save]');
