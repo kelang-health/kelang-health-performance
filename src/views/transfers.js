@@ -84,7 +84,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     rows.map(r=>'<tr><th>'+escape(r.id)+' '+escape(r.label)+'</th><td>'+display(cents(r.annual))+'</td><td>'+(allowProposal?inputs(r,0):'—')+'</td><td>'+(allowProposal?inputs(r,1):'—')+'</td><td>—</td>'+monthCells(r)+'</tr>').join('')+
     '</tbody><tfoot><tr><th>รวมตามแผนอนุมัติ</th><td>'+display(cents(base.plan.annual))+'</td><td>—</td><td>—</td><td>—</td>'+monthTotals+'</tr></tfoot></table></div>'+
     (allowProposal?'<div data-transfer-details></div><p role="status"></p><button type="button" data-save-proposal>บันทึกร่างเบื้องต้น</button><p role="alert"></p>':'');
-   addTransferPrintButton(root,{title,source:base.evidence,status:'ร่างเบื้องต้น · ยังไม่ผ่านการอนุมัติ',saved:proposal?.created_at});
+   let preview;
    const back=root.querySelector('[data-back-transfer]');if(back)back.onclick=()=>mountTransfers(root,rest,permissions,user,escape,code,name);
    if(allowProposal){
     const button=root.querySelector('[data-save-proposal]');
@@ -103,6 +103,19 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
       });
       const report=analyzeTransferDraft(base.plan,changes,details.read());
       const {out,inc,advanced}=report;
+      // Presentation only. Reuse validated satang totals, including new lines exactly once.
+      preview=lines=>{
+       rows.forEach((row,i)=>{
+        const annual=cents(row.annual),[minus,plus]=changes[row.id]??[];
+        lines.tBodies[0].rows[i].cells[4].textContent=display(annual===null?null:
+         annual-(cents(minus)??0)+(cents(plus)??0));
+       });
+       const totals=lines.tFoot.rows[0].cells;
+       totals[0].textContent='รวมร่าง (รวมรายการตั้งใหม่)';
+       totals[2].textContent=display(out);
+       totals[3].textContent=display(inc);
+       totals[4].textContent=issues.length?'รอตรวจฐาน':display(required(base.plan.annual)-out+inc);
+      };
        const groups=report.groups.filter(([,g])=>g.out||g.in).map(([id,g])=>'<tr><th>'+escape(id)+'</th><td>'+money(g.out/100)+'</td><td>'+money(g.in/100)+'</td><td>'+money((g.in-g.out)/100)+'</td></tr>').join('');
       const summary=root.querySelector('[data-draft-group-summary]');
       summary.innerHTML=groups?'<div style="overflow:auto"><table><thead><tr><th>หมวด</th><th>โอนลด</th><th>โอนเพิ่ม</th><th>ผลต่างหมวด</th></tr></thead><tbody>'+groups+'</tbody></table></div>':'ยังไม่มียอดโอนรายหมวด';
@@ -113,6 +126,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
        (inc!==out?' (ยังไม่สมดุล)':'')+(report.unknown.length?' · ยอดเดิมยังไม่ยืนยัน: '+report.unknown.join(', '):'');
       return {changes,advanced};
      }catch(error){
+      preview=null;
       root.querySelector('[data-draft-group-summary]').textContent='ตรวจรายการร่างก่อนรวมยอดรายหมวด';tallies.textContent='';status.textContent=error.message;button.disabled=true;return null;
      }
     }
@@ -129,6 +143,8 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
      }
     };
    }
+   addTransferPrintButton(root,{title,source:base.evidence,status:'ร่างเบื้องต้น · ยังไม่ผ่านการอนุมัติ',
+    saved:proposal?.created_at,revision:proposal?.revision,preview:lines=>preview?.(lines)});
    return;
   }
   const total=rows.reduce((a,r)=>a+required(r.annual),0);

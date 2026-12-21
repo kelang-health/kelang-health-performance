@@ -427,7 +427,7 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
  body.khp-transfer-printing>#khp-transfer-print{display:block!important;page:khp-fy2570-transfer;color:#111;background:#fff;font:10pt/1.32 'Noto Sans Thai',sans-serif;overflow:visible}
  #khp-transfer-print h1{font-size:16pt;margin:0 0 2mm}
  #khp-transfer-print h2{font-size:12pt;margin:4mm 0 2mm;break-after:avoid}
- #khp-transfer-print h4{font-size:10.5pt;margin:2mm 0}
+ #khp-transfer-print h4{break-after:avoid;font-size:10.5pt;margin:2mm 0}
  #khp-transfer-print p{font-size:9.5pt;margin:1.2mm 0;overflow-wrap:anywhere}
  #khp-transfer-print .transfer-print-unit,#khp-transfer-print .transfer-print-status,#khp-transfer-print .transfer-print-total{font-weight:700}
  #khp-transfer-print table{inline-size:100%;min-inline-size:0;table-layout:fixed;border-collapse:collapse;margin:2mm 0}
@@ -439,7 +439,7 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
  #khp-transfer-print table.transfer-printed-lines tr>:first-child{width:35%}
  #khp-transfer-print table.transfer-printed-lines tr>:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
  #khp-transfer-print .transfer-detail-block{padding:0;border:0;display:block;box-shadow:none}
- #khp-transfer-print fieldset{margin:2mm 0;padding:1mm 2mm;border:0.2mm solid #aab3b3;min-inline-size:0}
+ #khp-transfer-print fieldset{break-inside:avoid;overflow-wrap:anywhere;margin:2mm 0;padding:1mm 2mm;border:0.2mm solid #aab3b3;min-inline-size:0}
  #khp-transfer-print label{display:block;margin:0;white-space:normal;overflow-wrap:anywhere}
  #khp-transfer-print .transfer-printed-value{display:inline;font-weight:600}
 }

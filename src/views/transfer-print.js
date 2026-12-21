@@ -1,5 +1,5 @@
 // Build a temporary print view from the already-authorized, on-screen plan.
-// This view does not save, fetch, submit, or recalculate any financial record.
+// This view never saves, fetches or submits a financial record.
 const printId='khp-transfer-print';
 const dateFormatter=new Intl.DateTimeFormat('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'});
 function printDate(value){
@@ -38,7 +38,8 @@ export function makeTransferPrint(root,info){
  put(report,'p','พิมพ์: '+printDate(new Date())+(saved?' · เวลารายการในระบบ: '+saved:''));
  if(info.source)put(report,'p','อ้างอิงแผนตั้งต้น: '+info.source);
  if(info.reason)put(report,'p','เหตุผลที่บันทึกในระบบ: '+info.reason);
- if(!info.approved)put(report,'p','เอกสารประกอบการตรวจสอบ ไม่ใช่หลักฐานอนุมัติ และอาจรวมยอดที่ยังไม่ได้บันทึก');
+ if(info.dirty)put(report,'p','มีการแก้ไขที่ยังไม่ได้บันทึก · ยอดในเอกสารนี้เป็นร่าง').className='transfer-print-status';
+ if(!info.approved)put(report,'p','เอกสารประกอบการตรวจสอบ ไม่ใช่หลักฐานอนุมัติ');
  const months=root.querySelector('[data-transfer-month-note]');
  if(months)report.append(displayedCopy(months));
  const status=root.querySelector('[role="status"]');
@@ -46,6 +47,7 @@ export function makeTransferPrint(root,info){
  const corrections=root.querySelector('[data-finance-corrections], [data-review]');
  if(corrections)report.append(displayedCopy(corrections));
  const lines=displayedCopy(table);
+ info.preview?.(lines);
  // The print copy has no horizontal scroll and excludes the on-screen sticky positioning.
  lines.className='transfer-printed-lines';
  report.append(lines);
@@ -70,8 +72,10 @@ export function addTransferPrintButton(root,info){
  const button=doc.createElement('button');
  button.type='button';button.className='transfer-print-button';button.textContent='พิมพ์ A4 แนวนอน';
  table.before(button);
+ const values=()=>JSON.stringify([...root.querySelectorAll('.transfer-money-table input,[data-transfer-details] input,[data-transfer-details] select')].map(el=>el.value));
+ const initial=values();
  button.addEventListener('click',()=>{
-  const report=makeTransferPrint(root,info);
+  const report=makeTransferPrint(root,{...info,dirty:!info.approved&&initial!==values()});
   if(!report)return;
   doc.getElementById(printId)?.remove();
   doc.body.append(report);
