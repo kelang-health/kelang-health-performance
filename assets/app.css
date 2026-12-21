@@ -385,3 +385,13 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
  body[data-route="heatmap"] .heat-cell::before{display:block;content:attr(data-unit);font-weight:600}
 }
 .area-bar-chart{display:grid;gap:13px;padding:6px 0}.area-bar-row{display:grid;grid-template-columns:minmax(110px,190px) minmax(120px,1fr) minmax(75px,auto);align-items:center;gap:14px}.area-bar-name{font-size:.88rem;line-height:1.4;overflow-wrap:anywhere}.area-bar-track{height:24px;background:#edf3f1;border-radius:5px;position:relative}.area-bar-fill{position:absolute;inset:0 auto 0 0;background:#2c927a;border-radius:5px}.area-bar-target{position:absolute;top:-5px;bottom:-5px;border-left:2px dashed #c44940;z-index:1}.area-bar-value{text-align:right;font-size:.9rem;font-variant-numeric:tabular-nums}.area-bar-legend{font-size:.8rem;color:#5f7772;margin-top:6px}.area-bar-key{display:inline-block;width:18px;border-top:2px dashed #c44940;margin:0 7px 3px 0}@media(max-width:600px){.area-bar-row{grid-template-columns:minmax(80px,105px) minmax(70px,1fr) minmax(60px,auto);gap:7px}.area-bar-name,.area-bar-value{font-size:.77rem}}
+
+/* Budget and finance view switcher */
+.finance-page-tabs{display:flex;flex-wrap:wrap;gap:.625rem;margin:0 0 1rem}
+.finance-page-tabs button{min-height:44px;padding:.55rem 1.05rem;font:inherit;font-weight:700;color:var(--nav);border:2px solid #267e70;border-radius:.625rem;background:#fff}
+.finance-page-tabs button[data-finance-tab="adjust"][aria-pressed="false"]{background:#e6f5ef}
+.finance-page-tabs button[aria-pressed="true"]{color:#fff;background:#176459;border-color:#176459}
+.finance-page-tabs button:focus-visible{outline:3px solid #135bb0;outline-offset:3px}
+#finance-overview[hidden],#finance-adjust[hidden],#finance-adjust #transfers[hidden]{display:none}
+#finance-adjust{min-width:0;overflow-wrap:anywhere}
+@media(max-width:560px){.finance-page-tabs button{flex:1 1 12rem}}
