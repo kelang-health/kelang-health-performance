@@ -20,7 +20,7 @@ revoke all on hp_private.original_2570 from public,anon,authenticated;
 -- protected_amounts = paid plus outstanding commitments, net of overlap.
 -- Keep current through a trusted reconciliation process. No client writes.
 -- The pinned raw payload stays intact. Only this owner-confirmed line is resolved.
-create view hp_private.confirmed_06116 as
+create view hp_private.confirmed_2570 as
 select facility_code,payload raw_plan,
  id::text||' rev 3 · 06116/2570 หมวด 8 r58 เจ้าของงานยืนยัน 0 บาท (ต้นทาง null)' evidence,
  jsonb_set(payload,array['groups',(gi-1)::text,'rows',(ri-1)::text,'annual'],'0'::jsonb,false) plan
@@ -29,11 +29,14 @@ from hp_private.original_2570,
  lateral jsonb_array_elements(g->'rows') with ordinality rs(r,ri)
 where facility_code='06116' and revision=3 and (payload->>'annual')::numeric=1818700
  and g->>'id'='8' and r->>'id'='r58' and r->>'input'='true'
- and r->'annual'='null'::jsonb;
-revoke all on hp_private.confirmed_06116 from public,anon,authenticated;
+ and r->'annual'='null'::jsonb
+union all
+select facility_code,payload,id::text||' rev '||revision,payload
+from hp_private.original_2570 where facility_code<>'06116' and revision=2;
+revoke all on hp_private.confirmed_2570 from public,anon,authenticated;
 
 create table public.hp_transfer_base (
- facility_code text primary key check(facility_code='06116'),
+ facility_code text primary key check(facility_code in ('06116','06117','06118','06119','06120','06121','06122','45030')),
  fiscal_year int not null check(fiscal_year=2570),
  evidence text not null check(length(trim(evidence))>0),
  raw_plan jsonb not null, plan jsonb not null, protected_amounts jsonb not null,
@@ -45,7 +48,7 @@ begin
  if tg_op='DELETE' then raise exception 'immutable baseline'; end if;
  if tg_op='UPDATE' and (new.raw_plan,new.plan,new.evidence) is distinct from (old.raw_plan,old.plan,old.evidence)
  then raise exception 'immutable baseline'; end if;
- if not exists(select from hp_private.confirmed_06116 c where (c.facility_code,c.raw_plan,c.plan,c.evidence)=(new.facility_code,new.raw_plan,new.plan,new.evidence))
+ if not exists(select from hp_private.confirmed_2570 c where (c.facility_code,c.raw_plan,c.plan,c.evidence)=(new.facility_code,new.raw_plan,new.plan,new.evidence))
  then raise exception 'source changed'; end if;
  return new;
 end $$;
@@ -56,23 +59,23 @@ for each row execute function hp_private.guard_original();
 -- An empty protection map and expired review explicitly disable transfers.
 insert into public.hp_transfer_base
 select facility_code,2570,evidence,raw_plan,plan,'{}'::jsonb,now()
-from hp_private.confirmed_06116;
+from hp_private.confirmed_2570;
 
 create table public.hp_transfer_events (
- revision int primary key check(revision>0),
- facility_code text not null check(facility_code='06116'),
+ revision int not null check(revision>0),
+ facility_code text not null references public.hp_transfer_base(facility_code),
  fiscal_year int not null check(fiscal_year=2570),
- status text not null check(status in ('draft','submitted','approved')),
+ status text not null check(status in ('draft','submitted','returned','approved')),
  changes jsonb not null, actor uuid not null, created_at timestamptz not null,
- snapshot jsonb not null
+ reason text, snapshot jsonb not null, primary key(facility_code,revision)
 );
 alter table public.hp_transfer_base enable row level security;
 alter table public.hp_transfer_events enable row level security;
 revoke all on public.hp_transfer_base,public.hp_transfer_events from public,anon,authenticated;
 grant select on public.hp_transfer_base,public.hp_transfer_events to authenticated;
-grant insert(revision,facility_code,fiscal_year,status,changes) on public.hp_transfer_events to authenticated;
-create policy base_read on public.hp_transfer_base for select to authenticated using(hp_private.spending_manager(facility_code));
-create policy event_read on public.hp_transfer_events for select to authenticated using(hp_private.spending_manager(facility_code));
+grant insert(revision,facility_code,fiscal_year,status,changes,reason) on public.hp_transfer_events to authenticated;
+create policy base_read on public.hp_transfer_base for select to authenticated using(hp_private.spending_view(facility_code));
+create policy event_read on public.hp_transfer_events for select to authenticated using(hp_private.spending_view(facility_code));
 create policy event_add on public.hp_transfer_events for insert to authenticated with check(hp_private.spending_manager(facility_code));
 
 create function hp_private.check_transfer() returns trigger language plpgsql security definer set search_path='' as $$
@@ -83,18 +86,32 @@ declare
  original numeric; minus numeric; plus numeric; floor_amt numeric; paid numeric;
  total numeric:=0; net numeric:=0; moved numeric:=0;
 begin
- if new.facility_code is distinct from '06116' or new.fiscal_year is distinct from 2570
- or hp_private.spending_manager('06116') is not true then raise exception 'permission'; end if;
- perform pg_advisory_xact_lock(6116,2570);
- select * into strict b from public.hp_transfer_base where facility_code='06116' for share;
- select * into prev from public.hp_transfer_events order by revision desc limit 1;
+ if new.fiscal_year is distinct from 2570 or auth.uid() is null
+ or hp_private.spending_manager(new.facility_code) is not true then raise exception 'permission'; end if;
+ select * into strict b from public.hp_transfer_base where facility_code=new.facility_code for update;
+ select * into prev from public.hp_transfer_events where facility_code=new.facility_code order by revision desc limit 1;
  if new.revision<>coalesce(prev.revision,0)+1 or prev.status='approved'
- or (new.status='approved' and (prev.status is distinct from 'submitted'
+ or (prev.status='submitted' and new.status not in ('approved','returned'))
+ or (new.status in ('approved','returned') and (prev.status is distinct from 'submitted'
  or new.changes is distinct from prev.changes or hp_private.is_admin() is not true
- or prev.snapshot is distinct from to_jsonb(b) or prev.actor=auth.uid())) then raise exception 'workflow'; end if;
+ or exists(select from public.hp_transfer_events e where e.facility_code=new.facility_code
+     and e.status in ('draft','submitted') and e.actor=auth.uid())))
+ then raise exception 'workflow'; end if;
+ new.actor:=auth.uid(); new.created_at:=clock_timestamp();
+ if new.status='returned' then
+   if nullif(btrim(new.reason),'') is null or length(new.reason)>1000 then raise exception 'reason'; end if;
+   new.snapshot:=prev.snapshot;
+   return new;
+ end if;
+ new.reason:=null;
+ if new.status='approved' and prev.snapshot is distinct from to_jsonb(b) then raise exception 'review changed'; end if;
  lock table public.hp_spending_reports in share mode;
- if b.verified_until<=clock_timestamp() or not exists(select from hp_private.confirmed_06116 c where (c.raw_plan,c.plan,c.evidence)=(b.raw_plan,b.plan,b.evidence))
+ if b.verified_until<=clock_timestamp() or not exists(select from hp_private.confirmed_2570 c where c.facility_code=new.facility_code and (c.raw_plan,c.plan,c.evidence)=(b.raw_plan,b.plan,b.evidence))
  or jsonb_typeof(new.changes)<>'object' then raise exception 'unverified'; end if;
+ if exists(select from jsonb_array_elements(b.plan->'groups') g
+   where g->>'annual' is null or (g->>'annual')::numeric is distinct from
+   (select sum((r->>'annual')::numeric) from jsonb_array_elements(g->'rows') r where r->>'input'='true'))
+ then raise exception 'group balance'; end if;
  for item in select r from jsonb_array_elements(b.plan->'groups') g,
  lateral jsonb_array_elements(g->'rows') r where r->>'input'='true' loop
    k:=item->>'id'; delta:=new.changes->k;
@@ -106,16 +123,16 @@ begin
    original:=(item->>'annual')::numeric; floor_amt:=(b.protected_amounts->>k)::numeric;
    minus:=(delta->>0)::numeric; plus:=(delta->>1)::numeric;
    select sum((payload->'amounts'->>k)::numeric) into paid from public.hp_spending_reports
-   where facility_code='06116' and fiscal_year=2570 and period>0 and status='confirmed'
+   where facility_code=new.facility_code and fiscal_year=2570 and period>0 and status='confirmed'
    having count(*)=count(payload->'amounts'->>k);
-   if paid is null and exists(select from public.hp_spending_reports where facility_code='06116'
+   if paid is null and exists(select from public.hp_spending_reports where facility_code=new.facility_code
      and fiscal_year=2570 and period>0 and status='confirmed') or paid>floor_amt
      or minus>original-floor_amt then raise exception 'protected'; end if;
    total:=total+original; net:=net+plus-minus; moved:=moved+minus;
  end loop;
  if cardinality(seen)=0 or new.changes-seen<>'{}'::jsonb or total is distinct from (b.plan->>'annual')::numeric
  or (new.status<>'draft' and (net<>0 or moved=0)) then raise exception 'balance'; end if;
- new.actor:=auth.uid(); new.created_at:=clock_timestamp(); new.snapshot:=to_jsonb(b);
+ new.snapshot:=to_jsonb(b);
  return new;
 end $$;
 revoke all on function hp_private.check_transfer() from public,anon,authenticated;
