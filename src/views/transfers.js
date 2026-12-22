@@ -170,7 +170,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
    let proposal, loadError=false;
    if(editable){
     try{
-     [proposal]=await rest('hp_transfer_detail_drafts',query+'&select=revision,baseline_evidence,changes,advanced,created_at&order=revision.desc&limit=1');
+     [proposal]=await rest('hp_transfer_detail_drafts',query+'&select=revision,changes,advanced,created_at&order=revision.desc&limit=1');
      if(!proposal&&(base.write_enabled===false||checkZero||checkParent||checkR41||checkR81)){
       const [legacy]=await rest('hp_transfer_proposals',query+'&select=changes&order=revision.desc&limit=1');
       if(legacy)proposal={changes:legacy.changes};
@@ -241,8 +241,8 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
      }
     };
    }
-   addTransferPrintButton(root,{title,name,code,user,original:cents(record.plan.annual),getPlan:refresh.printable,source:base.evidence,status:'ร่างเบื้องต้น · ยังไม่ผ่านการอนุมัติ',
-    kind:"รายละเอียด",allocate:allowProposal&&(!proposal||proposal.baseline_evidence===record.evidence),saved:proposal?.created_at,revision:proposal?.revision});
+   addTransferPrintButton(root,{title,name,code,user,rest,original:cents(record.plan.annual),getPlan:refresh.printable,source:base.evidence,status:'ร่างเบื้องต้น · ยังไม่ผ่านการอนุมัติ',
+    kind:"รายละเอียด",allocate:allowProposal,saved:proposal?.created_at,revision:proposal?.revision});
    return;
   }
   const total=rows.reduce((a,r)=>a+required(r.annual),0);
@@ -277,7 +277,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     (locked?'':'<button data-save="draft">บันทึกร่าง</button> <button data-save="submitted">ยืนยันส่งตรวจ</button>')+
     (approve&&!issues.length?'<button data-save="approved">ยืนยันอนุมัติ</button> ':'')+(approve?'<button data-save="returned">ส่งคืนแก้ไข</button>':'')+'<p role="alert"></p>';
    const refresh=layout(root,record,projected,rows,spent,escape,false);
-   addTransferPrintButton(root,{title,name,code,user,original:cents(record.plan.annual),getPlan:refresh.printable,source:base.evidence,status:labels[event?.status]||'ร่างใหม่',revision:event?.revision,saved:event?.created_at,reason:event?.reason,kind:"มาตรฐาน",allocate:!locked,approved:event?.status==='approved'});
+   addTransferPrintButton(root,{title,name,code,user,rest,original:cents(record.plan.annual),getPlan:refresh.printable,source:base.evidence,status:labels[event?.status]||'ร่างใหม่',revision:event?.revision,saved:event?.created_at,reason:event?.reason,kind:"มาตรฐาน",allocate:!locked,approved:event?.status==='approved'});
    root.querySelector('select').onchange=e=>draw(history[e.target.value]);
    const openDetails=root.querySelector('[data-open-detail-transfer]');if(openDetails){
     openDetails.onclick=()=>mountTransfers(root,rest,permissions,user,escape,code,name,true);

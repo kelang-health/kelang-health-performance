@@ -92,11 +92,17 @@ export function planForm(root,info,data){
 const previews=new Map();
 export function allocationPreview(doc,info,note){
  const key=data=>JSON.stringify([info.user,info.code,2570,info.kind,info.source,info.revision,info.saved,data]);
+ const initial=key(info.getPlan());
+ let snapshot=null;
+ const rpc=(line_key=null,amounts=null)=>info.rest('rpc/hp_year_allocation','','POST',{
+  unit_code:info.code,fy_key:2570,mode_key:info.kind==='รายละเอียด'?'detail':'standard',
+  revision_key:info.revision,expected:snapshot?.version??null,token:snapshot?.token??null,line_key,amounts
+ });
  const project=data=>{
   if(!data)return null;
-  const saved=info.allocate&&previews.get(key(data));
+  const saved=info.allocate?previews.get(key(data)):null;
   const appendix=data.appendix.map((row,i)=>{
-   const cells=saved?.get(i);
+   const cells=saved?.get(i)??(snapshot&&key(data)===initial&&!row.reference?snapshot.cells[row.id]:null);
    return {...row,sources:cells?.slice(0,2)??verifiedFunding(row),
     series:cells?.slice(2)??(row.year===0?monthLabels.map(()=>0):verifiedMonths(row))};
   });
@@ -118,6 +124,12 @@ export function allocationPreview(doc,info,note){
  const open=doc.createElement('button');
  open.type='button';open.dataset.allocation='';open.textContent='ตรวจและกรอกแหล่งเงิน / 12 เดือน';
  note.before(open);
+ if(info.revision){
+  open.disabled=true;
+  rpc().then(s=>{
+   snapshot=s;note.textContent='ร่างจัดสรรรุ่น '+s.version+' · ยังไม่พร้อมประกาศ';
+  }).catch(()=>{note.textContent='โหลดการจัดสรรไม่ได้ · ตรวจรุ่นและยอด · ดูตัวอย่างชั่วคราวเท่านั้น'}).finally(()=>{open.disabled=false});
+ }
  open.onclick=()=>{
   const raw=info.getPlan(),data=project(raw);
   if(!data){note.textContent='ตรวจยอดโอนก่อนจัดสรร';return}
@@ -127,7 +139,7 @@ export function allocationPreview(doc,info,note){
    const el=doc.createElement(tag);el.textContent=text;parent.append(el);return el;
   }
   add(dialog,'h3',info.name+' · 2570 · '+info.kind+' #'+(info.revision??'ใหม่'));
-  add(dialog,'p','ร่างในหน้านี้เท่านั้น · เปลี่ยนยอดหรือรุ่นจะแยกชุดใหม่ · รีโหลดแล้วหาย · กรอกวงเงินเต็มปี ไม่หักยอดจ่าย');
+  add(dialog,'p','ใช้กับตัวอย่างเป็นค่าชั่วคราว · บันทึกแยกรายการได้เมื่อเปิดร่างที่บันทึกแล้วและยอดตรง · กรอกวงเงินเต็มปี ไม่หักยอดจ่าย');
   const close=add(dialog,'button','ปิด');close.onclick=()=>dialog.close();
   const status=add(dialog,'p','');status.role='status';
   const entries=new Map();
@@ -167,6 +179,20 @@ export function allocationPreview(doc,info,note){
     map.set(i,entries.get(i));previews.set(id,map);update();
     diff.textContent+=' · ใช้ในตัวอย่างแล้ว';
    };
+   if(snapshot&&key(raw)===initial){
+    const save=add(block,'button','บันทึกการจัดสรรในร่าง');
+    save.dataset.saveAllocation='';
+    save.onclick=async()=>{
+     if(!check()||!open.isConnected||key(info.getPlan())!==initial)return;
+     save.disabled=true;
+     try{
+      snapshot=await rpc(row.id,entries.get(i));
+      previews.get(initial)?.delete(i);
+      diff.textContent='บันทึกแล้ว · รุ่น '+snapshot.version;note.textContent=diff.textContent+' · ร่าง';
+      update();save.disabled=false;
+     }catch{diff.textContent='บันทึกไม่สำเร็จ · โหลดใหม่เพื่อตรวจรุ่นและยอด'}
+    };
+   }
   });
   update();dialog.onclose=()=>dialog.remove();doc.body.append(dialog);dialog.showModal();
  };
