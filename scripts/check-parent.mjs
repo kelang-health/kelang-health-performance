@@ -69,6 +69,8 @@ for(const code of codes){
    }
    for(let i=0;i<42;i++)groups.at(-1).rows.push({id:'extra'+i,input:true,annual:0,months:Array(12).fill(0),label:'รายการตัวอย่าง '+(i+1)+' สำหรับตรวจการขึ้นหน้าใหม่และการตัดบรรทัดเมื่อชื่อรายการภาษาไทยยาว'});
  }
+ if(process.env.DETAIL_QA)for(let i=1;i<=11;i++)if(!groups.some(g=>g.id===String(i)))
+  groups.push({id:String(i),annual:0,rows:[{id:'blank'+i,input:true,annual:0,months:Array(12).fill(0),label:'ตัวอย่าง'}]});
  originals[code]={annual,groups};
  for(const m of [0,10,11]){
   const payload=m?{amounts,plan_id:String(+code),plan_revision:revision}:originals[code];
@@ -115,6 +117,9 @@ await db.exec(read('20261222160000_year_allocations'));
 const rpc=async x=>(await db.query('select hp_year_allocation($1,$2,$3,$4,$5,$6,$7,$8) as s',
  [x.unit_code,x.fy_key,x.mode_key,x.revision_key,x.expected,x.token,x.line_key,x.amounts?JSON.stringify(x.amounts):null])).rows[0].s;
 const bases=(await db.query("select * from hp_transfer_base order by facility_code")).rows;
+if(process.env.DETAIL_QA){
+ await (await import('./check-detail.mjs')).exercise({db,bases,rpc,send,login,actor,originals,require});
+}else{
 for(const b of bases){
  const code=b.facility_code;
  assert.deepEqual(b.raw_plan,originals[code]);
@@ -230,6 +235,7 @@ try{
   await p.route('**/*',async r=>{
    if(r.request().url().endsWith('/rpc/hp_year_allocation'))return r.fulfill({json:await rpc(r.request().postDataJSON())});
    const url=new URL(r.request().url()),t=url.pathname.split('/').at(-1);
+   if(t==='hp_detail_review')return r.fulfill({json:null});
    if(t==='hp_touch_session')return r.fulfill({json:true});
    if(r.request().method()!=='GET'){writes.push(t);return r.abort()}
    if(url.hostname==='127.0.0.1'){
@@ -431,3 +437,6 @@ try{
   assert.deepEqual(writes,[]);console.log('UI PASS',code,width);await p.close();
  }
 }finally{await browser.close();await db.close()}
+
+
+}

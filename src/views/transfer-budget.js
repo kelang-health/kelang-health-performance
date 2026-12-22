@@ -160,9 +160,9 @@ export function layout(root,record,projected,rows,spent,escape,advanced){
   }
   const grand=balances(read(record.plan.annual),sum(overall),...[0,1].map(j=>valid?sum([...totals.values()].map(t=>t[j])):null));
   for(const tr of [foot,table.tFoot.rows[0]])paint(tr,grand,overall);
-  if(!advanced)for(const [id,ids] of children){
+  for(const [id,ids] of children){
    const at=appendix.findIndex(x=>x.id===id);
-   if(at<0)continue;
+   if(at<0||appendix.some(x=>ids.includes(x.id)))continue;
    const lines=byId.get(id).rows.filter(x=>ids.includes(x.id));
    appendix.splice(at+1,0,...lines.map(r=>({id:r.id,reference:true,group:appendix[at].group,
     label:r.label,months:r.months,annual:read(r.annual),year:read(r.annual)})));

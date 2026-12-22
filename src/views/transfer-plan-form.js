@@ -131,7 +131,9 @@ export function allocationPreview(doc,info,note){
  note.before(open);
  if(info.revision){
   open.disabled=true;
-  rpc().then(s=>{
+  if(info.review&&!info.allocate&&!info.review.certified){open.hidden=true;return project}
+  (info.review?.certified?Promise.resolve(info.review.certified):rpc()).then(s=>{
+   if(info.review?.original_approver)s.can_edit=false;
    snapshot=s;
    if(project(info.getPlan())?.certified){
     open.hidden=true;note.textContent='รับรองแล้ว · พิมพ์ฉบับประกาศได้ · รุ่น '+s.version;return;
@@ -214,6 +216,7 @@ export function allocationPreview(doc,info,note){
       previews.get(initial)?.delete(i);
       diff.textContent='บันทึกแล้ว · รุ่น '+snapshot.version;note.textContent=diff.textContent+' · ร่าง';
       update();save.disabled=false;
+      if(info.review&&snapshot.complete)diff.textContent+=' · โหลดหน้าใหม่เพื่อตรวจรับรอง';
      }catch{diff.textContent='บันทึกไม่สำเร็จ · โหลดใหม่เพื่อตรวจรุ่นและยอด'}
     };
    }
