@@ -41,7 +41,8 @@ export function planForm(root,info,data){
  const put=(node,tag,value,cls)=>{
   const el=doc.createElement(tag);el.textContent=value??'';if(cls)el.className=cls;node.append(el);return el;
  };
- put(report,'div','ร่าง · ยังไม่พร้อมประกาศ','watermark');
+ const official=info.approved&&data.certified&&!info.dirty;
+ if(!official)put(report,'div','ร่าง · ยังไม่พร้อมประกาศ','watermark');
  const header=put(report,'div','','plan-heading');
  put(header,'h1','แผนการใช้จ่ายเงินบำรุงโรงพยาบาลและหน่วยบริการสาธารณสุข');
  put(header,'div','ศูนย์บริการสาธารณสุข'+info.name+' ('+info.code+')');
@@ -69,7 +70,7 @@ export function planForm(root,info,data){
   put(tr,'td',fmt(data.total));
  };
  draw(data.groups,true);
- const note='ร่าง · ยังไม่พร้อมเป็นฉบับประกาศ · การจัดสรรยังไม่ผ่านการรับรอง · — ไม่มีข้อมูลยืนยันหรือยังไม่แจกแจงหลังโอน';
+ const note=official?'ฉบับประกาศ · รับรองการจัดสรรรุ่น '+data.certified.version+' · '+data.certified.signed_at:'ร่าง · ยังไม่พร้อมเป็นฉบับประกาศ · การจัดสรรยังไม่ผ่านการรับรอง · — ไม่มีข้อมูลยืนยันหรือยังไม่แจกแจงหลังโอน';
  put(report,'p',note+(info.dirty?' · มีการแก้ไขที่ยังไม่บันทึก':'')+(data.unbalanced?' · ยอดโอนไม่สมดุล':''));
  put(report,'p','วงเงินอนุมัติเดิม '+fmt(info.original)+' บาท · วงเงินปีหลังปรับ '+fmt(data.total)+' บาท · ไม่หักยอดจ่ายจริงจากแผนปี · เดือนในหมวดที่ไม่เปลี่ยนมาจากต้นฉบับที่กระทบยอดได้');
  const signatures=put(report,'div','','signatures');
@@ -80,7 +81,7 @@ export function planForm(root,info,data){
   put(box,'div','ตำแหน่ง ..................................................');
  }
  if(root.dataset.budgetView==='detail'){
-  put(report,'h2','แนบรายละเอียดแผนย่อยทุกหมวด · '+info.name+' · 2570 · ร่าง','appendix');
+  put(report,'h2','แนบรายละเอียดแผนย่อยทุกหมวด · '+info.name+' · 2570 · '+(official?'ฉบับประกาศ':'ร่าง'),'appendix');
   put(report,'p',note+' · รายการลูกแสดงเพื่ออ้างอิงเท่านั้น');
   draw([...data.appendix].sort((a,b)=>Number(a.group)-Number(b.group)),false);
  }
@@ -92,15 +93,16 @@ export function planForm(root,info,data){
 const previews=new Map();
 export function allocationPreview(doc,info,note){
  const key=data=>JSON.stringify([info.user,info.code,2570,info.kind,info.source,info.revision,info.saved,data]);
- const initial=key(info.getPlan());
+ let initial;
+ queueMicrotask(()=>{initial=key(info.getPlan())});
  let snapshot=null;
- const rpc=(line_key=null,amounts=null)=>info.rest('rpc/hp_year_allocation','','POST',{
-  unit_code:info.code,fy_key:2570,mode_key:info.kind==='รายละเอียด'?'detail':'standard',
+ const rpc=(line_key=null,amounts=null,sign=false)=>info.rest('rpc/hp_year_allocation','','POST',{
+  unit_code:info.code,fy_key:2570,mode_key:sign?'certify':info.kind==='รายละเอียด'?'detail':'standard',
   revision_key:info.revision,expected:snapshot?.version??null,token:snapshot?.token??null,line_key,amounts
  });
  const project=data=>{
   if(!data)return null;
-  const saved=info.allocate?previews.get(key(data)):null;
+  const saved=info.allocate&&!info.approved?previews.get(key(data)):null;
   const appendix=data.appendix.map((row,i)=>{
    const cells=saved?.get(i)??(snapshot&&key(data)===initial&&!row.reference?snapshot.cells[row.id]:null);
    return {...row,sources:cells?.slice(0,2)??verifiedFunding(row),
@@ -112,23 +114,45 @@ export function allocationPreview(doc,info,note){
     if(!lines.length||sum(lines.map(x=>x.year))!==g.year)return fallback;
     const totals=fallback.map((_,i)=>sum(lines.map(x=>x[field][i])));
     if(sum(totals)!==g.year)return fallback;
-    if(sum(fallback)===g.year&&fallback.some((n,i)=>n!==totals[i]))return fallback.map(()=>null);
+    if(!info.approved&&sum(fallback)===g.year&&fallback.some((n,i)=>n!==totals[i]))return fallback.map(()=>null);
     return totals;
    };
    return {...g,sources:collect('sources',verifiedFunding(g)),
     series:collect('series',g.year===0?monthLabels.map(()=>0):verifiedMonths(g))};
   });
-  return {...data,groups,appendix};
+  const ready=info.approved&&snapshot?.complete&&key(data)===initial&&data.total===info.original&&!data.unbalanced&&
+   groups.length===11&&groups.every(g=>g.year!=null&&sum(g.series)===g.year&&sum(g.sources)===g.year)&&
+   sum(groups.map(g=>g.year))===data.total&&appendix.every(r=>r.reference||(r.year!=null&&sum(r.series)===r.year&&sum(r.sources)===r.year));
+  return {...data,groups,appendix,ready,certified:ready&&snapshot.status==='certified'&&snapshot.revision===info.revision?snapshot:null};
  };
- if(!info.allocate)return project;
+ if(!info.allocate&&!info.approved)return project;
  const open=doc.createElement('button');
  open.type='button';open.dataset.allocation='';open.textContent='ตรวจและกรอกแหล่งเงิน / 12 เดือน';
  note.before(open);
  if(info.revision){
   open.disabled=true;
   rpc().then(s=>{
-   snapshot=s;note.textContent='ร่างจัดสรรรุ่น '+s.version+' · ยังไม่พร้อมประกาศ';
-  }).catch(()=>{note.textContent='โหลดการจัดสรรไม่ได้ · ตรวจรุ่นและยอด · ดูตัวอย่างชั่วคราวเท่านั้น'}).finally(()=>{open.disabled=false});
+   snapshot=s;
+   if(project(info.getPlan())?.certified){
+    open.hidden=true;note.textContent='รับรองแล้ว · พิมพ์ฉบับประกาศได้ · รุ่น '+s.version;return;
+   }
+   if(s.can_sign&&project(info.getPlan())?.ready){
+    open.hidden=true;
+    const sign=doc.createElement('button');sign.type='button';sign.dataset.certify='';
+    sign.textContent='รับรองการจัดสรรเต็มปี';note.before(sign);
+    sign.onclick=async()=>{
+     if(!sign.isConnected||!project(info.getPlan())?.ready||!doc.defaultView.confirm(info.name+' · ปี 2570 · แผนรุ่น '+info.revision+' · การจัดสรรรุ่น '+s.version+' · '+fmt(info.original)+' บาท · ยืนยันครบ 11 หมวดและล็อกถาวร?'))return;
+     sign.disabled=true;
+     try{
+      snapshot=await rpc(null,null,true);
+      if(!project(info.getPlan())?.certified)throw Error();
+      note.textContent='รับรองแล้ว · พิมพ์ฉบับประกาศได้';sign.remove();
+     }catch{note.textContent='ยังยืนยันผลไม่ได้ · โหลดใหม่เพื่อตรวจรุ่น'}
+    };
+   }
+   note.textContent='ร่างจัดสรรรุ่น '+s.version+' · ยังไม่พร้อมประกาศ';
+   if(info.approved&&!s.can_edit)open.hidden=true;
+  }).catch(()=>{if(info.approved)open.hidden=true;note.textContent='โหลดการจัดสรรไม่ได้ · ตรวจรุ่นและยอด · ดูตัวอย่างชั่วคราวเท่านั้น'}).finally(()=>{open.disabled=false});
  }
  open.onclick=()=>{
   const raw=info.getPlan(),data=project(raw);
@@ -172,14 +196,14 @@ export function allocationPreview(doc,info,note){
     return sum(values.slice(0,2))===row.year&&sum(values.slice(2))===row.year;
    }
    grid.oninput=check;check();
-   add(block,'button','ตรวจและใช้กับร่างพิมพ์').onclick=()=>{
+   if(!info.approved)add(block,'button','ตรวจและใช้กับร่างพิมพ์').onclick=()=>{
     if(!check()){diff.textContent+=' · ยังไม่รับค่า';return}
     if(!open.isConnected||key(info.getPlan())!==key(raw)){dialog.close();return}
     const id=key(raw),map=previews.get(id)??new Map();
     map.set(i,entries.get(i));previews.set(id,map);update();
     diff.textContent+=' · ใช้ในตัวอย่างแล้ว';
    };
-   if(snapshot&&key(raw)===initial){
+   if(snapshot?.can_edit&&key(raw)===initial){
     const save=add(block,'button','บันทึกการจัดสรรในร่าง');
     save.dataset.saveAllocation='';
     save.onclick=async()=>{

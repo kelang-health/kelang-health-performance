@@ -80,7 +80,7 @@ await db.exec(read('20261221073515_hp_finance_transfers_2570').replace(/\('(\d{5
 await db.exec(read('20261221224500_hp_transfer_confirmations'));
 const enable=code=>db.exec(read((code==='06119'?'20261221224501':'20261221224502')+'_confirm_zero_'+code).replace(/"(10|11)":"[a-f0-9]{64}"/g,(_,m)=>'"'+m+'":"'+pins[code+'-'+m]+'"'));
 const login=async(code,admin=false)=>db.exec("reset role;set test.unit='"+code+"';set test.actor='"+(admin?actor.slice(0,-1)+'2':actor)+"';set test.admin='"+(admin?'yes':'no')+"';set role authenticated");
-const send=(code,out=100,inc=100,status='submitted',reason=null,extra={})=>db.query("insert into hp_transfer_events(facility_code,fiscal_year,revision,status,reason,changes) values($1,2570,$2,$3,$4,$5) returning status,plan_warnings",[code,status==='approved'?2:1,status,reason,JSON.stringify({...(code==='06118'?{r79:[0,0],r86:[0,0],rest:[0,0]}:{}),...(code==='06120'?{r41:[0,0],rest:[0,0]}:{}),...(hierarchy[code]?{[hierarchy[code][0]]:[0,0],other:[0,0]}:{}),...(code==='06117'?{r8:[0,0]}:{}),a:[out,0],b:[0,inc],...Object.fromEntries(Object.keys(zero[code]??{}).map(k=>[k,[0,0]])),...(code==='06122'?Object.fromEntries(originals[code].groups.flatMap(g=>g.rows.filter(r=>r.id.startsWith('x')||r.id.startsWith('extra')).map(r=>[r.id,[0,0]]))):{}),...extra})]);
+const send=(code,out=100,inc=100,status='submitted',reason=null,extra={})=>db.query("insert into hp_transfer_events(facility_code,fiscal_year,revision,status,reason,changes) values($1,2570,$2,$3,$4,$5) returning status,plan_warnings",[code,['approved','returned'].includes(status)?2:1,status,reason,JSON.stringify({...(code==='06118'?{r79:[0,0],r86:[0,0],rest:[0,0]}:{}),...(code==='06120'?{r41:[0,0],rest:[0,0]}:{}),...(hierarchy[code]?{[hierarchy[code][0]]:[0,0],other:[0,0]}:{}),...(code==='06117'?{r8:[0,0]}:{}),a:[out,0],b:[0,inc],...Object.fromEntries(Object.keys(zero[code]??{}).map(k=>[k,[0,0]])),...(code==='06122'?Object.fromEntries(originals[code].groups.flatMap(g=>g.rows.filter(r=>r.id.startsWith('x')||r.id.startsWith('extra')).map(r=>[r.id,[0,0]]))):{}),...extra})]);
 await db.exec("update hp_spending_reports set revision=9 where facility_code='45030' and period=10");
 await assert.rejects(enable('45030'),/monthly evidence/);
 await enable('06119');
@@ -163,6 +163,11 @@ for(const b of bases){
  await assert.rejects(send(code,501,501),/overdraw/);
  if(code==='06122'){
   await db.exec('begin');
+  await send(code);
+  await login(code,true);
+  await send(code,100,100,'returned','review');
+  await assert.rejects(rpc({unit_code:code,fy_key:2570,mode_key:'certify',revision_key:2}),/denied/);
+  await db.exec('rollback');await login(code);await db.exec('begin');
   await send(code,100,100,'draft');
   const spec={unit_code:code,fy_key:2570,mode_key:'standard',revision_key:1};
   let state=await rpc(spec);
@@ -206,7 +211,8 @@ await db.query("insert into hp_transfer_detail_drafts(facility_code,fiscal_year,
 await assert.rejects(rpc({...params,revision_key:2}),/annual balance/);
 await db.exec('rollback');
 await assert.rejects(rpc({...params,revision_key:2}),/revision/);
-await assert.rejects(rpc({...params,mode_key:'standard',revision_key:2}),/locked/);
+for(const amounts of [null,{},[null,...Array(13).fill(0)]])await assert.rejects(rpc({...request,amounts}),/invalid cells/);
+await assert.rejects(rpc({...params,mode_key:'certify'}),/locked/);
 await login('06119');await assert.rejects(rpc(request),/permission/);await login('06122');
 // UI uses intercepted synthetic requests only.
 const {chromium}=require('playwright');
@@ -336,7 +342,7 @@ try{
    await allocation.locator('[data-save-allocation]').click();
    await allocation.getByText(/บันทึกแล้ว/).waitFor();
    await assert.rejects(rpc(request),/stale/);
-   await p.goto('http://127.0.0.1/#unit/'+code+'/team');await p.reload();
+   await p.setViewportSize({width,height:950});await p.goto('http://127.0.0.1/#unit/'+code+'/team');await p.reload();
   await p.waitForFunction(()=>document.querySelector('#refresh')?.disabled===false);
   if(width<400)await p.click('#menu-toggle');
   await p.locator('a[href="#finance"]').first().click();
@@ -383,6 +389,43 @@ try{
    assert.match(await printed.textContent(),/ยังไม่พร้อมประกาศ/);
    assert.equal(await p.locator('[data-save-allocation]').count(),0);
    await p.pdf({preferCSSPageSize:true,path:process.env.PDF_DIR?process.env.PDF_DIR+'/approved-draft.pdf':undefined});
+   await p.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+   const spec={unit_code:code,fy_key:2570,mode_key:'standard',revision_key:2};
+   let state=await rpc(spec);
+   const sign=()=>rpc({...spec,mode_key:'certify',expected:state.version,token:state.token});
+   await login(code,true);await assert.rejects(sign(),/incomplete/);
+   await db.exec('reset role');
+  const plan=(await db.query("select hp_private.resolve_r81_2570(b) as p from hp_transfer_base b where facility_code='06122'")).rows[0].p;
+  await login(code);assert.equal(plan.groups.length,11);
+  let total=0;
+  for(const g of plan.groups)for(const line of g.rows.filter(r=>r.input&&r.annual)){
+   const amount=100*(line.annual+(line.id==='a'?-100:line.id==='b'?100:0));total+=amount;
+   state=await rpc({...spec,expected:state.version,token:state.token,line_key:line.id,amounts:[amount,0,amount,...Array(11).fill(0)]});
+  }
+  assert.equal(total,base.plan.annual*100);assert.equal((await rpc(spec)).complete,true);
+   await assert.rejects(sign(),/denied/);
+   await login('06117',true);await assert.rejects(sign(),/permission/);
+   await login(code,true);
+   await assert.rejects(rpc({...spec,mode_key:'certify',expected:0,token:state.token}),/stale/);
+   await p.setViewportSize({width,height:950});await p.goto('http://127.0.0.1/#unit/'+code+'/team');await p.reload();
+
+  await p.waitForFunction(()=>document.querySelector('#refresh')?.disabled===false);
+  if(width<400)await p.click('#menu-toggle');
+  await p.locator('a[href="#finance"]').first().click();
+  await p.click('[data-finance-tab=adjust]');await p.selectOption('#finance-adjust-unit',code);
+
+   await p.evaluate(()=>window.print=()=>{});
+   p.once('dialog',d=>d.accept());
+   await p.click('[data-certify]');
+   await p.getByText(/รับรองแล้ว · พิมพ์ฉบับประกาศได้/).first().waitFor();
+   assert.equal((await rpc(spec)).status,'certified');
+   await assert.rejects(sign(),/denied/);
+   await login(code);assert.equal((await rpc(spec)).status,'certified');await assert.rejects(rpc({...spec,line_key:'a',amounts:state.cells.a,expected:state.version,token:state.token}),/locked/);
+   await p.click('[data-plan-print]');
+   assert.match(await printed.textContent(),/ฉบับประกาศ · รับรอง/);
+   assert.equal(await printed.locator('.watermark').count(),0);
+   await p.pdf({preferCSSPageSize:true,path:process.env.PDF_DIR?process.env.PDF_DIR+'/official.pdf':undefined});
+   await p.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
    assert.deepEqual((await db.query("select raw_plan from hp_transfer_base where facility_code='06122'")).rows[0].raw_plan,originals[code]);
   }
   assert.deepEqual(writes,[]);console.log('UI PASS',code,width);await p.close();
