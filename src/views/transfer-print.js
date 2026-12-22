@@ -1,3 +1,4 @@
+import {planForm} from './transfer-plan-form.js';
 // Build a temporary print view from the already-authorized, on-screen plan.
 // This view never saves, fetches or submits a financial record.
 const printId='khp-transfer-print';
@@ -20,6 +21,7 @@ function displayedCopy(node){
   value.className='transfer-printed-value';value.textContent=String(text??'').trim()||'—';
   control.replaceWith(value);
  });
+ clone.querySelectorAll('[data-group]').forEach(b=>b.replaceWith(b.textContent));
  clone.querySelectorAll('button,[role="alert"]:empty,[role="status"]:empty').forEach(element=>element.remove());
  for(const element of [clone,...clone.querySelectorAll('[id],[tabindex],[autofocus]')]){
   for(const key of ['id','tabindex','autofocus'])element.removeAttribute(key);
@@ -27,11 +29,13 @@ function displayedCopy(node){
  return clone;
 }
 export function makeTransferPrint(root,info){
- const table=root.querySelector('.transfer-money-table');
+ const main=root.dataset.budgetView==='main';
+ const table=root.querySelector(main?'[data-main]':'.transfer-money-table:not([data-main])');
  if(!table)return null;
  const report=root.ownerDocument.createElement('article');
  report.id=printId;
  put(report,'h1','เอกสารประกอบการปรับแผนเงินบำรุง');
+ put(report,'p',(main?'แผนหลัก':'แผนย่อย / รายละเอียด')+' · '+(root.querySelector('[data-cutoff]')?.textContent??''));
  put(report,'p',info.title+' · หน่วย: บาท').className='transfer-print-unit';
  put(report,'p','สถานะ: '+info.status+(info.revision!=null?' · รุ่น #'+info.revision:'')).className='transfer-print-status';
  const saved=info.saved?printDate(info.saved):'';
@@ -47,10 +51,14 @@ export function makeTransferPrint(root,info){
  const corrections=root.querySelector('[data-finance-corrections], [data-review]');
  if(corrections)report.append(displayedCopy(corrections));
  const lines=displayedCopy(table);
+ lines.querySelectorAll('tr[hidden]').forEach(tr=>tr.remove());
+ lines.querySelectorAll('details').forEach(el=>el.replaceWith(el.querySelector('summary').textContent));
+ if(!main)put(report,'p','หมวดที่แสดง · '+root.querySelector('.budget-navigation select')?.selectedOptions[0]?.textContent);
  info.preview?.(lines);
  // The print copy has no horizontal scroll and excludes the on-screen sticky positioning.
  lines.className='transfer-printed-lines';
  report.append(lines);
+ if(main)return report;
  const details=root.querySelector('[data-transfer-details]');
  if(details){
   const copy=displayedCopy(details);
@@ -70,12 +78,20 @@ export function addTransferPrintButton(root,info){
  if(!table)return;
  const doc=root.ownerDocument,win=doc.defaultView;
  const button=doc.createElement('button');
- button.type='button';button.className='transfer-print-button';button.textContent='พิมพ์ A4 แนวนอน';
- table.before(button);
+ button.type='button';button.className='transfer-print-button';button.textContent='พิมพ์เปรียบเทียบโอนลด/เพิ่ม · A4 แนวนอน';
+ const form=doc.createElement('button');
+ form.type='button';form.dataset.planPrint='';form.textContent='พิมพ์แบบแผนเงินบำรุง';
+ const note=doc.createElement('p');
+ note.className='plan-print-note';
+ note.textContent='แบบแผนเงินบำรุงเป็นร่าง · ยังขาดแหล่งเงินแยกประเภทและการแจกแจงรายเดือนหลังโอน · แผนย่อยแนบทุกหมวด';
+ table.before(button,form,note);
  const values=()=>JSON.stringify([...root.querySelectorAll('.transfer-money-table input,[data-transfer-details] input,[data-transfer-details] select')].map(el=>el.value));
  const initial=values();
- button.addEventListener('click',()=>{
-  const report=makeTransferPrint(root,{...info,dirty:!info.approved&&initial!==values()});
+ button.addEventListener('click',()=>print(false));
+ form.addEventListener('click',()=>print(true));
+ function print(official){
+  const state={...info,dirty:!info.approved&&initial!==values()};
+  const report=official?planForm(root,state,info.getPlan()):makeTransferPrint(root,state);
   if(!report)return;
   doc.getElementById(printId)?.remove();
   doc.body.append(report);
@@ -87,5 +103,5 @@ export function addTransferPrintButton(root,info){
   };
   win.addEventListener('afterprint',cleanup,{once:true});
   try{win.print();}catch(error){cleanup();throw error;}
- });
+ }
 }

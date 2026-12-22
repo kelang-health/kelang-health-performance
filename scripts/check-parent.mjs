@@ -161,9 +161,20 @@ const browser=await chromium.launch({channel:'msedge',headless:true});
 try{
  for(const base of bases){
   const code=base.facility_code,width=['06122','45030'].includes(code)?390:1440;
+  const names=['ยาและเวชภัณฑ์','วัสดุ','ค่าตอบแทนทางการแพทย์','ค่าบริการทางการแพทย์','ครุภัณฑ์ ที่ดินและสิ่งก่อสร้าง','ค่าใช้สอย','สาธารณูปโภค','ค่าจ้างลูกจ้างชั่วคราว','ค่าตอบแทนนอกเวลา','ค่าใช้จ่ายอื่น','รายการเพิ่มเติม'];
+  if(code==='06122'){
+   const g=base.plan.groups[0];g.rows[0].label='วัสดุสำนักงาน (ตัวอย่าง)';g.rows[1].label='วัสดุทั่วไป (ตัวอย่าง)';
+   for(let i=1;i<=11;i++)if(![2,6].includes(i)){
+    const n=i===5?343600:i*1000;
+    g.annual-=n;g.rows[1].annual-=n;
+    base.plan.groups.push({id:String(i),annual:n,rows:[{main:true,input:false,id:'head'+i,annual:n,months:[n,...Array(11).fill(0)]},{id:'x'+i,label:names[i-1]+' (จำลอง)',annual:n,input:true,months:[n,...Array(11).fill(0)]}]});
+   }
+   for(let i=0;i<42;i++)base.plan.groups.at(-1).rows.push({id:'extra'+i,input:true,annual:0,months:Array(12).fill(0),label:'รายการตัวอย่าง '+(i+1)+' สำหรับตรวจการขึ้นหน้าใหม่และการตัดบรรทัดเมื่อชื่อรายการภาษาไทยยาว'});
+   for(const group of base.plan.groups)group.label=names[+group.id-1];
+  }
   const p=await browser.newPage({viewport:{width,height:950},serviceWorkers:'block'});
   p.setDefaultTimeout(7500);
-  const writes=[];
+  const writes=[];p.on('pageerror',e=>console.error(e.message));
   await p.addInitScript(id=>sessionStorage.setItem('khp-session',JSON.stringify({access_token:'fixture',expires_at:Date.now()/1000+3600,hp_started_at:Date.now(),hp_last_active_at:Date.now(),user:{id}})),actor);
   await p.route('**/*',r=>{
    const url=new URL(r.request().url()),t=url.pathname.split('/').at(-1);
@@ -175,12 +186,20 @@ try{
    }
    if(!url.pathname.includes('/rest/v1/'))return r.abort();
    let json=[];
-   if(t==='hp_facilities')json=JSON.parse(fs.readFileSync('src/config/facilities.json'));
+   if(t==='hp_facilities')json=JSON.parse(fs.readFileSync('src/config/facilities.json')).map(x=>({...x,short_name:x.short_name+' (ข้อมูลจำลอง)'}));
    if(t==='hp_user_facilities')json=[{user_id:actor,role:'STAFF',facility_code:code}];
    if(t==='hp_transfer_base'&&url.searchParams.get('facility_code')==='eq.'+code){
     if(targets.includes(code))assert(url.searchParams.get('select').includes('zero_confirmation'));
-    json=[base];
+    json=[{...base,evidence:base.evidence+' · ข้อมูลสังเคราะห์สำหรับทดสอบเท่านั้น'}];
    }
+   if(t==='hp_spending_reports'&&url.searchParams.get('select')?.includes('amounts:')){
+    assert.equal(url.searchParams.get('facility_code'),'eq.'+code);
+    assert.equal(url.searchParams.get('fiscal_year'),'eq.2570');
+    const [plan_id,rev]=base.evidence.split(' rev ');
+    json=[10,11].map(period=>({period,plan_id,plan_revision:rev.split(' ')[0],status:'confirmed',confirmed_at:'2026-12-01',facility_code:code,fiscal_year:2570,
+     amounts:Object.fromEntries(base.plan.groups.flatMap(g=>g.rows.filter(r=>r.input).map(r=>[r.id,r.id==='b'?(period===10?2240:83103.37):0])))}));
+   }
+   if(t==='hp_transfer_detail_drafts'&&code==='06122')json=[{revision:1,created_at:'2026-12-01T10:00:00Z',changes:{other:['159600',null],x5:[null,'6000']},advanced:{new_items:[{id:'n1',group:'5',label:'ปรับปรุงห้องตัวอย่าง',amount:'153600'}],edges:[{from:'other',to:'x5',amount:'6000'},{from:'other',to:'n1',amount:'153600'}],allocations:[]}}];
    return r.fulfill({json});
   });
   await p.goto('http://127.0.0.1/#unit/'+code+'/team');
@@ -215,11 +234,11 @@ try{
    }
    if(hierarchy[code]){
     const [id,,,kids]=hierarchy[code];
-    assert.equal(await fields.count(),code==='06117'?10:8);
+    assert.equal(await fields.count(),code==='06117'?10:110);
     const row=p.locator('#transfers tbody tr').filter({hasText:'แม่ '+id});
     assert.equal(await row.locator('input').count(),2);
     assert((await row.innerText()).includes('ลูก '+(kids.length-1)));
-    assert.match(await row.innerText(),code==='06117'?/72,000/:/ไม่ระบุ/);
+    assert.match(await row.innerText(),/0.00/);
     await p.evaluate(()=>window.print=()=>{});
     await p.click('.transfer-print-button');
     const pdf=await p.pdf({preferCSSPageSize:true,path:process.env.PDF_DIR?process.env.PDF_DIR+'/'+code+'.pdf':undefined});
@@ -235,6 +254,52 @@ try{
    }
   }else{
    await p.locator('[data-save-proposal]').waitFor();assert.equal(await send.count(),0);
+  }
+  const totals=p.locator('#transfers .transfer-money-table:not([data-main]) tfoot');
+  assert.match(await totals.innerText(),/85,343.37/);
+  await p.click('.budget-switch button:first-child');
+  assert.equal(await p.locator('[data-main] tbody tr').count(),base.plan.groups.length);
+  assert.match(await p.locator('[data-main] tfoot').innerText(),/85,343.37/);
+  await p.locator('[data-main] [data-group]').first().click();
+  assert(await p.locator('.budget-navigation select').isVisible());
+  if(code==='06122'){
+   await p.click('[data-open-detail-transfer]');await p.locator('[data-save-proposal]').waitFor();
+   assert.match(await p.locator('#transfers').innerText(),/จับคู่ครบ/);
+   assert.match(await totals.innerText(),/2,272,559.63/);
+   assert.match(await totals.innerText(),/2,357,903.00/);
+   assert.equal(await send.count(),0);
+   await p.locator('.transfer-money-table:not([data-main]) tfoot summary').click();
+   assert.match(await totals.innerText(),/83,103.37/);
+   await p.locator('.transfer-money-table:not([data-main]) tfoot summary').click();
+   await p.evaluate(()=>window.print=()=>{});
+   for(const size of [390,1440]){
+    await p.setViewportSize({width:size,height:1050});
+    for(const view of ['main','detail']){
+     await p.click('.budget-switch button:'+(view==='main'?'first':'last')+'-child');
+     const loc=p.locator('#transfers .budget-navigation');
+     await loc.evaluate(el=>el.scrollIntoView({block:'start'}));
+     if(process.env.PDF_DIR){
+      const box=await loc.boundingBox();
+      await p.screenshot({path:process.env.PDF_DIR+'/'+view+size+'.png',clip:{x:box.x,y:box.y,width:box.width,height:Math.min(680,1040-box.y)}});
+     }
+     if(view==='main')assert.match(await p.locator('[data-main] tbody').innerText(),/503,200.00/);
+     await p.click('.transfer-print-button');
+     await p.locator('#khp-transfer-print').waitFor({state:'attached'});
+     assert.match(await p.locator('#khp-transfer-print').textContent(),/2,272,559.63/);
+     await p.pdf({preferCSSPageSize:true,path:process.env.PDF_DIR?process.env.PDF_DIR+'/'+view+size+'.pdf':undefined});
+     await p.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+     await p.click('[data-plan-print]');
+     const form=p.locator('#khp-transfer-print.government-plan');
+     await form.waitFor({state:'attached'});
+     assert.equal(await form.locator('table').count(),view==='main'?1:2);
+     assert.equal(await form.locator('table').first().locator('tbody tr').count(),11);
+     assert.match(await form.textContent(),/ยังไม่พร้อมเป็นฉบับประกาศ/);
+     assert(!(await form.textContent()).includes('85,343.37'));
+     await p.pdf({preferCSSPageSize:true,path:process.env.PDF_DIR?process.env.PDF_DIR+'/form-'+view+size+'.pdf':undefined});
+     await p.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+    }
+   }
+   assert.equal(await p.locator('[data-draft-new-row] input').first().inputValue(),'ปรับปรุงห้องตัวอย่าง');
   }
   assert.deepEqual(writes,[]);console.log('UI PASS',code,width);await p.close();
  }
