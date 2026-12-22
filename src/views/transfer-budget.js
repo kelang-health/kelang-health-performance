@@ -1,5 +1,7 @@
 import {cents,money,fiscalOrder,monthLabels,inputRows} from '../staff/spending/core.js';
 
+import {groupMonths} from './transfer-plan-form.js?v=1.165';
+
 const fmt=n=>n==null?'—':money(n/100);
 const sum=values=>values.length&&values.every(Number.isSafeInteger)?values.reduce((s,v)=>s+v,0):null;
 const read=value=>{try{return cents(value)}catch{return null}};
@@ -130,13 +132,14 @@ export function layout(root,record,projected,rows,spent,escape,advanced){
    const values=balances(annual,sum(series),d,i);
    if(values[5]<0)negatives++;
    paint(tr,values,series,true);
-   appendix.push({group:group.id,label:r.label,months:r.months,annual,year:values[6],changed:!!(d||i)});
+   appendix.push({id:r.id,group:group.id,label:r.label,months:r.months,annual,year:values[6],changed:!!(d||i)});
   }
   for(const {tr,ids,annual,series} of summaries){
    const v=balances(annual,sum(series),...[0,1].map(j=>sum(ids.map(k=>changes.get(k)?.[j]))));
    const parent=byId.get(ids[0]).rows.find(x=>children.get(x.id)===ids);
-   const at=appendix.findIndex(x=>x.label===byId.get(ids[0]).rows.find(y=>y.id===ids[0]).label);
-   appendix.splice(at,0,{group:byId.get(ids[0]).id,label:parent.label+' (รวมลูกครั้งเดียว)',months:parent.months,annual,year:v[6],changed:!!(v[3]||v[4])});
+   const at=appendix.findIndex(x=>x.id===ids[0]);
+   for(const x of appendix)if(ids.includes(x.id))x.reference=true;
+   appendix.splice(at,0,{id:parent.id,group:byId.get(ids[0]).id,label:parent.label+' (รวมลูกครั้งเดียว)',months:parent.months,annual,year:v[6],changed:!!(v[3]||v[4])});
    paint(tr,v,series);if(v[5]<0)negatives++;
   }
   table.querySelectorAll('[data-added]').forEach(tr=>tr.remove());
@@ -146,7 +149,7 @@ export function layout(root,record,projected,rows,spent,escape,advanced){
    tr.innerHTML='<th>ตั้งใหม่ · '+escape(item.label)+'</th>'+blank();
    paint(tr,[null,null,null,0,inc,inc,inc]);
    tr.cells[1].textContent='ตั้งใหม่';
-   appendix.push({group:String(item.group),label:'ตั้งใหม่ · '+item.label,annual:null,year:inc,changed:true});
+   appendix.push({id:item.id,group:String(item.group),label:'ตั้งใหม่ · '+item.label,annual:null,year:inc,changed:true});
   }
   for(const {tr,g,series} of mainRows){
    const [d,i]=totals.get(g.id);
@@ -157,10 +160,19 @@ export function layout(root,record,projected,rows,spent,escape,advanced){
   }
   const grand=balances(read(record.plan.annual),sum(overall),...[0,1].map(j=>valid?sum([...totals.values()].map(t=>t[j])):null));
   for(const tr of [foot,table.tFoot.rows[0]])paint(tr,grand,overall);
+  for(const [id,ids] of children){
+   const at=appendix.findIndex(x=>x.id===id);
+   if(at<0||appendix.some(x=>ids.includes(x.id)))continue;
+   const lines=byId.get(id).rows.filter(x=>ids.includes(x.id));
+   appendix.splice(at+1,0,...lines.map(r=>({id:r.id,reference:true,group:appendix[at].group,
+    label:r.label,months:r.months,annual:read(r.annual),year:read(r.annual)})));
+  }
   printable=valid?{groups:groups.map(g=>{
    const [d,i]=totals.get(g.id),annual=read(g.annual);
    const heads=g.rows.filter(r=>r.main);
-   return {group:g.id,label:g.label,annual,months:heads.length===1?heads[0].months:null,
+   const effective=projected.groups.find(x=>String(x.id)===String(g.id));
+   const selected=(effective?.rows??[]).filter(r=>r.input).map(r=>({...r,annual:read(r.annual)}));
+   return {group:g.id,label:g.label,annual,months:groupMonths(annual,heads,selected),
     year:balances(annual,null,d,i)[6],changed:!!(d||i)};
   }),appendix,total:grand[6],unbalanced:grand[3]!==grand[4]}:null;
   const official=root.querySelector('[data-plan-print]');

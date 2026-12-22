@@ -1,4 +1,4 @@
-import {planForm} from './transfer-plan-form.js';
+import {planForm,allocationPreview} from './transfer-plan-form.js?v=1.165';
 // Build a temporary print view from the already-authorized, on-screen plan.
 // This view never saves, fetches or submits a financial record.
 const printId='khp-transfer-print';
@@ -85,13 +85,14 @@ export function addTransferPrintButton(root,info){
  note.className='plan-print-note';
  note.textContent='แบบแผนเงินบำรุงเป็นร่าง · ยังขาดแหล่งเงินแยกประเภทและการแจกแจงรายเดือนหลังโอน · แผนย่อยแนบทุกหมวด';
  table.before(button,form,note);
+ const project=allocationPreview(doc,info,note);
  const values=()=>JSON.stringify([...root.querySelectorAll('.transfer-money-table input,[data-transfer-details] input,[data-transfer-details] select')].map(el=>el.value));
  const initial=values();
  button.addEventListener('click',()=>print(false));
  form.addEventListener('click',()=>print(true));
  function print(official){
   const state={...info,dirty:!info.approved&&initial!==values()};
-  const report=official?planForm(root,state,info.getPlan()):makeTransferPrint(root,state);
+  const report=official?planForm(root,state,project(info.getPlan())):makeTransferPrint(root,state);
   if(!report)return;
   doc.getElementById(printId)?.remove();
   doc.body.append(report);
