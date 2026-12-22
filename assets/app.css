@@ -443,3 +443,43 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
  #khp-transfer-print label{display:block;margin:0;white-space:normal;overflow-wrap:anywhere}
  #khp-transfer-print .transfer-printed-value{display:inline;font-weight:600}
 }
+
+#transfers .budget-navigation{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;margin:.9rem 0}
+#transfers .budget-navigation p{margin:0;color:#155b54;font-weight:600}
+#transfers .budget-navigation small{color:#38575e}
+#transfers .budget-navigation select{max-width:min(70vw,20rem)}
+#transfers .budget-switch{display:flex;gap:.25rem;background:#e7f3f1;padding:4px;border-radius:12px}
+#transfers .budget-switch button{border:0;background:transparent;color:#175c56;min-height:40px}
+#transfers .budget-switch [aria-pressed=true]{background:#08665d;color:white}
+#transfers [hidden]{display:none!important}
+#transfers .transfer-money-table{min-inline-size:62rem;font-size:.86rem;font-variant-numeric:tabular-nums}
+#transfers .transfer-money-table tr>:not(:first-child){padding:.45rem .3rem;white-space:normal;overflow-wrap:anywhere}
+#transfers .transfer-money-table :is(thead,tbody,tfoot) tr>:first-child{inline-size:23%}
+#transfers .transfer-money-table details{margin:0;padding:0;border:0;background:none;font-size:inherit}
+#transfers .transfer-money-table summary{cursor:pointer;color:#006a64;display:block;text-decoration:underline dotted;text-underline-offset:3px}
+#transfers .transfer-money-table [data-group]{background:none;border:none;text-align:start;color:#075c59;padding:0;font:inherit}
+#transfers .transfer-money-table tr>:nth-child(7){background:#e8f7f5;font-weight:700}
+#transfers .budget-warning:empty{display:none}
+#transfers .budget-negative,#transfers .budget-warning,#khp-transfer-print .budget-negative{color:#a42a16!important;background:#fff1e9!important;font-weight:700}
+#transfers .budget-parent td{background:#e4f0fa}
+@media(max-width:600px){#transfers .transfer-money-table :is(thead,tbody,tfoot) tr>:first-child{inline-size:9rem}}
+@media print{
+ #khp-transfer-print table.transfer-printed-lines tr>:first-child{width:26%}
+ #khp-transfer-print table.transfer-printed-lines tr>:not(:first-child){width:auto;white-space:normal;overflow-wrap:anywhere}
+}
+
+#transfers [data-plan-print]{margin-inline-start:.5rem}
+#transfers .plan-print-note{font-size:.82rem;color:#79410b}
+@media print{
+ #khp-transfer-print.government-plan{color:black;font:10pt/1.25 "Noto Sans Thai",Tahoma,sans-serif}
+ #khp-transfer-print.government-plan .plan-heading{display:block;text-align:center;font-weight:bold;line-height:1.45}
+ #khp-transfer-print.government-plan table:first-of-type tbody td{height:7.5mm}
+ #khp-transfer-print.government-plan h1{font-size:12pt;margin:0}
+ #khp-transfer-print.government-plan :is(th,td){background:transparent;color:black;border:.25mm solid black;text-align:center;font-size:8pt;padding:.6mm .3mm;line-height:1.25;height:5mm}
+ #khp-transfer-print.government-plan tbody td:nth-child(2){text-align:left;padding-left:.8mm}
+ #khp-transfer-print.government-plan td:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums;font-size:7pt;letter-spacing:-.15pt}
+ #khp-transfer-print.government-plan p{color:black;font-size:8pt;margin:1mm 0}
+ #khp-transfer-print .signatures{display:flex;justify-content:space-around;text-align:center;margin-top:7mm;line-height:1.7;break-inside:avoid}
+ #khp-transfer-print .watermark{position:fixed;top:44%;width:100%;transform:rotate(-18deg);opacity:.14;font-size:35pt;text-align:center;z-index:10}
+ #khp-transfer-print .appendix{break-before:page}
+}
