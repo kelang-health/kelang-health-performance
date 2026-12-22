@@ -199,7 +199,7 @@ try{
     json=[10,11].map(period=>({period,plan_id,plan_revision:rev.split(' ')[0],status:'confirmed',confirmed_at:'2026-12-01',facility_code:code,fiscal_year:2570,
      amounts:Object.fromEntries(base.plan.groups.flatMap(g=>g.rows.filter(r=>r.input).map(r=>[r.id,r.id==='b'?(period===10?2240:83103.37):0])))}));
    }
-   if(t==='hp_transfer_detail_drafts'&&code==='06122')json=[{revision:1,created_at:'2026-12-01T10:00:00Z',changes:{other:['159600',null],x5:[null,'6000']},advanced:{new_items:[{id:'n1',group:'5',label:'ปรับปรุงห้องตัวอย่าง',amount:'153600'}],edges:[{from:'other',to:'x5',amount:'6000'},{from:'other',to:'n1',amount:'153600'}],allocations:[]}}];
+   if(t==='hp_transfer_detail_drafts'&&code==='06122')json=[{revision:1,baseline_evidence:base.evidence+' · ข้อมูลสังเคราะห์สำหรับทดสอบเท่านั้น',created_at:'2026-12-01T10:00:00Z',changes:{other:['159600',null],x5:[null,'6000']},advanced:{new_items:[{id:'n1',group:'5',label:'ปรับปรุงห้องตัวอย่าง',amount:'153600'}],edges:[{from:'other',to:'x5',amount:'6000'},{from:'other',to:'n1',amount:'153600'}],allocations:[]}}];
    return r.fulfill({json});
   });
   await p.goto('http://127.0.0.1/#unit/'+code+'/team');
@@ -272,6 +272,20 @@ try{
    assert.match(await totals.innerText(),/83,103.37/);
    await p.locator('.transfer-money-table:not([data-main]) tfoot summary').click();
    await p.evaluate(()=>window.print=()=>{});
+   await p.click('[data-allocation]',{timeout:3000});
+   assert.match(await p.locator('dialog[open]').innerText(),/รายละเอียด #1/);
+   const allocation=p.locator('dialog[open] details').filter({hasText:'153,600.00'}).last();
+   await allocation.locator('summary').click({timeout:3000});
+   const fields=allocation.locator('input');
+   await fields.evaluateAll(inputs=>inputs.forEach((el,i)=>{el.value=i===0?'153600':i===2?'152530':'0';el.dispatchEvent(new Event('input',{bubbles:true}))}));
+   await allocation.locator('button').click();
+   assert.match(await allocation.innerText(),/1,070.00.*ยังไม่รับค่า/);
+   await fields.nth(2).fill('153600');await allocation.locator('button').click();
+   assert.match(await allocation.innerText(),/ใช้ในตัวอย่างแล้ว/);
+   await p.keyboard.press('Escape');
+   await p.click('[data-allocation]');
+   assert.equal(await fields.nth(2).inputValue(),'153600.00');
+   await p.keyboard.press('Escape');
    for(const size of [390,1440]){
     await p.setViewportSize({width:size,height:1050});
     for(const view of ['main','detail']){

@@ -37,3 +37,18 @@ test('official plan uses reconciled allocations only, without deriving a new mon
  for(const invalid of [{changed:true},{annual:120001},{months:Array(12).fill(null)},{months:[100]}])
   assert.deepEqual(verifiedMonths({...line,...invalid}),Array(12).fill(null));
 });
+import {groupMonths,verifiedFunding} from '../src/views/transfer-plan-form.js';
+test('unchanged group restores full-year months from only reconciled budget lines',()=>{
+ const row={annual:120000,months:Array(12).fill(100)};
+ assert.deepEqual(groupMonths(240000,[],[row,row]),Array(12).fill(200));
+ assert.deepEqual(groupMonths(120000,[row],[]),row.months);
+ assert.deepEqual(groupMonths(240001,[],[row,row]),Array(12).fill(null));
+ assert.deepEqual(groupMonths(120000,[],[{...row,months:Array(12).fill(null)}]),Array(12).fill(null));
+ assert.deepEqual(groupMonths(0,[],[]),Array(12).fill(0));
+});
+test('source funding stays unknown unless explicit full amount, and changed lines never invent split',()=>{
+ assert.deepEqual(verifiedFunding({year:120000,funding:[500,700]}),[50000,70000]);
+ assert.deepEqual(verifiedFunding({year:120000,funding:[500,null]}),[null,null]);
+ assert.deepEqual(verifiedFunding({year:120000,funding:[500,700],changed:true}),[null,null]);
+ assert.deepEqual(verifiedFunding({year:0}),[0,0]);
+});
