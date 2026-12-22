@@ -1,7 +1,7 @@
-import {layout,headers,fetchSpending} from './transfer-budget.js';
+import {layout,headers,fetchSpending} from './transfer-budget.js?v=1.165';
 import {inputRows,cents,money,canManage,canView} from '../staff/spending/core.js';
 import {analyzeTransferDraft} from './transfer-detail-core.js';
-import {addTransferPrintButton} from './transfer-print.js?v=1.164';
+import {addTransferPrintButton} from './transfer-print.js?v=1.165';
 import {mountTransferDetails} from './transfer-detail-form.js';
 
 const currentRequest=new WeakMap();
@@ -241,14 +241,17 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
      }
     };
    }
-   addTransferPrintButton(root,{title,name,code,original:cents(record.plan.annual),getPlan:refresh.printable,source:base.evidence,status:'ร่างเบื้องต้น · ยังไม่ผ่านการอนุมัติ',
-    saved:proposal?.created_at,revision:proposal?.revision});
+   addTransferPrintButton(root,{title,name,code,user,rest,original:cents(record.plan.annual),getPlan:refresh.printable,source:base.evidence,status:'ร่างเบื้องต้น · ยังไม่ผ่านการอนุมัติ',
+    kind:"รายละเอียด",allocate:allowProposal,saved:proposal?.created_at,revision:proposal?.revision});
    return;
   }
   const total=rows.reduce((a,r)=>a+required(r.annual),0);
   if(!rows.length||total!==required(base.plan.annual))throw Error();
   const fmt=n=>money(n/100);
   const labels={draft:'ร่าง',submitted:'ยืนยันส่งตรวจแล้ว · รออนุมัติ',returned:'ส่งคืนแก้ไข',approved:'อนุมัติแล้ว'};
+  let pendingAdvanced=null;
+  if(editable){try{[pendingAdvanced]=await rest('hp_transfer_detail_drafts',query+'&select=revision,created_at&order=revision.desc&limit=1')}catch{}}
+  if(!current())return;
   function draw(event){
    const locked=issues.length>0||!editable||event!==last||['submitted','approved'].includes(event?.status);
    const approve=event===last&&event?.status==='submitted'&&permissions.some(p=>p.role==='ADMIN')&&!history.some(h=>['draft','submitted'].includes(h.status)&&h.actor===user);
@@ -270,13 +273,22 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     rows.map(r=>'<tr><th>'+escape(r.label)+(r.id===parentId?details:familyDetails.get(r.id)??'')+'<br><small>พร้อมโยก '+fmt(required(r.annual))+'</small></th><td></td><td></td><td></td>'+
      ['โอนลด','โอนเพิ่ม'].map((title,j)=>'<td><input inputmode="decimal" aria-label="'+title+' '+escape(r.label)+'" value="'+escape(String(event?event.changes[r.id][j]:0))+'" '+(locked||(j===0&&required(r.annual)===0)?'disabled':'')+'></td>').join('')+'<td></td><td></td></tr>').join('')+
     '</tbody><tfoot><tr><th>รวม</th>'+ '<td></td>'.repeat(7)+'</tr></tfoot></table></div><p role="status"></p>'+
-    (editable?'<button type="button" data-open-detail-transfer>ร่างตั้งรายการใหม่ / จัดสรรภายใน</button> ':'')+
+    (editable?'<button type="button" data-open-detail-transfer>เปิดร่างตั้งรายการใหม่ / จัดสรรภายใน / พิมพ์ฉบับร่าง</button> ':'')+
     (locked?'':'<button data-save="draft">บันทึกร่าง</button> <button data-save="submitted">ยืนยันส่งตรวจ</button>')+
     (approve&&!issues.length?'<button data-save="approved">ยืนยันอนุมัติ</button> ':'')+(approve?'<button data-save="returned">ส่งคืนแก้ไข</button>':'')+'<p role="alert"></p>';
    const refresh=layout(root,record,projected,rows,spent,escape,false);
-   addTransferPrintButton(root,{title,name,code,original:cents(record.plan.annual),getPlan:refresh.printable,source:base.evidence,status:labels[event?.status]||'ร่างใหม่',revision:event?.revision,saved:event?.created_at,reason:event?.reason,approved:event?.status==='approved'});
+   addTransferPrintButton(root,{title,name,code,user,rest,original:cents(record.plan.annual),getPlan:refresh.printable,source:base.evidence,status:labels[event?.status]||'ร่างใหม่',revision:event?.revision,saved:event?.created_at,reason:event?.reason,kind:"มาตรฐาน",allocate:!locked,approved:event?.status==='approved'});
    root.querySelector('select').onchange=e=>draw(history[e.target.value]);
-   const openDetails=root.querySelector('[data-open-detail-transfer]');if(openDetails)openDetails.onclick=()=>mountTransfers(root,rest,permissions,user,escape,code,name,true);
+   const openDetails=root.querySelector('[data-open-detail-transfer]');if(openDetails){
+    openDetails.onclick=()=>mountTransfers(root,rest,permissions,user,escape,code,name,true);
+    if(pendingAdvanced){
+     const notice=root.ownerDocument.createElement('p');notice.className='budget-warning';
+     notice.textContent='มีร่างตั้งรายการใหม่ รุ่น #'+pendingAdvanced.revision+' แยกจากแผนที่กำลังแสดง';
+     const go=root.ownerDocument.createElement('button');go.type='button';go.textContent='เปิดร่างฉบับปรับปรุงเพื่อพิมพ์';
+     go.onclick=openDetails.onclick;notice.append(' ',go);
+     root.querySelector('[data-plan-print]').after(notice);
+    }
+   }
    const buttons=root.querySelectorAll('[data-save]');
    const field=root.querySelector('[data-approval]');
    const approvalReason=()=>field?.value.replace(/[\s\u0085\u200B]/gu,'')?field.value.trim():null;
