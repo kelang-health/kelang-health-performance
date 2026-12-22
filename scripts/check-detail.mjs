@@ -19,7 +19,25 @@ export async function exercise({db,bases,rpc,send,login,actor,originals,require}
  await assert.rejects(read(1),/permission/);await login(code);
  assert(s.warnings.includes('a:above')&&s.warnings.includes('n1:missing'));
  const submit={u:code,rev:1,prior:0,action_key:'submit',expected_pin:s.pin,allocation_version:0};
- await login('other',true);await assert.rejects(call(submit),/permission/);
+ for(const unit of ['other','monitor']){
+  await login(unit);await assert.rejects(call(submit),/permission/);
+  await assert.rejects(save(2,draft),/permission/);
+ }
+ // The existing global administrator may assist with a draft but cannot approve it.
+ await login('other',true);await db.exec('begin');
+ await save(2,draft);
+ const adminDraft=await read(2);
+ const review={...submit,rev:2,expected_pin:adminDraft.pin};
+ await login(code);await call(review);
+ const approve={...review,action_key:'approve',prior:1,explanation_text:'reviewed'};
+ await login('other',true);await db.exec('savepoint maker');await assert.rejects(call(approve),/segregation/);await db.exec('rollback to maker');
+ await login('other','second');assert.equal((await call(approve)).phase,'approved');
+ await db.exec('rollback');
+ // An administrator submitting another author's draft is also a maker.
+ await login('other',true);await db.exec('begin');
+ assert.equal((await call(submit)).phase,'submitted');
+ await assert.rejects(call({...submit,action_key:'approve',prior:1,explanation_text:'self'}),/segregation/);
+ await db.exec('rollback');
  await login(code);await db.exec('begin');
  await send(code,100,100,'submitted',null,Object.fromEntries(plan.groups.flatMap(g=>g.rows.filter(r=>r.id.startsWith('blank')).map(r=>[r.id,[0,0]]))));await assert.rejects(call(submit),/standard active/);await db.exec('rollback');
  let p;

@@ -14,9 +14,12 @@ const originals={},pins={};
 const actor='00000000-0000-0000-0000-000000000001';
 await db.exec(`create role authenticated;create role anon;create schema hp_private;create schema auth;
 create function auth.uid() returns uuid language sql as $$ select current_setting('test.actor')::uuid $$;
-create function hp_private.spending_view(text) returns boolean language sql as $$ select current_setting('test.unit') in ($1,'viewer') $$;
-create function hp_private.spending_manager(text) returns boolean language sql as $$ select current_setting('test.unit')=$1 $$;
-create function hp_private.is_admin() returns boolean language sql as $$ select current_setting('test.admin')='yes' $$;
+create view public.hp_user_facilities as select auth.uid() user_id,current_setting('test.role') role,current_setting('test.unit') facility_code;
+create function hp_private.session_valid() returns boolean language sql as $$select auth.uid() is not null and current_setting('test.session',true)='valid'$$;
+create function hp_private.spending_view(code text) returns boolean language sql as $$ SELECT hp_private.session_valid() AND EXISTS(SELECT 1 FROM public.hp_user_facilities p WHERE p.user_id=(SELECT auth.uid()) AND (p.role IN ('ADMIN','MONITOR') OR p.role='STAFF' AND p.facility_code=code)) $$;
+create function hp_private.spending_manager(code text) returns boolean language sql as $$ SELECT hp_private.session_valid() AND EXISTS(SELECT 1 FROM public.hp_user_facilities p WHERE p.user_id=(SELECT auth.uid()) AND (p.role='ADMIN' OR p.role IN ('STAFF','MONITOR') AND p.facility_code=code)) $$;
+create function hp_private.is_admin() returns boolean language sql security definer as $$select hp_private.session_valid() and exists(select 1 from public.hp_user_facilities p where p.user_id=(select auth.uid()) and p.role='ADMIN')$$;
+set test.session='valid';
 create table hp_spending_reports(id int,facility_code text,fiscal_year int default 2570,period int,revision bigint,status text,payload jsonb,confirmed_at timestamptz default now(),unique(facility_code,period));`);
 for(const code of codes){
  const annual=({'06118':2395850,'06120':1784390,'06117':2900000,'06122':2357903,'06119':1486100,'45030':4928810,'06116':1818700})[code]??1000;
@@ -81,7 +84,13 @@ for(const code of codes){
 await db.exec(read('20261221073515_hp_finance_transfers_2570').replace(/\('(\d{5})','[a-f0-9]{64}'/g,(_,code)=>"('"+code+"','"+pins[code+'-0']+"'"));
 await db.exec(read('20261221224500_hp_transfer_confirmations'));
 const enable=code=>db.exec(read((code==='06119'?'20261221224501':'20261221224502')+'_confirm_zero_'+code).replace(/"(10|11)":"[a-f0-9]{64}"/g,(_,m)=>'"'+m+'":"'+pins[code+'-'+m]+'"'));
-const login=async(code,admin=false)=>db.exec("reset role;set test.unit='"+code+"';set test.actor='"+(admin?actor.slice(0,-1)+'2':actor)+"';set test.admin='"+(admin?'yes':'no')+"';set role authenticated");
+// Distinct synthetic subjects. ADMIN is global even when assigned elsewhere.
+const login=async(code,admin=false)=>{
+ const role=admin?'ADMIN':['viewer','monitor'].includes(code)?'MONITOR':'STAFF';
+ const unit=code==='monitor'?'other':code;
+ const id=actor.slice(0,-1)+(admin?(admin==='second'?'3':'2'):role==='MONITOR'?'4':'1');
+ await db.exec("reset role;set test.unit='"+unit+"';set test.role='"+role+"';set test.actor='"+id+"';set role authenticated");
+};
 const send=(code,out=100,inc=100,status='submitted',reason=null,extra={})=>db.query("insert into hp_transfer_events(facility_code,fiscal_year,revision,status,reason,changes) values($1,2570,$2,$3,$4,$5) returning status,plan_warnings",[code,['approved','returned'].includes(status)?2:1,status,reason,JSON.stringify({...(code==='06118'?{r79:[0,0],r86:[0,0],rest:[0,0]}:{}),...(code==='06120'?{r41:[0,0],rest:[0,0]}:{}),...(hierarchy[code]?{[hierarchy[code][0]]:[0,0],other:[0,0]}:{}),...(code==='06117'?{r8:[0,0]}:{}),a:[out,0],b:[0,inc],...Object.fromEntries(Object.keys(zero[code]??{}).map(k=>[k,[0,0]])),...(code==='06122'?Object.fromEntries(originals[code].groups.flatMap(g=>g.rows.filter(r=>r.id.startsWith('x')||r.id.startsWith('extra')).map(r=>[r.id,[0,0]]))):{}),...extra})]);
 await db.exec("update hp_spending_reports set revision=9 where facility_code='45030' and period=10");
 await assert.rejects(enable('45030'),/monthly evidence/);
@@ -116,6 +125,10 @@ await db.exec(read('20261221133751_hp_finance_detailed_drafts_2570'));
 await db.exec(read('20261222160000_year_allocations'));
 const rpc=async x=>(await db.query('select hp_year_allocation($1,$2,$3,$4,$5,$6,$7,$8) as s',
  [x.unit_code,x.fy_key,x.mode_key,x.revision_key,x.expected,x.token,x.line_key,x.amounts?JSON.stringify(x.amounts):null])).rows[0].s;
+await db.exec("grant usage on schema hp_private,auth to authenticated; grant select on public.hp_user_facilities to authenticated");
+await login('06122',true);await db.exec("set test.session='expired'");
+await assert.rejects(db.query("select hp_detail_review('06122',1,0,'read',null,null,null)"),/permission/);
+await db.exec("reset role;set test.session='valid'");
 const bases=(await db.query("select * from hp_transfer_base order by facility_code")).rows;
 if(process.env.DETAIL_QA){
  await (await import('./check-detail.mjs')).exercise({db,bases,rpc,send,login,actor,originals,require});
@@ -188,6 +201,11 @@ for(const b of bases){
   assert.equal(total,b.plan.annual*100);assert.equal((await rpc(spec)).complete,true);
   await db.exec('rollback');
  }
+ await login('other',true);await db.exec('begin');
+ await send(code,100,100,'draft');await db.exec('rollback');
+ await db.exec('begin');await send(code);
+ await assert.rejects(send(code,100,100,'approved','self'),/workflow/);
+ await db.exec('rollback');await login(code);
  const result=await send(code);assert(result.rows[0].plan_warnings.includes('a:above'));
  await assert.rejects(send(code,100,100,'approved','self'),/workflow/);
  await login(code,true);
@@ -410,7 +428,8 @@ try{
   }
   assert.equal(total,base.plan.annual*100);assert.equal((await rpc(spec)).complete,true);
    await assert.rejects(sign(),/denied/);
-   await login('06117',true);await assert.rejects(sign(),/permission/);
+   await login('06117');await assert.rejects(sign(),/permission/);
+   await login('06117','second');await assert.rejects(sign(),/denied/);
    await login(code,true);
    await assert.rejects(rpc({...spec,mode_key:'certify',expected:0,token:state.token}),/stale/);
    await p.setViewportSize({width,height:950});await p.goto('http://127.0.0.1/#unit/'+code+'/team');await p.reload();
