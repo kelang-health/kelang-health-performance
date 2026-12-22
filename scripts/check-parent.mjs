@@ -19,7 +19,7 @@ create function hp_private.spending_manager(text) returns boolean language sql a
 create function hp_private.is_admin() returns boolean language sql as $$ select current_setting('test.admin')='yes' $$;
 create table hp_spending_reports(id int,facility_code text,fiscal_year int default 2570,period int,revision bigint,status text,payload jsonb,confirmed_at timestamptz default now(),unique(facility_code,period));`);
 for(const code of codes){
- const annual=({'06120':1784390,'06117':2900000,'06122':2357903,'06119':1486100,'45030':4928810,'06116':1818700})[code]??1000;
+ const annual=({'06118':2395850,'06120':1784390,'06117':2900000,'06122':2357903,'06119':1486100,'45030':4928810,'06116':1818700})[code]??1000;
  const revision=code==='06116'?3:2;
  const groups=[{id:'1',annual,rows:[{id:'a',input:true,label:'จำลอง A',annual:500,months:[300,180]},{id:'b',input:true,label:'จำลอง B',annual:annual-500,months:[10,5]}]}];
  for(const [id,grp] of Object.entries(zero[code]??{})){
@@ -45,6 +45,20 @@ for(const code of codes){
    {id:'rest',input:true,label:'อื่น',annual:603200,months:[0,0]}]},
    {id:'11',annual:0,rows:[{id:'r74',main:true,input:false,annual:0,source_cells:{Q:0}}]});
  }
+ if(code==='06118'){
+  groups[0].annual-=1341064;groups[0].rows[1].annual-=1341064;
+  const rows=[];
+  for(let n=79;n<=89;n++){
+   const annual=n===79?771250:n===86?422434:null;
+   const months=Array(12).fill(0);
+   months[0]=annual??(n===81?0:n<86?122400:n===87?422434:0);
+   if(n===81)months.splice(0,12,13000,13000,13000,13000,12350,13000,13650,13650,13650,12350,13650,13650);
+   rows.push({id:'r'+n,label:'จำลอง '+n,input:annual===null,annual,months,source_row:n,
+    code:n===81?'6.1.4.2':'',source_cells:n===81?{I:12350,N:12350}:{Q:annual}});
+  }
+  rows.push({id:'rest',input:true,label:'อื่น',annual:147380,months:[0,0]});
+  groups.push({id:'6',annual:1341064,rows});
+ }
  const amounts=Object.fromEntries(groups.flatMap(g=>g.rows.map(r=>[r.id,0])));
  originals[code]={annual,groups};
  for(const m of [0,10,11]){
@@ -57,7 +71,7 @@ await db.exec(read('20261221073515_hp_finance_transfers_2570').replace(/\('(\d{5
 await db.exec(read('20261221224500_hp_transfer_confirmations'));
 const enable=code=>db.exec(read((code==='06119'?'20261221224501':'20261221224502')+'_confirm_zero_'+code).replace(/"(10|11)":"[a-f0-9]{64}"/g,(_,m)=>'"'+m+'":"'+pins[code+'-'+m]+'"'));
 const login=async(code,admin=false)=>db.exec("reset role;set test.unit='"+code+"';set test.actor='"+(admin?actor.slice(0,-1)+'2':actor)+"';set test.admin='"+(admin?'yes':'no')+"';set role authenticated");
-const send=(code,out=100,inc=100,status='submitted',reason=null,extra={})=>db.query("insert into hp_transfer_events(facility_code,fiscal_year,revision,status,reason,changes) values($1,2570,$2,$3,$4,$5) returning status,plan_warnings",[code,status==='approved'?2:1,status,reason,JSON.stringify({...(code==='06120'?{r41:[0,0],rest:[0,0]}:{}),...(hierarchy[code]?{[hierarchy[code][0]]:[0,0],other:[0,0]}:{}),...(code==='06117'?{r8:[0,0]}:{}),a:[out,0],b:[0,inc],...Object.fromEntries(Object.keys(zero[code]??{}).map(k=>[k,[0,0]])),...extra})]);
+const send=(code,out=100,inc=100,status='submitted',reason=null,extra={})=>db.query("insert into hp_transfer_events(facility_code,fiscal_year,revision,status,reason,changes) values($1,2570,$2,$3,$4,$5) returning status,plan_warnings",[code,status==='approved'?2:1,status,reason,JSON.stringify({...(code==='06118'?{r79:[0,0],r86:[0,0],rest:[0,0]}:{}),...(code==='06120'?{r41:[0,0],rest:[0,0]}:{}),...(hierarchy[code]?{[hierarchy[code][0]]:[0,0],other:[0,0]}:{}),...(code==='06117'?{r8:[0,0]}:{}),a:[out,0],b:[0,inc],...Object.fromEntries(Object.keys(zero[code]??{}).map(k=>[k,[0,0]])),...extra})]);
 await db.exec("update hp_spending_reports set revision=9 where facility_code='45030' and period=10");
 await assert.rejects(enable('45030'),/monthly evidence/);
 await enable('06119');
@@ -78,6 +92,14 @@ const correction=read('20261222100000_confirm_r41_06120');
 await assert.rejects(db.exec(correction),/invalid r41 evidence/);
 await db.exec(correction.replace(/"pin":"[a-f0-9]{64}"/g,'"pin":"'+pins['06120-0']+'"'));
 await assert.rejects(db.exec("update hp_transfer_base set r41_confirmation=null where facility_code='06120'"),/immutable/);
+const daily=read('20261222110000_confirm_r81_06118');
+await assert.rejects(db.exec(daily),/invalid r81 evidence/);
+await db.exec(daily.replace(/"pin":"[a-f0-9]{64}"/g,'"pin":"'+pins['06118-0']+'"'));
+await assert.rejects(db.exec("update hp_transfer_base set r81_confirmation=null where facility_code='06118'"),/immutable/);
+const projected=(await db.query("select hp_private.resolve_r81_2570(b) p from hp_transfer_base b where facility_code='06118'")).rows[0].p;
+const detail=projected.groups[1].rows;
+assert.deepEqual(detail.filter(r=>r.input).map(r=>r.id),['r79','r86','rest']);
+assert.deepEqual(detail[2].months,originals['06118'].groups[1].rows[2].months.map((v,i)=>[4,9].includes(i)?13000:v));
 const bases=(await db.query("select * from hp_transfer_base order by facility_code")).rows;
 for(const b of bases){
  const code=b.facility_code;
@@ -86,7 +108,7 @@ for(const b of bases){
  await login('viewer');await assert.rejects(send(code),/permission/);
  await login(code==='06119'?'45030':'06119');await assert.rejects(send(code),/permission/);
  await login(code);
- if(code!=='06120'&&!hierarchy[code]&&!targets.includes(code)&&!['06116','06121'].includes(code)){
+ if(code!=='06118'&&code!=='06120'&&!hierarchy[code]&&!targets.includes(code)&&!['06116','06121'].includes(code)){
   await assert.rejects(send(code),/read only/);console.log(code,'still blocked');continue;
  }
  if(targets.includes(code)){
@@ -112,6 +134,16 @@ for(const b of bases){
   await db.exec('begin');
   await send(code,0,10200,'submitted',null,{r41:[10200,0]});
   await db.exec('rollback');
+ }
+ if(code==='06118'){
+  await assert.rejects(send(code,100,100,'submitted',null,{r81:[0,1]}),/balance/);
+  for(const [id,n] of [['r79',771250],['r86',422434]]){
+   await assert.rejects(send(code,0,n+1,'submitted',null,{[id]:[n+1,0]}),/overdraw/);
+   await db.exec('begin');
+   const tx=await send(code,0,n,'submitted',null,{[id]:[n,0]});
+   assert(tx.rows[0].plan_warnings.includes('r79:schedule'));
+   await db.exec('rollback');
+  }
  }
  await assert.rejects(send(code,100,200),/balance/);
  await assert.rejects(send(code,501,501),/overdraw/);
@@ -162,6 +194,16 @@ try{
    const fields=p.locator('#transfers table input');
    await fields.first().fill('100');await fields.nth(3).fill('200');
    assert(await send.isDisabled());await fields.nth(3).fill('100');assert(await send.isEnabled());
+   if(code==='06118'){
+    const body=await p.locator('#transfers').innerText();
+    assert.match(body,/12,350.*13,000.*159,250/);
+    assert.match(body,/2,395,850/);
+    assert.equal(await fields.count(),10);
+    assert.equal(await p.locator('#transfers tbody tr').filter({hasText:'จำลอง 81'}).locator('input').count(),2);
+    await fields.first().fill('0');await fields.nth(3).fill('771251');await fields.nth(4).fill('771251');
+    assert(await send.isDisabled());
+    await fields.nth(3).fill('771250');await fields.nth(4).fill('771250');assert(await send.isEnabled());
+   }
    if(code==='06120'){
     assert.match(await p.locator('#transfers').innerText(),/Q41 12,000.*10,200/);
     const row=p.locator('#transfers tbody tr').filter({hasText:'เครื่องพิมพ์จำลอง'});
