@@ -8,11 +8,12 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
  root.textContent='กำลังตรวจสอบแผนอนุมัติ';
  try{
   const query='facility_code=eq.'+encodeURIComponent(code)+'&fiscal_year=eq.2570';
+  const checkR81=code==='06118',familyDetails=new Map();
   const checkR41=code==='06120';
   const checkParent=['06117','06122'].includes(code);
   const checkZero=['06119','45030'].includes(code);
   const [[record],history]=await Promise.all([
-   rest('hp_transfer_base',query+'&select=facility_code,fiscal_year,evidence,plan,write_enabled'+(checkZero?',zero_confirmation':checkParent?',parent_confirmation':checkR41?',r41_confirmation':'')),
+   rest('hp_transfer_base',query+'&select=facility_code,fiscal_year,evidence,plan,write_enabled'+(checkZero?',zero_confirmation':checkParent?',parent_confirmation':checkR41?',r41_confirmation':checkR81?',r81_confirmation':'')),
    rest('hp_transfer_events',query+'&select=revision,status,changes,created_at,actor,reason,plan_warnings&order=revision.desc')
   ]);
   // Project confirmed no-budget entries only on the existing-item transfer screen.
@@ -79,6 +80,37 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
    base.plan.groups=base.plan.groups.filter(g=>g!==empty);
    base.evidence+=' · r41 ต้นฉบับ Q41 12,000 บาท · ยืนยันแยกสำหรับโอน 10,200 บาท (3 × 3,400 ตรงกับ K41) · หมวด 11 ศูนย์บาท ไม่มีรายการโอน';
   }
+  if(checkR81&&record.write_enabled&&!advancedMode){
+   const proof=record.r81_confirmation;
+   if(proof?.unit!==code||proof.year!==2570||proof.revision!==2||proof.line!=='r81'||
+      proof.source!==12350||proof.verified!==13000||String(proof.slots)!=='5,10'||record.plan.annual!==2395850)throw Error();
+   base.plan=structuredClone(record.plan);
+   const group=base.plan.groups.find(g=>g.id==='6'),line=n=>group.rows.find(r=>r.id==='r'+n);
+   const sum=values=>values.reduce((a,b)=>a+b,0);
+   const daily=line(81);
+   if(group.annual!==1341064||daily.code!=='6.1.4.2'||sum(daily.months)!==157950)throw Error();
+   for(const slot of proof.slots){
+    if(daily.months[slot-1]!==proof.source)throw Error();
+    daily.months[slot-1]=proof.verified;
+   }
+   if(sum(daily.months)!==159250)throw Error();
+   for(const [n,count,total] of [[79,6,771250],[86,3,422434]]){
+    const parent=line(n),children=Array.from({length:count},(_,i)=>line(n+i+1));
+    if(parent.input!==false||parent.annual!==total||sum(parent.months)!==total||
+       children.some(r=>!r.input||r.annual!==null||r.months.length!==12||!r.months.every(Number.isFinite))||
+       sum(children.map(r=>sum(r.months)))!==total)throw Error();
+    parent.input=true;
+    const detail=children.map(r=>{
+     r.input=false;
+     return '<br>'+escape(r.id+' '+r.label)+' · '+money(sum(r.months));
+    }).join('');
+    familyDetails.set(parent.id,'<br><small>รายละเอียดเท่านั้น ไม่รวมซ้ำ'+detail+'</small>');
+   }
+   const labels=['ต.ค.','พ.ย.','ธ.ค.','ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.'];
+   const gaps=line(79).months.map((v,i)=>v-sum([80,81,82,83,84,85].map(n=>line(n).months[i])));
+   base.evidence+=' · โอนเฉพาะแม่ r79 และ r86 ในสองกลุ่มนี้ · r81 ก.พ. และ ก.ค. 2570 จากเดือนละ 12,350 เป็น 13,000 บาท รวมจาก 157,950 เป็น 159,250 บาท (245 วัน × 650)'+
+    ' · คงแผนรายเดือนแม่ r79 เดิม ส่วนต่างแม่ลบยอดลูก (บาท) '+gaps.map((v,i)=>v?labels[i]+' '+(v>0?'+':'')+v:'').filter(Boolean).join(', ');
+  }
   const title=code+' '+name+' · ปี 2570';
   const source='<p style="overflow-wrap:anywhere">'+escape(title)+' · '+escape(base.evidence)+'</p>';
   const editable=canManage(permissions,code);
@@ -131,7 +163,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
    if(editable){
     try{
      [proposal]=await rest('hp_transfer_detail_drafts',query+'&select=revision,changes,advanced,created_at&order=revision.desc&limit=1');
-     if(!proposal&&(base.write_enabled===false||checkZero||checkParent||checkR41)){
+     if(!proposal&&(base.write_enabled===false||checkZero||checkParent||checkR41||checkR81)){
       const [legacy]=await rest('hp_transfer_proposals',query+'&select=changes&order=revision.desc&limit=1');
       if(legacy)proposal={changes:legacy.changes};
      }
@@ -226,7 +258,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
    const review=flagged.map(entry=>{
     const key=entry.slice(0,entry.lastIndexOf(':'));
     const row=rows.find(r=>r.id===key);
-    const cause=entry.endsWith(':above')?'แผนที่ทราบสูงกว่ายอดหลังปรับ':
+    const cause=entry.endsWith(':schedule')?'แผนรายเดือนแม่ต่างจากยอดลูก รวมถึง ต.ค. และ พ.ย.':entry.endsWith(':above')?'แผนที่ทราบสูงกว่ายอดหลังปรับ':
      'ขาดแผน '+['ต.ค.','พ.ย.'].filter((_,i)=>!row||allocation(row,i)===null).join(' และ ');
     return '<li>'+escape(key+' '+(row?.label??'')+' · '+cause)+'</li>';
    }).join('');
@@ -237,7 +269,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     (approve&&review?'<label>เหตุผลประกอบการอนุมัติ (จำเป็น)<textarea data-approval required rows="3" style="width:100%;box-sizing:border-box"></textarea></label>':'')+
     '<label>ประวัติ <select>'+history.map((h,i)=>'<option value="'+i+'" '+(event===h?'selected':'')+'>#'+h.revision+' '+labels[h.status]+' '+escape(h.created_at)+'</option>').join('')+'</select></label>'+
     '<p class="transfer-table-help">เลื่อนในตารางเพื่อดูยอดและแผนรายเดือน โดยชื่อรายการจะอยู่ด้านซ้าย</p><div class="transfer-table-scroll" tabindex="0" role="region" aria-label="ตารางรายการปรับแผน"><table class="transfer-money-table"><thead><tr><th scope="col">รายการ</th><th>แผนปี 2570 ที่อนุมัติเดิม</th><th>โอนลด</th><th>โอนเพิ่ม</th><th>หลังปรับ</th><th>แผน ต.ค. 2569</th><th>แผน พ.ย. 2569</th></tr></thead><tbody>'+
-    rows.map(r=>'<tr><th>'+escape(r.label)+(r.id===parentId?details:'')+'<br><small>พร้อมโยก '+fmt(required(r.annual))+'</small></th><td>'+fmt(required(r.annual))+'</td>'+
+    rows.map(r=>'<tr><th>'+escape(r.label)+(r.id===parentId?details:familyDetails.get(r.id)??'')+'<br><small>พร้อมโยก '+fmt(required(r.annual))+'</small></th><td>'+fmt(required(r.annual))+'</td>'+
      ['โอนลด','โอนเพิ่ม'].map((title,j)=>'<td><input inputmode="decimal" aria-label="'+title+' '+escape(r.label)+'" value="'+escape(String(event?event.changes[r.id][j]:0))+'" '+(locked||(j===0&&required(r.annual)===0)?'disabled':'')+'></td>').join('')+'<td></td>'+monthCells(r)+'</tr>').join('')+
     '</tbody><tfoot><tr><th>รวม</th><td>'+fmt(total)+'</td><td></td><td></td><td></td>'+monthTotals+'</tr></tfoot></table></div><p role="status"></p>'+
     (editable?'<button type="button" data-open-detail-transfer>ร่างตั้งรายการใหม่ / จัดสรรภายใน</button> ':'')+
@@ -273,6 +305,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     [out,inc,total-out+inc].forEach((v,i)=>root.querySelector('tfoot tr').cells[i+2].textContent=valid?fmt(v):'—');
     root.querySelector('[role=status]').textContent=valid?'ส่วนต่างสุทธิ '+fmt(inc-out)+' บาท'+(inc!==out?' · ยอดไม่สมดุล':''):'กรอกยอดให้ครบ ไม่ติดลบ และไม่เกินยอดพร้อมโยก';
     summary=[title,'โอนลด '+fmt(out)+' บาท','โอนเพิ่ม '+fmt(inc)+' บาท','วงเงินเดิม '+fmt(total)+' บาท','หลังปรับ '+fmt(total-out+inc)+' บาท','ผลต่าง '+fmt(inc-out)+' บาท'].join('\n');
+    if(checkR81)summary+='\nแผนรายเดือน r79 ต่างจากยอดลูก ผู้อนุมัติต้องระบุเหตุผล';
     if(warnings.length)summary+='\nโปรดตรวจแผนรายเดือนที่สูงกว่ายอดหลังปรับ · '+warnings.join(', ');
     if(coverage.some(n=>n<rows.length))summary+='\nแผนรายเดือนมีช่องที่ไม่ระบุ';
     for(const b of buttons)b.disabled=busy||b.dataset.save!=='returned'&&(!valid||(b.dataset.save!=='draft'&&(out!==inc||!out))||(b.dataset.save==='approved'&&(!unchanged||field&&!approvalReason())));
