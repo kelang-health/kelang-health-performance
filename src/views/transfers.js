@@ -8,10 +8,11 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
  root.textContent='กำลังตรวจสอบแผนอนุมัติ';
  try{
   const query='facility_code=eq.'+encodeURIComponent(code)+'&fiscal_year=eq.2570';
+  const checkR41=code==='06120';
   const checkParent=['06117','06122'].includes(code);
   const checkZero=['06119','45030'].includes(code);
   const [[record],history]=await Promise.all([
-   rest('hp_transfer_base',query+'&select=facility_code,fiscal_year,evidence,plan,write_enabled'+(checkZero?',zero_confirmation':checkParent?',parent_confirmation':'')),
+   rest('hp_transfer_base',query+'&select=facility_code,fiscal_year,evidence,plan,write_enabled'+(checkZero?',zero_confirmation':checkParent?',parent_confirmation':checkR41?',r41_confirmation':'')),
    rest('hp_transfer_events',query+'&select=revision,status,changes,created_at,actor,reason,plan_warnings&order=revision.desc')
   ]);
   // Project confirmed no-budget entries only on the existing-item transfer screen.
@@ -62,6 +63,21 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     base.plan.groups=base.plan.groups.filter(g=>g!==empty);
     base.evidence+=' · r8 ยืนยันไม่ได้ตั้งงบ 0 บาท (ต้นฉบับเว้นว่าง) · หมวด 11 ศูนย์บาท ไม่มีรายการโอน';
    }
+  }
+  if(checkR41&&record.write_enabled&&!advancedMode){
+   const proof=record.r41_confirmation;
+   if(proof?.unit!==code||proof.year!==2570||proof.revision!==2||proof.line!=='r41'||
+      proof.source!==12000||proof.verified!==10200||record.plan.annual!==1784390)throw Error();
+   base.plan=structuredClone(record.plan);
+   const group=base.plan.groups.find(g=>g.id==='5'),empty=base.plan.groups.find(g=>g.id==='11');
+   const line=group.rows.find(r=>r.id==='r41');
+   if(group.annual!==613400||!line.input||line.code!=='5.10'||line.annual!==proof.source||
+      line.source_cells.Q!==proof.source||line.source_cells.K!==proof.verified||
+      empty.annual!==0||empty.rows.some(r=>r.input||Number(r.annual)!==0)||
+      !empty.rows.some(r=>r.id==='r74'&&r.main&&r.annual===0&&r.source_cells.Q===0))throw Error();
+   line.annual=proof.verified;
+   base.plan.groups=base.plan.groups.filter(g=>g!==empty);
+   base.evidence+=' · r41 ต้นฉบับ Q41 12,000 บาท · ยืนยันแยกสำหรับโอน 10,200 บาท (3 × 3,400 ตรงกับ K41) · หมวด 11 ศูนย์บาท ไม่มีรายการโอน';
   }
   const title=code+' '+name+' · ปี 2570';
   const source='<p style="overflow-wrap:anywhere">'+escape(title)+' · '+escape(base.evidence)+'</p>';
@@ -115,7 +131,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
    if(editable){
     try{
      [proposal]=await rest('hp_transfer_detail_drafts',query+'&select=revision,changes,advanced,created_at&order=revision.desc&limit=1');
-     if(!proposal&&(base.write_enabled===false||checkZero||checkParent)){
+     if(!proposal&&(base.write_enabled===false||checkZero||checkParent||checkR41)){
       const [legacy]=await rest('hp_transfer_proposals',query+'&select=changes&order=revision.desc&limit=1');
       if(legacy)proposal={changes:legacy.changes};
      }

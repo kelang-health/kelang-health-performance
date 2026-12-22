@@ -19,7 +19,7 @@ create function hp_private.spending_manager(text) returns boolean language sql a
 create function hp_private.is_admin() returns boolean language sql as $$ select current_setting('test.admin')='yes' $$;
 create table hp_spending_reports(id int,facility_code text,fiscal_year int default 2570,period int,revision bigint,status text,payload jsonb,confirmed_at timestamptz default now(),unique(facility_code,period));`);
 for(const code of codes){
- const annual=({'06117':2900000,'06122':2357903,'06119':1486100,'45030':4928810,'06116':1818700})[code]??1000;
+ const annual=({'06120':1784390,'06117':2900000,'06122':2357903,'06119':1486100,'45030':4928810,'06116':1818700})[code]??1000;
  const revision=code==='06116'?3:2;
  const groups=[{id:'1',annual,rows:[{id:'a',input:true,label:'จำลอง A',annual:500,months:[300,180]},{id:'b',input:true,label:'จำลอง B',annual:annual-500,months:[10,5]}]}];
  for(const [id,grp] of Object.entries(zero[code]??{})){
@@ -37,6 +37,14 @@ for(const code of codes){
   if(fon)groups.push({id:'1',annual:0,rows:[{id:'r8',label:'ยา',annual:null,input:true,months:Array(12).fill(null)}]},
    {id:'11',annual:process.env.BAD_EMPTY?1:0,rows:[{id:'r62',main:true,annual:0,input:false,source_cells:{Q:0}}]});
  }
+ if(code==='06120'){
+  groups[0].annual-=613400;groups[0].rows[1].annual-=613400;
+  groups.push({id:'5',annual:613400,rows:[
+   {id:'r41',code:'5.10',source_row:41,input:true,label:'เครื่องพิมพ์จำลอง',annual:12000,source_cells:{Q:12000,K:10200},
+    months:[null,null,null,null,null,null,10200,null,null,null,null,null]},
+   {id:'rest',input:true,label:'อื่น',annual:603200,months:[0,0]}]},
+   {id:'11',annual:0,rows:[{id:'r74',main:true,input:false,annual:0,source_cells:{Q:0}}]});
+ }
  const amounts=Object.fromEntries(groups.flatMap(g=>g.rows.map(r=>[r.id,0])));
  originals[code]={annual,groups};
  for(const m of [0,10,11]){
@@ -49,7 +57,7 @@ await db.exec(read('20261221073515_hp_finance_transfers_2570').replace(/\('(\d{5
 await db.exec(read('20261221224500_hp_transfer_confirmations'));
 const enable=code=>db.exec(read((code==='06119'?'20261221224501':'20261221224502')+'_confirm_zero_'+code).replace(/"(10|11)":"[a-f0-9]{64}"/g,(_,m)=>'"'+m+'":"'+pins[code+'-'+m]+'"'));
 const login=async(code,admin=false)=>db.exec("reset role;set test.unit='"+code+"';set test.actor='"+(admin?actor.slice(0,-1)+'2':actor)+"';set test.admin='"+(admin?'yes':'no')+"';set role authenticated");
-const send=(code,out=100,inc=100,status='submitted',reason=null,extra={})=>db.query("insert into hp_transfer_events(facility_code,fiscal_year,revision,status,reason,changes) values($1,2570,$2,$3,$4,$5) returning status,plan_warnings",[code,status==='approved'?2:1,status,reason,JSON.stringify({...(hierarchy[code]?{[hierarchy[code][0]]:[0,0],other:[0,0]}:{}),...(code==='06117'?{r8:[0,0]}:{}),a:[out,0],b:[0,inc],...Object.fromEntries(Object.keys(zero[code]??{}).map(k=>[k,[0,0]])),...extra})]);
+const send=(code,out=100,inc=100,status='submitted',reason=null,extra={})=>db.query("insert into hp_transfer_events(facility_code,fiscal_year,revision,status,reason,changes) values($1,2570,$2,$3,$4,$5) returning status,plan_warnings",[code,status==='approved'?2:1,status,reason,JSON.stringify({...(code==='06120'?{r41:[0,0],rest:[0,0]}:{}),...(hierarchy[code]?{[hierarchy[code][0]]:[0,0],other:[0,0]}:{}),...(code==='06117'?{r8:[0,0]}:{}),a:[out,0],b:[0,inc],...Object.fromEntries(Object.keys(zero[code]??{}).map(k=>[k,[0,0]])),...extra})]);
 await db.exec("update hp_spending_reports set revision=9 where facility_code='45030' and period=10");
 await assert.rejects(enable('45030'),/monthly evidence/);
 await enable('06119');
@@ -66,6 +74,10 @@ if(process.env.BAD_EMPTY){
 }
 await activate('06117');await activate('06122');
 await assert.rejects(db.exec("update hp_transfer_base set parent_confirmation=null where facility_code='06117'"),/immutable/);
+const correction=read('20261222100000_confirm_r41_06120');
+await assert.rejects(db.exec(correction),/invalid r41 evidence/);
+await db.exec(correction.replace(/"pin":"[a-f0-9]{64}"/g,'"pin":"'+pins['06120-0']+'"'));
+await assert.rejects(db.exec("update hp_transfer_base set r41_confirmation=null where facility_code='06120'"),/immutable/);
 const bases=(await db.query("select * from hp_transfer_base order by facility_code")).rows;
 for(const b of bases){
  const code=b.facility_code;
@@ -74,7 +86,7 @@ for(const b of bases){
  await login('viewer');await assert.rejects(send(code),/permission/);
  await login(code==='06119'?'45030':'06119');await assert.rejects(send(code),/permission/);
  await login(code);
- if(!hierarchy[code]&&!targets.includes(code)&&!['06116','06121'].includes(code)){
+ if(code!=='06120'&&!hierarchy[code]&&!targets.includes(code)&&!['06116','06121'].includes(code)){
   await assert.rejects(send(code),/read only/);console.log(code,'still blocked');continue;
  }
  if(targets.includes(code)){
@@ -94,6 +106,12 @@ for(const b of bases){
    await send(code,inbound?100:0,inbound?0:100,'submitted',null,{[id]:inbound?[0,100]:[100,0]});
    await db.exec('rollback');
   }
+ }
+ if(code==='06120'){
+  await assert.rejects(send(code,0,10201,'submitted',null,{r41:[10201,0]}),/overdraw/);
+  await db.exec('begin');
+  await send(code,0,10200,'submitted',null,{r41:[10200,0]});
+  await db.exec('rollback');
  }
  await assert.rejects(send(code,100,200),/balance/);
  await assert.rejects(send(code,501,501),/overdraw/);
@@ -144,6 +162,15 @@ try{
    const fields=p.locator('#transfers table input');
    await fields.first().fill('100');await fields.nth(3).fill('200');
    assert(await send.isDisabled());await fields.nth(3).fill('100');assert(await send.isEnabled());
+   if(code==='06120'){
+    assert.match(await p.locator('#transfers').innerText(),/Q41 12,000.*10,200/);
+    const row=p.locator('#transfers tbody tr').filter({hasText:'เครื่องพิมพ์จำลอง'});
+    assert.match(await row.innerText(),/10,200/);
+    assert.match(await p.locator('#transfers').innerText(),/1,784,390/);
+    await fields.first().fill('0');await fields.nth(3).fill('10201');await fields.nth(4).fill('10201');
+    assert(await send.isDisabled());
+    await fields.nth(3).fill('10200');await fields.nth(4).fill('10200');assert(await send.isEnabled());
+   }
    if(hierarchy[code]){
     const [id,,,kids]=hierarchy[code];
     assert.equal(await fields.count(),code==='06117'?10:8);
