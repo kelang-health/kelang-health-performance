@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {latestReasons} from '../src/views/transfer-reasons.js';
+import {latestReasons,lineFigures,totals,figuresTable} from '../src/views/transfer-reasons.js';
 
 test('the newest revision of each line is shown',()=>{
  const rows=[{line_id:'r1',revision:1,reason:'เดิม'},{line_id:'r1',revision:2,reason:'ใหม่'},{line_id:'n1',revision:1,reason:'ก'}];
@@ -20,4 +20,12 @@ test('reasons lock at approval, not at submission',()=>{
  assert.doesNotMatch(sql,/hp_transfer_item_labels|grant /);
  const view=fs.readFileSync(new URL('../src/views/transfers.js',import.meta.url),'utf8');
  assert.equal(view.match(/!reasonsClosed\|\|/g).length,2);
+});
+test('each reason carries the figures needed to check it',()=>{
+ const out=lineFigures('30000',500000,['4000','']);
+ assert.deepEqual([out.before,out.free,out.out,out.after,out.warning],[3000000,2500000,400000,2600000,'']);
+ assert.match(lineFigures('1000',90000,['200',0]).warning,/เกินยอดพร้อมโยก/);
+ assert.match(lineFigures('1000',null,['200',0]).warning,/ตรวจยอดจ่ายไม่ได้/);
+ assert.deepEqual(totals([{figures:out},{figures:lineFigures('0',0,[0,'4000'])}]),{out:400000,inc:400000,difference:0});
+ assert.match(figuresTable(out),/จ่ายแล้ว/);
 });

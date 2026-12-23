@@ -1,11 +1,11 @@
 import {phases,reviewRequest,reviewPanel} from './detail-review.js';
-import {layout,headers,fetchSpending,paidToDate} from './transfer-budget.js?v=1.172';
+import {layout,headers,fetchSpending,paidToDate} from './transfer-budget.js?v=1.173';
 import {inputRows,cents,money,canManage,canView} from '../staff/spending/core.js';
-import {analyzeTransferDraft} from './transfer-detail-core.js?v=1.172';
-import {addTransferPrintButton} from './transfer-print.js?v=1.172';
-import {mountReasons} from './transfer-reasons.js?v=1.172';
+import {analyzeTransferDraft} from './transfer-detail-core.js?v=1.173';
+import {addTransferPrintButton} from './transfer-print.js?v=1.173';
+import {mountReasons,lineFigures} from './transfer-reasons.js?v=1.173';
 import {mountTransferDetails} from './transfer-detail-form.js';
-import {applyLabels,mountLabels} from './transfer-labels.js?v=1.172';
+import {applyLabels,mountLabels} from './transfer-labels.js?v=1.173';
 
 const currentRequest=new WeakMap();
 export async function mountTransfers(root,rest,permissions,user,escape,code,name,advancedMode=false,stay=false){
@@ -224,8 +224,9 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
    const reasonsClosed=['approved','certified'].includes(review?.phase)||history[0]?.status==='approved';
    const reasons=mountReasons(root,rest,{code,escape,canEdit:editable&&(!reasonsClosed||permissions.some(p=>p.role==='ADMIN'))});
    labelPanel(reasonsLocked);
-   const reasonLines=(changes,added)=>reasons.setLines([...rows.filter(r=>changes?.[r.id]?.some(v=>Number(v)>0)).map(r=>({id:r.id,label:r.label})),
-    ...(added??[]).map(x=>({id:x.id,label:x.label}))]);
+   const paidNow=paidToDate(record,base.plan,spent);
+   const reasonLines=(changes,added)=>reasons.setLines([...rows.filter(r=>changes?.[r.id]?.some(v=>Number(v)>0)).map(r=>({id:r.id,label:r.label,figures:lineFigures(r.annual,paidNow(r.id),changes[r.id])})),
+    ...(added??[]).map(x=>({id:x.id,label:x.label,figures:lineFigures('0',0,[0,x.amount])}))]);
    if(!allowProposal)reasonLines(proposal?.changes,proposal?.advanced?.new_items);
    if(allowProposal){
     const paid=effective?null:paidToDate(record,base.plan,spent);
@@ -374,7 +375,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
      }catch{valid=false;cell.textContent='ตรวจยอดโอน'}
     });
     refresh([],valid);
-    reasons.setLines(rows.filter(r=>changes[r.id]?.some(v=>Number(v)>0)).map(r=>({id:r.id,label:r.label})));
+    reasons.setLines(rows.filter(r=>changes[r.id]?.some(v=>Number(v)>0)).map(r=>({id:r.id,label:r.label,figures:lineFigures(r.annual,paid(r.id),changes[r.id])})));
     root.querySelector('[role=status]').textContent=valid?'ส่วนต่างสุทธิ '+fmt(inc-out)+' บาท'+(inc!==out?' · ยอดไม่สมดุล':''):'กรอกยอดให้ครบ ไม่ติดลบ และไม่เกินยอดพร้อมโยก';
     const note=root.querySelector('[role=status]');
     if(over.length)note.textContent+=' · โอนลดเกินยอดพร้อมโยก: '+over.join(', ');
