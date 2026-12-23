@@ -1,13 +1,13 @@
 import {phases,reviewRequest,reviewPanel} from './detail-review.js';
-import {layout,headers,fetchSpending,paidToDate} from './transfer-budget.js?v=1.168';
+import {layout,headers,fetchSpending,paidToDate} from './transfer-budget.js?v=1.169';
 import {inputRows,cents,money,canManage,canView} from '../staff/spending/core.js';
-import {analyzeTransferDraft} from './transfer-detail-core.js?v=1.168';
-import {addTransferPrintButton} from './transfer-print.js?v=1.168';
-import {mountReasons} from './transfer-reasons.js?v=1.168';
+import {analyzeTransferDraft} from './transfer-detail-core.js?v=1.169';
+import {addTransferPrintButton} from './transfer-print.js?v=1.169';
+import {mountReasons} from './transfer-reasons.js?v=1.169';
 import {mountTransferDetails} from './transfer-detail-form.js';
 
 const currentRequest=new WeakMap();
-export async function mountTransfers(root,rest,permissions,user,escape,code,name,advancedMode=false){
+export async function mountTransfers(root,rest,permissions,user,escape,code,name,advancedMode=false,stay=false){
  if(!root)return;
  const request=Symbol(),current=()=>currentRequest.get(root)===request;
  currentRequest.set(root,request);
@@ -203,14 +203,14 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     (advancedMode?'<button type="button" data-back-transfer>กลับไปหน้าโอนเดิม</button>':'')+
     (issues.length&&editable?'<div class="transfer-detail-block" data-finance-corrections role="region" aria-label="สิ่งที่ต้องตรวจ/แก้ก่อนส่งตรวจ"><h4>สิ่งที่ต้องตรวจ/แก้ก่อนส่งตรวจ</h4><ul>'+corrections.map(v=>'<li>'+escape(v)+'</li>').join('')+'</ul><p>เทียบกับเอกสารอนุมัติรายปีของหน่วยและเตรียมหลักฐานให้ผู้ตรวจยืนยันก่อนเปิดส่งตรวจ ใช้หน้าร่างด้านล่างเตรียมรายการได้ โดยไม่แก้ยอดในแผนต้นฉบับจากหน้านี้</p></div>':'')+
     (allowProposal?'<p>'+(review?.phase?'แผนรายละเอียด':'ร่างเท่านั้น · ตรวจฐาน ยอดโอน คู่โอนและสถานะแผนมาตรฐานก่อนส่งตรวจ')+''+
-     (proposal?' · รุ่น '+escape(String(proposal.revision??'—'))+' · บันทึกล่าสุด '+escape(proposal.created_at??'—'):'')+'</p>':loadError?'<p role="alert">ยังเปิดร่างออนไลน์ไม่ได้ กรุณาโหลดใหม่</p>':'')+
+     (proposal?' · บันทึกล่าสุด '+escape(proposal.created_at??'—'):'')+'</p>':loadError?'<p role="alert">ยังเปิดร่างออนไลน์ไม่ได้ กรุณาโหลดใหม่</p>':'')+
     '<p class="transfer-table-help">ยอดใช้จ่ายจากรายงานยืนยัน · แผนรายเดือนใช้ตรวจคำเตือนแยกกัน</p><div class="transfer-table-scroll" tabindex="0" role="region" aria-label="ตารางรายการปรับแผน"><table class="transfer-money-table"><thead><tr>'+headers.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+
     rows.map(r=>'<tr><th>'+escape(r.id)+' '+escape(r.label)+'</th><td></td><td></td><td></td><td>'+(allowProposal?inputs(r,0):'—')+'</td><td>'+(allowProposal?inputs(r,1):'—')+'</td><td></td><td></td></tr>').join('')+
     '</tbody><tfoot><tr><th>รวม</th>'+ '<td></td>'.repeat(7)+'</tr></tfoot></table></div>'+
     (allowProposal?'<div data-transfer-details></div><p role="status"></p><button type="button" data-save-proposal>บันทึกร่างเบื้องต้น</button><p role="alert"></p>':'');
    const refresh=layout(root,record,projected,rows,spent,escape,true);
    if(!allowProposal)refresh();
-   const back=root.querySelector('[data-back-transfer]');if(back&&effective)back.hidden=true;if(back)back.onclick=()=>mountTransfers(root,rest,permissions,user,escape,code,name);
+   const back=root.querySelector('[data-back-transfer]');if(back&&effective)back.hidden=true;if(back)back.onclick=()=>mountTransfers(root,rest,permissions,user,escape,code,name,false,true);
    let blocked=false;
    const reasonsLocked=['submitted','approved','certified'].includes(review?.phase)||['submitted','approved'].includes(history[0]?.status);
    const reasons=mountReasons(root,rest,{code,escape,canEdit:editable&&(!reasonsLocked||permissions.some(p=>p.role==='ADMIN'))});
@@ -288,6 +288,8 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
    try{activeDetail=await reviewRequest(rest,code,pendingAdvanced.revision)}catch{}
   }
   if(['approved','certified'].includes(activeDetail?.phase)&&current())return mountTransfers(root,rest,permissions,user,escape,code,name,true);
+  const newerDraft=pendingAdvanced&&(!last||['draft','returned'].includes(last.status)&&Date.parse(pendingAdvanced.created_at)>Date.parse(last.created_at));
+  if(newerDraft&&!stay&&current())return mountTransfers(root,rest,permissions,user,escape,code,name,true);
   if(!current())return;
   const paid=paidToDate(record,projected,spent);
   const available=r=>{const s=paid(r.id);return s===null?null:Math.max(0,required(r.annual)-s)};
@@ -309,7 +311,6 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     (event?'<p style="overflow-wrap:anywhere">ผู้บันทึก '+escape(event.actor)+' · '+escape(event.created_at)+' '+escape(event.reason||'')+'</p>':'')+
     (locked&&review?'<section data-review><strong>รายการที่ต้องพิจารณา</strong><ul>'+review+'</ul></section>':'')+
     (approve&&review?'<label>เหตุผลประกอบการอนุมัติ (จำเป็น)<textarea data-approval required rows="3" style="width:100%;box-sizing:border-box"></textarea></label>':'')+
-    '<label>ประวัติ <select>'+history.map((h,i)=>'<option value="'+i+'" '+(event===h?'selected':'')+'>#'+h.revision+' '+labels[h.status]+' '+escape(h.created_at)+'</option>').join('')+'</select></label>'+
     '<p class="transfer-table-help">ยอดใช้จ่ายจากรายงานยืนยัน · แผนรายเดือนใช้ตรวจคำเตือนแยกกัน</p><div class="transfer-table-scroll" tabindex="0" role="region" aria-label="ตารางรายการปรับแผน"><table class="transfer-money-table"><thead><tr>'+headers.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+
     rows.map(r=>'<tr><th>'+escape(r.label)+(r.id===parentId?details:familyDetails.get(r.id)??'')+'<br><small>'+availableText(r)+'</small></th><td></td><td></td><td></td>'+
      ['โอนลด','โอนเพิ่ม'].map((title,j)=>'<td><input inputmode="decimal" aria-label="'+title+' '+escape(r.label)+'" value="'+escape(String(event?event.changes[r.id][j]:0))+'" '+(locked||(j===0&&required(r.annual)===0)?'disabled':'')+'></td>').join('')+'<td></td><td></td></tr>').join('')+
@@ -319,12 +320,11 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     (approve&&!issues.length?'<button data-save="approved">ยืนยันอนุมัติ</button> ':'')+(approve?'<button data-save="returned">ส่งคืนแก้ไข</button>':'')+'<p role="alert"></p>';
    const refresh=layout(root,record,projected,rows,spent,escape,false);
    addTransferPrintButton(root,{title,name,code,user,rest,original:cents(record.plan.annual),getPlan:refresh.printable,source:base.evidence,status:labels[event?.status]||'ร่างใหม่',revision:event?.revision,saved:event?.created_at,reason:event?.reason,kind:"มาตรฐาน",allocate:!locked,approved:event?.status==='approved'});
-   root.querySelector('select').onchange=e=>draw(history[e.target.value]);
    const openDetails=root.querySelector('[data-open-detail-transfer]');if(openDetails){
     openDetails.onclick=()=>mountTransfers(root,rest,permissions,user,escape,code,name,true);
     if(pendingAdvanced){
      const notice=root.ownerDocument.createElement('p');notice.className='budget-warning';
-     notice.textContent=activeDetail?.phase==='submitted'?'แผนรายละเอียดส่งตรวจแล้ว · ล็อกแผนมาตรฐาน':'มีร่างตั้งรายการใหม่ รุ่น #'+pendingAdvanced.revision+' แยกจากแผนที่กำลังแสดง';
+     notice.textContent=activeDetail?.phase==='submitted'?'แผนรายละเอียดส่งตรวจแล้ว · ล็อกแผนมาตรฐาน':'มีร่างตั้งรายการใหม่ แยกจากแผนที่กำลังแสดง';
      const go=root.ownerDocument.createElement('button');go.type='button';go.textContent='เปิดร่างฉบับปรับปรุงเพื่อพิมพ์';
      go.onclick=openDetails.onclick;notice.append(' ',go);
      root.querySelector('[data-plan-print]').after(notice);
@@ -383,7 +383,6 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     if(status==='returned'&&!reason)return;
     busy=true;if(field)field.disabled=true;update();
     for(const input of root.querySelectorAll('input'))input.disabled=true;
-    root.querySelector('select').disabled=true;
     try{
      await rest('hp_transfer_events','','POST',{facility_code:code,reason,fiscal_year:2570,revision:(last?.revision??0)+1,status,changes:['approved','returned'].includes(status)?last.changes:changes});
      if(current())await mountTransfers(root,rest,permissions,user,escape,code,name);

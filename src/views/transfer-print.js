@@ -1,4 +1,4 @@
-import {planForm,allocationPreview} from './transfer-plan-form.js?v=1.168';
+import {planForm,allocationPreview} from './transfer-plan-form.js?v=1.169';
 // Build a temporary print view from the already-authorized, on-screen plan.
 // This view never saves, fetches or submits a financial record.
 const printId='khp-transfer-print';
@@ -37,7 +37,7 @@ export function makeTransferPrint(root,info){
  put(report,'h1','เอกสารประกอบการปรับแผนเงินบำรุง');
  put(report,'p',(main?'แผนหลัก':'แผนย่อย / รายละเอียด')+' · '+(root.querySelector('[data-cutoff]')?.textContent??''));
  put(report,'p',info.title+' · หน่วย: บาท').className='transfer-print-unit';
- put(report,'p','สถานะ: '+info.status+(info.revision!=null?' · รุ่น #'+info.revision:'')).className='transfer-print-status';
+ put(report,'p','สถานะ: '+info.status).className='transfer-print-status';
  const saved=info.saved?printDate(info.saved):'';
  put(report,'p','พิมพ์: '+printDate(new Date())+(saved?' · เวลารายการในระบบ: '+saved:''));
  if(info.source)put(report,'p','อ้างอิงแผนตั้งต้น: '+info.source);

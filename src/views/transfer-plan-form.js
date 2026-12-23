@@ -154,7 +154,7 @@ export function allocationPreview(doc,info,note){
    }
    note.textContent='ร่างจัดสรรรุ่น '+s.version+' · ยังไม่พร้อมประกาศ';
    if(info.approved&&!s.can_edit)open.hidden=true;
-  }).catch(()=>{if(info.approved)open.hidden=true;note.textContent='โหลดการจัดสรรไม่ได้ · ตรวจรุ่นและยอด · ดูตัวอย่างชั่วคราวเท่านั้น'}).finally(()=>{open.disabled=false});
+  }).catch(()=>{if(info.approved)open.hidden=true;note.textContent='โหลดการจัดสรรไม่ได้ · ตรวจสถานะและยอด · ดูตัวอย่างชั่วคราวเท่านั้น'}).finally(()=>{open.disabled=false});
  }
  open.onclick=()=>{
   const raw=info.getPlan(),data=project(raw);
@@ -217,7 +217,7 @@ export function allocationPreview(doc,info,note){
       diff.textContent='บันทึกแล้ว · รุ่น '+snapshot.version;note.textContent=diff.textContent+' · ร่าง';
       update();save.disabled=false;
       if(info.review&&snapshot.complete)diff.textContent+=' · โหลดหน้าใหม่เพื่อตรวจรับรอง';
-     }catch{diff.textContent='บันทึกไม่สำเร็จ · โหลดใหม่เพื่อตรวจรุ่นและยอด'}
+     }catch{diff.textContent='บันทึกไม่สำเร็จ · โหลดใหม่เพื่อตรวจสถานะและยอด'}
     };
    }
   });

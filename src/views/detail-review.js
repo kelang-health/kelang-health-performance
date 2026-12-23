@@ -11,11 +11,11 @@ export function reviewPanel(root,s,rev,name,send){
  function add(node,tag,label){
   const el=document.createElement(tag);el.textContent=label;node.append(el);return el;
  }
- const summary=name+' · 2570 · รุ่น '+rev+' · ลดและเพิ่มฝั่งละ '+money(Number(s.moved))+' บาท · ผลต่าง 0.00 · วงเงินก่อนและหลัง '+money(Number(s.year_total));
+ const summary=name+' · 2570 · ลดและเพิ่มฝั่งละ '+money(Number(s.moved))+' บาท · ผลต่าง 0.00 · วงเงินก่อนและหลัง '+money(Number(s.year_total));
  add(box,'p',summary);
  const history=add(box,'details','');
  add(history,'summary','ประวัติการตรวจ ('+(s.history?.length??0)+')');
- for(const h of s.history??[])add(history,'p','#'+h.seq+' · รุ่น '+h.rev+' · '+phases[h.phase]+' · '+new Date(h.time).toLocaleString('th-TH')+' '+(h.reason??''));
+ for(const h of s.history??[])add(history,'p',phases[h.phase]+' · '+new Date(h.time).toLocaleString('th-TH')+' '+(h.reason??''));
  if(s.reason)add(box,'p','เหตุผลล่าสุด '+s.reason);
  const warnings=s.warnings.map(x=>{
   const [id,type]=x.split(':');
@@ -44,12 +44,12 @@ export function reviewPanel(root,s,rev,name,send){
    if(required&&!reason){msg.textContent='กรุณาระบุเหตุผล';return}
    if(!confirm(summary+'\n'+label+'?'))return;
    box.querySelectorAll('button').forEach(b=>b.disabled=true);
-   try{await send(key,reason)}catch{msg.textContent='ยังยืนยันผลไม่ได้ โปรดโหลดใหม่เพื่อตรวจรุ่น สิทธิ์ และยอดก่อนทำต่อ'}
+   try{await send(key,reason)}catch{msg.textContent='ยังยืนยันผลไม่ได้ โปรดโหลดใหม่เพื่อตรวจสถานะ สิทธิ์ และยอดก่อนทำต่อ'}
   };
  }
 
  if(s.phase==='draft')action('submit','ยืนยันส่งตรวจ');
- if(s.phase==='returned')msg.textContent='แก้ไขและบันทึกรุ่นใหม่ก่อนส่งอีกครั้ง';
+ if(s.phase==='returned')msg.textContent='แก้ไขและบันทึกใหม่ก่อนส่งอีกครั้ง';
  if(s.phase==='submitted'&&s.can_review){
   note=add(box,'textarea','');note.placeholder='เหตุผลการอนุมัติหรือส่งคืน';note.maxLength=1000;
   action('return','ส่งคืนแก้ไข',true);action('approve','อนุมัติยอดโอน',warnings.length>0);

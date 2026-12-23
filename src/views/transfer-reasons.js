@@ -22,7 +22,7 @@ export function mountReasons(host,rest,{code,canEdit,escape}){
    return '<fieldset data-line="'+escape(id)+'"><legend>'+escape(id+' '+label)+'</legend>'+
     '<textarea rows="2" maxlength="1000" style="width:100%;box-sizing:border-box" aria-label="เหตุผล '+escape(label)+'"'+(canEdit?'':' readonly')+'>'+escape(value)+'</textarea>'+
     (last&&last.item_label!==label?'<p>⚠ เหตุผลนี้บันทึกไว้กับชื่อรายการ: '+escape(last.item_label)+'</p>':'')+
-    (last?'<small>รุ่น '+escape(String(last.revision))+' · '+escape(new Date(last.created_at).toLocaleString('th-TH'))+'</small> ':'<small>ยังไม่บันทึก</small> ')+
+    (last?'<small>บันทึกล่าสุด '+escape(new Date(last.created_at).toLocaleString('th-TH'))+'</small> ':'<small>ยังไม่บันทึก</small> ')+
     (canEdit?'<button type="button" data-save-reason>บันทึกเหตุผล</button>':'')+'</fieldset>';
   }).join('')+'<p role="status">'+escape(message)+'</p>';
  }
