@@ -1,7 +1,7 @@
 import {ageRows,mmrResults} from './utils/mmr.js';
 import {heatmapKpi,heatmapStatus} from './config/jreport-targets.js?v=1.148';
 import {confirmedTarget} from './config/confirmed-targets.js?v=1.148';
-import {mountTransfers} from './views/transfers.js?v=1.165';
+import {mountTransfers} from './views/transfers.js?v=1.166';
 import {canView as canViewTransfer} from './staff/spending/core.js';
 import {budgetNotice} from './views/finance-notice.js';
 import {fetchSummary,maxFetchHours} from './utils/snapshot-health.js';
@@ -28,7 +28,7 @@ import {createSpendingHistory} from './spending-history/controller.js';
 import {createSpendingController} from './staff/spending/controller.js';
 import {cloudExchange} from './staff/exchange-cloud.js';
 import {createLeaveController} from './staff/leave/controller.js';
-import {assertReadyDocument,expectedDocumentRevision,documentListFields} from './staff/document-workflow.js';
+import {assertReadyDocument,expectedDocumentRevision,documentListFields,checkNewAnnualDocument,staffDocumentSaveError} from './staff/document-workflow.js';
 import {mainYearKey,primaryYear,initialYear} from './utils/main-year.js';
 import {mountSessionTimeouts} from './session-timeouts.js';
 import {cdView} from './charts/cd.js';
@@ -37,7 +37,7 @@ import {unitsView,parseUnitHash} from './units/units.js';
 import {personnelView,mountPersonnel,unitPersonnel} from './personnel/personnel.js';
 import {closeSidebar} from './sidebar.js?v=1.116';
 import {publicationKey,publicationSetting,dataStatus,shouldPublish} from './utils/kpi-publication.js';
-import {release,credit} from './config/release.js?v=1.165';
+import {release,credit} from './config/release.js?v=1.166';
 import {runtime} from './config/runtime.js';
 import {request} from './api/request.js';
 import {loadProfile,rest,readAll,login,logout,currentSession,refreshSession,onSession} from './api/supabase/client.js';
@@ -803,7 +803,7 @@ document.addEventListener('submit',async event=>{const form=event.target;if(!['l
    if(payload.form_code==='chor11_monthly'&&!payload.period_month)throw new Error('กรุณาเลือกเดือนที่เบิก');
    const row={owner_user_id:userId,personnel_id:person.id,facility_code:person.facility_code,form_code:payload.form_code,template_version:payload.template_version,fiscal_year:payload.fiscal_year,period_month:payload.period_month,status:payload.status,form_data:payload.form_data,updated_at:new Date().toISOString()};
    let existing=payload.record_id?state.staffDocuments.find(d=>d.id===payload.record_id):null;
-   if(!existing&&payload.form_code==='chor11_annual')existing=state.staffDocuments.find(d=>d.personnel_id===person.id&&d.form_code==='chor11_annual'&&+d.fiscal_year===+payload.fiscal_year);
+   if(!payload.record_id&&payload.form_code==='chor11_annual')await checkNewAnnualDocument(rest,person.id,payload);
    if(!existing&&payload.form_code==='chor11_monthly')existing=state.staffDocuments.find(d=>d.personnel_id===person.id&&d.form_code==='chor11_monthly'&&d.period_month===payload.period_month);
    if(!payload.record_id&&existing&&payload.form_code==='chor11_monthly')throw new Error('มีใบขอรับเงินเดือนนี้แล้ว กรุณาแก้ไขจากรายการเดิม');
    if(payload.record_id&&!existing)throw new Error('ไม่พบเอกสารที่ต้องการแก้ไข');
@@ -816,7 +816,7 @@ document.addEventListener('submit',async event=>{const form=event.target;if(!['l
     assertReadyDocument(row);row.status='ready';
    }
    if(existing)row.owner_user_id=existing.owner_user_id;
-   const saved=await rest('hp_staff_documents',existing?'id=eq.'+encodeURIComponent(existing.id)+'&revision=eq.'+expected:'',existing?'PATCH':'POST',row);
+   let saved;try{saved=await rest('hp_staff_documents',existing?'id=eq.'+encodeURIComponent(existing.id)+'&revision=eq.'+expected:'',existing?'PATCH':'POST',row);}catch(error){throw staffDocumentSaveError(error);}
    if(!saved?.length)throw new Error('มีผู้แก้ไขเอกสารนี้ก่อนแล้ว ข้อมูลที่กรอกยังอยู่ กรุณาเปิดข้อมูลล่าสุดในอีกหน้าต่างเพื่อเทียบก่อนบันทึกใหม่');
    $('dialog').close();await loadStaffDocuments();return;
  }

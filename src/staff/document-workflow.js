@@ -19,3 +19,14 @@ export function missingReadyFields(record){
 export function assertReadyDocument(record){const missing=missingReadyFields(record);if(missing.length)throw new Error('ยังยืนยันพร้อมใช้ไม่ได้ กรุณาตรวจ: '+missing.join(' / '));}
 export function expectedDocumentRevision(value){const n=Number(value);if(!Number.isSafeInteger(n)||n<1)throw new Error('รุ่นข้อมูลไม่ถูกต้อง กรุณาโหลดเอกสารใหม่');return n;}
 export const documentListFields='id,owner_user_id,personnel_id,facility_code,form_code,template_version,fiscal_year,period_month,status,form_data,revision,render_version,confirmed_at,confirmed_by,issue_count,preview_opened_at,printed_at,created_at,updated_at';
+
+// Keep the typed form intact when another annual document already exists.
+export async function checkNewAnnualDocument(rest,personId,payload){
+ if(payload.form_code!=='chor11_annual'||payload.record_id)return;
+ const rows=await rest('hp_staff_documents','select=id&personnel_id=eq.'+encodeURIComponent(personId)+'&fiscal_year=eq.'+encodeURIComponent(payload.fiscal_year)+'&form_code=eq.chor11_annual&limit=1');
+ if(rows.length)throw new Error('มีคำขอประจำปีของบุคลากรคนนี้อยู่แล้ว ข้อมูลที่กรอกยังอยู่ในหน้าต่างนี้ กรุณาคัดลอกไว้ แล้วเปิดรายการเดิมในอีกหน้าต่างเพื่อตรวจและแก้ไข');
+}
+export function staffDocumentSaveError(error){
+ if(error?.status===409&&String(error.message).includes('hp_staff_documents_person_annual_unique'))return new Error('มีคำขอประจำปีของบุคลากรคนนี้อยู่แล้ว ข้อมูลที่กรอกยังอยู่ในหน้าต่างนี้ กรุณาคัดลอกไว้ แล้วเปิดรายการเดิมในอีกหน้าต่างเพื่อตรวจและแก้ไข หากไม่เห็นรายการเดิมให้ติดต่อผู้ดูแลตรวจสิทธิ์');
+ return error;
+}

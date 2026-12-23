@@ -1,8 +1,8 @@
 import {phases,reviewRequest,reviewPanel} from './detail-review.js';
-import {layout,headers,fetchSpending} from './transfer-budget.js?v=1.165';
+import {layout,headers,fetchSpending} from './transfer-budget.js?v=1.166';
 import {inputRows,cents,money,canManage,canView} from '../staff/spending/core.js';
 import {analyzeTransferDraft} from './transfer-detail-core.js';
-import {addTransferPrintButton} from './transfer-print.js?v=1.165';
+import {addTransferPrintButton} from './transfer-print.js?v=1.166';
 import {mountTransferDetails} from './transfer-detail-form.js';
 
 const currentRequest=new WeakMap();
