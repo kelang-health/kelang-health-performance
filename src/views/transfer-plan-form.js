@@ -34,6 +34,7 @@ export function verifiedFunding(row){
  if(row.changed||row.funding?.length!==2||row.year==null)return [null,null];
  try{const funding=row.funding.map(cents);return sum(funding)===row.year?funding:[null,null]}catch{return [null,null]}
 }
+export const printAmount=n=>fmt(n).replace(/\.00$/,'');
 export function planForm(root,info,data){
  if(!data)return null;
  const doc=root.ownerDocument,report=doc.createElement('article');
@@ -51,7 +52,7 @@ export function planForm(root,info,data){
  put(header,'div','ข้อมูลจาก '+info.kind+' · '+info.status+(info.dirty?' · ยังไม่ได้บันทึก':''));
  const draw=(rows,isMain)=>{
   const table=put(report,'table');
-  table.innerHTML='<colgroup><col style="width:4%"><col style="width:17%"><col span="2" style="width:5.5%"><col span="12" style="width:5%"><col style="width:8%"></colgroup>'+
+  table.innerHTML='<colgroup><col style="width:3%"><col style="width:15%"><col span="2" style="width:4.5%"><col span="12" style="width:5.5%"><col style="width:7%"></colgroup>'+
    '<thead><tr><th rowspan="2">ลำดับ</th><th rowspan="2">รายการ</th><th colspan="2">แหล่งงบประมาณ</th><th colspan="12">ประจำเดือน</th><th rowspan="2">รวม</th></tr>'+
    '<tr><th>งบประมาณ<br>อปท.</th><th>เงินบำรุง</th>'+monthLabels.map(m=>'<th>'+m+'</th>').join('')+'</tr></thead>';
   const body=table.createTBody(),columns=monthLabels.map(()=>[]),sources=[[],[]];
@@ -59,15 +60,15 @@ export function planForm(root,info,data){
    const tr=body.insertRow();
    put(tr,'td',thai(isMain?row.group:index+1));
    put(tr,'td',(isMain?'':'หมวด '+row.group+' · ')+(row.reference?'อ้างอิง · ':'')+row.label);
-   (row.sources??verifiedFunding(row)).forEach((n,i)=>{sources[i].push(n);put(tr,'td',fmt(n))});
-   (row.series??verifiedMonths(row)).forEach((n,i)=>{columns[i].push(n);put(tr,'td',fmt(n))});
-   put(tr,'td',fmt(row.year));
+   (row.sources??verifiedFunding(row)).forEach((n,i)=>{sources[i].push(n);put(tr,'td',printAmount(n))});
+   (row.series??verifiedMonths(row)).forEach((n,i)=>{columns[i].push(n);put(tr,'td',printAmount(n))});
+   put(tr,'td',printAmount(row.year));
   });
   const tr=table.createTFoot().insertRow();
   put(tr,'th',isMain?'รวม':'รวมตามแผนหลัก (ไม่นับซ้ำ)').colSpan=2;
-  sources.forEach(col=>put(tr,'td',isMain?fmt(sum(col)):'—'));
-  for(const col of columns)put(tr,'td',isMain?fmt(sum(col)):'—');
-  put(tr,'td',fmt(data.total));
+  sources.forEach(col=>put(tr,'td',isMain?printAmount(sum(col)):'—'));
+  for(const col of columns)put(tr,'td',isMain?printAmount(sum(col)):'—');
+  put(tr,'td',printAmount(data.total));
  };
  draw(data.groups,true);
  const note=official?'ฉบับประกาศ · รับรองการจัดสรร · '+data.certified.signed_at:'ร่าง · ยังไม่พร้อมเป็นฉบับประกาศ · การจัดสรรยังไม่ผ่านการรับรอง · — ไม่มีข้อมูลยืนยันหรือยังไม่แจกแจงหลังโอน';

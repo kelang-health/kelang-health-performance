@@ -475,11 +475,11 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
  #khp-transfer-print.government-plan .plan-heading{display:block;text-align:center;font-weight:bold;line-height:1.45}
  #khp-transfer-print.government-plan table:first-of-type tbody td{height:7.5mm}
  #khp-transfer-print.government-plan h1{font-size:12pt;margin:0}
- #khp-transfer-print.government-plan :is(th,td){background:transparent;color:black;border:.25mm solid black;text-align:center;font-size:8pt;padding:.6mm .3mm;line-height:1.25;height:5mm}
+ #khp-transfer-print.government-plan :is(th,td){background:transparent;color:black;border:.25mm solid black;text-align:center;font-size:8.5pt;padding:.6mm .3mm;line-height:1.25;height:5mm}
  #khp-transfer-print.government-plan tbody td:nth-child(2){text-align:left;padding-left:.8mm}
- #khp-transfer-print.government-plan td:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums;font-size:7pt;letter-spacing:-.15pt}
- #khp-transfer-print.government-plan p{color:black;font-size:8pt;margin:1mm 0}
+ #khp-transfer-print.government-plan td:nth-child(n+3){text-align:right;font-variant-numeric:tabular-nums;font-family:Tahoma,Arial,sans-serif;font-size:9pt;letter-spacing:-.1pt;white-space:nowrap;overflow-wrap:normal}
+ #khp-transfer-print.government-plan p{color:black;font-size:9pt;margin:1mm 0}
  #khp-transfer-print .signatures{display:flex;justify-content:space-around;text-align:center;margin-top:7mm;line-height:1.7;break-inside:avoid}
- #khp-transfer-print .watermark{position:fixed;top:44%;width:100%;transform:rotate(-18deg);opacity:.14;font-size:35pt;text-align:center;z-index:10}
+ #khp-transfer-print .watermark{position:fixed;top:44%;width:100%;transform:rotate(-18deg);opacity:.08;font-size:35pt;text-align:center;z-index:10}
  #khp-transfer-print .appendix{break-before:page}
 }
