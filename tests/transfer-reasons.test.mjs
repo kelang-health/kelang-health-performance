@@ -14,3 +14,10 @@ test('reason history is append-only and permission checked',()=>{
  assert.match(sql,/spending_manager\(facility_code\)/);
  assert.doesNotMatch(sql,/grant[^;]*\b(update|delete)\b/i);
 });
+test('reasons lock at approval, not at submission',()=>{
+ const sql=fs.readFileSync(new URL('../supabase/migrations/20261223130000_hp_reason_edit_until_approval.sql',import.meta.url),'utf8');
+ assert.match(sql,/'status=''approved'''/);
+ assert.doesNotMatch(sql,/hp_transfer_item_labels|grant /);
+ const view=fs.readFileSync(new URL('../src/views/transfers.js',import.meta.url),'utf8');
+ assert.equal(view.match(/!reasonsClosed\|\|/g).length,2);
+});

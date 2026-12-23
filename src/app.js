@@ -1,7 +1,7 @@
 import {ageRows,mmrResults} from './utils/mmr.js';
 import {heatmapKpi,heatmapStatus} from './config/jreport-targets.js?v=1.148';
 import {confirmedTarget} from './config/confirmed-targets.js?v=1.148';
-import {mountTransfers} from './views/transfers.js?v=1.170';
+import {mountTransfers} from './views/transfers.js?v=1.171';
 import {canView as canViewTransfer} from './staff/spending/core.js';
 import {budgetNotice} from './views/finance-notice.js';
 import {fetchSummary,maxFetchHours} from './utils/snapshot-health.js';
@@ -37,7 +37,7 @@ import {unitsView,parseUnitHash} from './units/units.js';
 import {personnelView,mountPersonnel,unitPersonnel} from './personnel/personnel.js';
 import {closeSidebar} from './sidebar.js?v=1.116';
 import {publicationKey,publicationSetting,dataStatus,shouldPublish} from './utils/kpi-publication.js';
-import {release,credit} from './config/release.js?v=1.170';
+import {release,credit} from './config/release.js?v=1.171';
 import {runtime} from './config/runtime.js';
 import {request} from './api/request.js';
 import {loadProfile,rest,readAll,login,logout,currentSession,refreshSession,onSession} from './api/supabase/client.js';

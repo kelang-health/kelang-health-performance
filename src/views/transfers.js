@@ -1,11 +1,11 @@
 import {phases,reviewRequest,reviewPanel} from './detail-review.js';
-import {layout,headers,fetchSpending,paidToDate} from './transfer-budget.js?v=1.170';
+import {layout,headers,fetchSpending,paidToDate} from './transfer-budget.js?v=1.171';
 import {inputRows,cents,money,canManage,canView} from '../staff/spending/core.js';
-import {analyzeTransferDraft} from './transfer-detail-core.js?v=1.170';
-import {addTransferPrintButton} from './transfer-print.js?v=1.170';
-import {mountReasons} from './transfer-reasons.js?v=1.170';
+import {analyzeTransferDraft} from './transfer-detail-core.js?v=1.171';
+import {addTransferPrintButton} from './transfer-print.js?v=1.171';
+import {mountReasons} from './transfer-reasons.js?v=1.171';
 import {mountTransferDetails} from './transfer-detail-form.js';
-import {applyLabels,mountLabels} from './transfer-labels.js?v=1.170';
+import {applyLabels,mountLabels} from './transfer-labels.js?v=1.171';
 
 const currentRequest=new WeakMap();
 export async function mountTransfers(root,rest,permissions,user,escape,code,name,advancedMode=false,stay=false){
@@ -221,7 +221,8 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
    const back=root.querySelector('[data-back-transfer]');if(back&&effective)back.hidden=true;if(back)back.onclick=()=>mountTransfers(root,rest,permissions,user,escape,code,name,false,true);
    let blocked=false;
    const reasonsLocked=['submitted','approved','certified'].includes(review?.phase)||['submitted','approved'].includes(history[0]?.status);
-   const reasons=mountReasons(root,rest,{code,escape,canEdit:editable&&(!reasonsLocked||permissions.some(p=>p.role==='ADMIN'))});
+   const reasonsClosed=['approved','certified'].includes(review?.phase)||history[0]?.status==='approved';
+   const reasons=mountReasons(root,rest,{code,escape,canEdit:editable&&(!reasonsClosed||permissions.some(p=>p.role==='ADMIN'))});
    labelPanel(reasonsLocked);
    const reasonLines=(changes,added)=>reasons.setLines([...rows.filter(r=>changes?.[r.id]?.some(v=>Number(v)>0)).map(r=>({id:r.id,label:r.label})),
     ...(added??[]).map(x=>({id:x.id,label:x.label}))]);
@@ -340,7 +341,8 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     }
    }
    const planLocked=['submitted','approved'].includes(last?.status)||['submitted','approved','certified'].includes(activeDetail?.phase);
-   const reasons=mountReasons(root,rest,{code,escape,canEdit:editable&&(!planLocked||permissions.some(p=>p.role==='ADMIN'))});
+   const reasonsClosed=last?.status==='approved'||['approved','certified'].includes(activeDetail?.phase);
+   const reasons=mountReasons(root,rest,{code,escape,canEdit:editable&&(!reasonsClosed||permissions.some(p=>p.role==='ADMIN'))});
    labelPanel(planLocked);
    const buttons=root.querySelectorAll('[data-save]');
    const field=root.querySelector('[data-approval]');
