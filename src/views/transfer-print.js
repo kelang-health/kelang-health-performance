@@ -1,5 +1,5 @@
-import {planForm,allocationPreview} from './transfer-plan-form.js?v=1.174';
-import {applyFunding,latestFunding,mountFunding} from './transfer-funding.js?v=1.174';
+import {planForm,allocationPreview} from './transfer-plan-form.js?v=1.175';
+import {applyFunding,latestFunding,mountFunding} from './transfer-funding.js?v=1.175';
 // Build a temporary print view from the already-authorized, on-screen plan.
 // This view never saves, fetches or submits a financial record.
 const printId='khp-transfer-print';

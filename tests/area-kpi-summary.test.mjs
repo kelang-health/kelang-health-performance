@@ -2,7 +2,8 @@ import fs from 'node:fs';
 import {areaFiscalYear,areaHash} from '../src/utils/hdc-report-navigation.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {areaKpiAssessment,areaKpiReason,summarizeAreaKpis,renderAreaKpiSummary} from '../src/views/area-kpi-summary.js';
+import {organization} from '../src/utils/core.js';
+import {areaKpiAssessment,areaKpiReason,areaKpiFigure,summarizeAreaKpis,renderAreaKpiSummary} from '../src/views/area-kpi-summary.js';
 
 test('Area summary counts near-target as fail and separates partial and missing data',()=>{
  const kpis=[
@@ -59,4 +60,17 @@ test('Area assesses small valid denominators and real zero against the reference
  assert.equal(areaKpiAssessment(lower,{value:0,numerator:0,denominator:1}),'pass');
  assert.equal(areaKpiAssessment(higher,{value:null,numerator:0,denominator:0,zero_denominator:true}),'unassessed');
  assert.equal(areaKpiAssessment(higher,{value:100,numerator:1,denominator:1,partial:true}),'unassessed');
+});
+
+test('a zero-denominator unit is not missing data, a unit without a record still is, and the figure is shown either way',()=>{
+ const kpi={unit:'%',target:30,direction:'HIGHER_BETTER'};
+ const unit=(numerator,denominator)=>({eligible:true,numerator,denominator,value:denominator?numerator/denominator*100:null,zero_denominator:denominator===0});
+ const none={eligible:true,numerator:null,denominator:null,value:null,zero_denominator:false};
+ const whole=organization([unit(11,25),unit(0,0)],kpi);
+ assert.deepEqual([whole.partial,whole.complete,whole.expected,whole.value],[false,2,2,44]);
+ assert.equal(areaKpiAssessment(kpi,whole),'pass');
+ const short=organization([unit(11,25),none],kpi);
+ assert.equal(areaKpiAssessment(kpi,short),'unassessed');
+ assert.equal(areaKpiFigure(kpi,short),'44% · มีข้อมูล 1/2 หน่วย');
+ assert.equal(organization([unit(3,0),unit(11,25)],kpi).partial,true);
 });

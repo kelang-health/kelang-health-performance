@@ -1,11 +1,11 @@
 import {phases,reviewRequest,reviewPanel} from './detail-review.js';
-import {layout,headers,fetchSpending,paidToDate} from './transfer-budget.js?v=1.174';
+import {layout,headers,fetchSpending,paidToDate} from './transfer-budget.js?v=1.175';
 import {inputRows,cents,money,canManage,canView} from '../staff/spending/core.js';
-import {analyzeTransferDraft} from './transfer-detail-core.js?v=1.174';
-import {addTransferPrintButton} from './transfer-print.js?v=1.174';
-import {mountReasons,lineFigures} from './transfer-reasons.js?v=1.174';
+import {analyzeTransferDraft} from './transfer-detail-core.js?v=1.175';
+import {addTransferPrintButton} from './transfer-print.js?v=1.175';
+import {mountReasons,lineFigures} from './transfer-reasons.js?v=1.175';
 import {mountTransferDetails} from './transfer-detail-form.js';
-import {applyLabels,mountLabels} from './transfer-labels.js?v=1.174';
+import {applyLabels,mountLabels} from './transfer-labels.js?v=1.175';
 
 const currentRequest=new WeakMap();
 export async function mountTransfers(root,rest,permissions,user,escape,code,name,advancedMode=false,stay=false){

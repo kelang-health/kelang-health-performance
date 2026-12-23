@@ -5,7 +5,8 @@ export function areaBars(rows,kpi){
  if(!entries.length)return '<p class="empty">ไม่พบหน่วยบริการในขอบเขตที่เลือก</p>';
  const target=typeof kpi.target==='number'&&Number.isFinite(kpi.target)&&kpi.target>=0?kpi.target:null;
  const values=entries.map(r=>Number.isFinite(r.value)&&r.value>=0?r.value:null);
- const max=Math.max(1,...values.filter(v=>v!==null),target??0);
+ // Percentages keep one fixed 0–100 scale so bars and the target line are comparable between indicators.
+ const max=Math.max(kpi.unit==='%'?100:1,...values.filter(v=>v!==null),target??0);
  const format=v=>v===null?'ไม่มีข้อมูล':v.toLocaleString('th-TH',{maximumFractionDigits:1})+(kpi.unit==='%'?'%':kpi.unit?' '+kpi.unit:'');
  const charts=entries.map((r,i)=>{
   const value=values[i],name=r.facility.short_name??r.facility.facility_name;
