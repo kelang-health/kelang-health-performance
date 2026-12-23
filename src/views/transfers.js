@@ -1,10 +1,11 @@
 import {phases,reviewRequest,reviewPanel} from './detail-review.js';
-import {layout,headers,fetchSpending,paidToDate} from './transfer-budget.js?v=1.169';
+import {layout,headers,fetchSpending,paidToDate} from './transfer-budget.js?v=1.170';
 import {inputRows,cents,money,canManage,canView} from '../staff/spending/core.js';
-import {analyzeTransferDraft} from './transfer-detail-core.js?v=1.169';
-import {addTransferPrintButton} from './transfer-print.js?v=1.169';
-import {mountReasons} from './transfer-reasons.js?v=1.169';
+import {analyzeTransferDraft} from './transfer-detail-core.js?v=1.170';
+import {addTransferPrintButton} from './transfer-print.js?v=1.170';
+import {mountReasons} from './transfer-reasons.js?v=1.170';
 import {mountTransferDetails} from './transfer-detail-form.js';
+import {applyLabels,mountLabels} from './transfer-labels.js?v=1.170';
 
 const currentRequest=new WeakMap();
 export async function mountTransfers(root,rest,permissions,user,escape,code,name,advancedMode=false,stay=false){
@@ -27,6 +28,13 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
   // The original plan and the separate detail proposal stay untouched.
   if(!current())return;
   if(record?.facility_code!==code||record.fiscal_year!==2570)throw Error();
+  let labelRows=null;
+  try{labelRows=await rest('hp_transfer_item_labels',query+'&select=line_id,revision,label&order=revision.desc')}catch{}
+  if(!current())return;
+  const labelLines=applyLabels(record.plan,labelRows);
+  const labelPanel=locked=>mountLabels(root,rest,{code,escape,lines:labelLines,ready:Array.isArray(labelRows),
+   canEdit:canManage(permissions,code)&&(!locked||permissions.some(p=>p.role==='ADMIN')),
+   reload:()=>mountTransfers(root,rest,permissions,user,escape,code,name,advancedMode,stay)});
   const base={...record};
   if(checkZero&&record.write_enabled){
    const proof=record.zero_confirmation;
@@ -214,6 +222,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
    let blocked=false;
    const reasonsLocked=['submitted','approved','certified'].includes(review?.phase)||['submitted','approved'].includes(history[0]?.status);
    const reasons=mountReasons(root,rest,{code,escape,canEdit:editable&&(!reasonsLocked||permissions.some(p=>p.role==='ADMIN'))});
+   labelPanel(reasonsLocked);
    const reasonLines=(changes,added)=>reasons.setLines([...rows.filter(r=>changes?.[r.id]?.some(v=>Number(v)>0)).map(r=>({id:r.id,label:r.label})),
     ...(added??[]).map(x=>({id:x.id,label:x.label}))]);
    if(!allowProposal)reasonLines(proposal?.changes,proposal?.advanced?.new_items);
@@ -332,6 +341,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
    }
    const planLocked=['submitted','approved'].includes(last?.status)||['submitted','approved','certified'].includes(activeDetail?.phase);
    const reasons=mountReasons(root,rest,{code,escape,canEdit:editable&&(!planLocked||permissions.some(p=>p.role==='ADMIN'))});
+   labelPanel(planLocked);
    const buttons=root.querySelectorAll('[data-save]');
    const field=root.querySelector('[data-approval]');
    const approvalReason=()=>field?.value.replace(/[\s\u0085\u200B]/gu,'')?field.value.trim():null;
