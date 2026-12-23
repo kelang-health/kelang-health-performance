@@ -48,7 +48,7 @@ export function planForm(root,info,data){
  put(header,'div','ศูนย์บริการสาธารณสุข'+info.name+' ('+info.code+')');
  put(header,'div','สังกัด เทศบาลเมืองเขลางค์นคร');
  put(header,'div','ประจำปีงบประมาณ พ.ศ. 2570 · ฉบับปรับปรุง');
- put(header,'div','ข้อมูลจาก '+info.kind+' · '+info.status+(info.revision!=null?' · รุ่น #'+info.revision:'')+(info.dirty?' · ยังไม่ได้บันทึก':''));
+ put(header,'div','ข้อมูลจาก '+info.kind+' · '+info.status+(info.dirty?' · ยังไม่ได้บันทึก':''));
  const draw=(rows,isMain)=>{
   const table=put(report,'table');
   table.innerHTML='<colgroup><col style="width:4%"><col style="width:17%"><col span="2" style="width:5.5%"><col span="12" style="width:5%"><col style="width:8%"></colgroup>'+
@@ -70,7 +70,7 @@ export function planForm(root,info,data){
   put(tr,'td',fmt(data.total));
  };
  draw(data.groups,true);
- const note=official?'ฉบับประกาศ · รับรองการจัดสรรรุ่น '+data.certified.version+' · '+data.certified.signed_at:'ร่าง · ยังไม่พร้อมเป็นฉบับประกาศ · การจัดสรรยังไม่ผ่านการรับรอง · — ไม่มีข้อมูลยืนยันหรือยังไม่แจกแจงหลังโอน';
+ const note=official?'ฉบับประกาศ · รับรองการจัดสรร · '+data.certified.signed_at:'ร่าง · ยังไม่พร้อมเป็นฉบับประกาศ · การจัดสรรยังไม่ผ่านการรับรอง · — ไม่มีข้อมูลยืนยันหรือยังไม่แจกแจงหลังโอน';
  put(report,'p',note+(info.dirty?' · มีการแก้ไขที่ยังไม่บันทึก':'')+(data.unbalanced?' · ยอดโอนไม่สมดุล':''));
  put(report,'p','วงเงินอนุมัติเดิม '+fmt(info.original)+' บาท · วงเงินปีหลังปรับ '+fmt(data.total)+' บาท · ไม่หักยอดจ่ายจริงจากแผนปี · เดือนในหมวดที่ไม่เปลี่ยนมาจากต้นฉบับที่กระทบยอดได้');
  const signatures=put(report,'div','','signatures');
@@ -136,23 +136,23 @@ export function allocationPreview(doc,info,note){
    if(info.review?.original_approver)s.can_edit=false;
    snapshot=s;
    if(project(info.getPlan())?.certified){
-    open.hidden=true;note.textContent='รับรองแล้ว · พิมพ์ฉบับประกาศได้ · รุ่น '+s.version;return;
+    open.hidden=true;note.textContent='รับรองแล้ว · พิมพ์ฉบับประกาศได้';return;
    }
    if(s.can_sign&&project(info.getPlan())?.ready){
     open.hidden=true;
     const sign=doc.createElement('button');sign.type='button';sign.dataset.certify='';
     sign.textContent='รับรองการจัดสรรเต็มปี';note.before(sign);
     sign.onclick=async()=>{
-     if(!sign.isConnected||!project(info.getPlan())?.ready||!doc.defaultView.confirm(info.name+' · ปี 2570 · แผนรุ่น '+info.revision+' · การจัดสรรรุ่น '+s.version+' · '+fmt(info.original)+' บาท · ยืนยันครบ 11 หมวดและล็อกถาวร?'))return;
+     if(!sign.isConnected||!project(info.getPlan())?.ready||!doc.defaultView.confirm(info.name+' · ปี 2570 · การจัดสรรล่าสุด · '+fmt(info.original)+' บาท · ยืนยันครบ 11 หมวดและล็อกถาวร?'))return;
      sign.disabled=true;
      try{
       snapshot=await rpc(null,null,true);
       if(!project(info.getPlan())?.certified)throw Error();
       note.textContent='รับรองแล้ว · พิมพ์ฉบับประกาศได้';sign.remove();
-     }catch{note.textContent='ยังยืนยันผลไม่ได้ · โหลดใหม่เพื่อตรวจรุ่น'}
+     }catch{note.textContent='ยังยืนยันผลไม่ได้ · โหลดใหม่เพื่อตรวจสถานะ'}
     };
    }
-   note.textContent='ร่างจัดสรรรุ่น '+s.version+' · ยังไม่พร้อมประกาศ';
+   note.textContent='ร่างจัดสรร · ยังไม่พร้อมประกาศ';
    if(info.approved&&!s.can_edit)open.hidden=true;
   }).catch(()=>{if(info.approved)open.hidden=true;note.textContent='โหลดการจัดสรรไม่ได้ · ตรวจสถานะและยอด · ดูตัวอย่างชั่วคราวเท่านั้น'}).finally(()=>{open.disabled=false});
  }
@@ -214,7 +214,7 @@ export function allocationPreview(doc,info,note){
      try{
       snapshot=await rpc(row.id,entries.get(i));
       previews.get(initial)?.delete(i);
-      diff.textContent='บันทึกแล้ว · รุ่น '+snapshot.version;note.textContent=diff.textContent+' · ร่าง';
+      diff.textContent='บันทึกแล้ว';note.textContent=diff.textContent+' · ร่าง';
       update();save.disabled=false;
       if(info.review&&snapshot.complete)diff.textContent+=' · โหลดหน้าใหม่เพื่อตรวจรับรอง';
      }catch{diff.textContent='บันทึกไม่สำเร็จ · โหลดใหม่เพื่อตรวจสถานะและยอด'}
