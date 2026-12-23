@@ -12,16 +12,25 @@ const shortLabel=value=>{
  return label;
 };
 const present=(map,key,message)=>{if(!map.has(key))throw Error(message);return map.get(key)};
-export function analyzeTransferDraft(plan,changes,input={}){
+// paid(id) returns confirmed spending in satang, or null when unknown.
+export function analyzeTransferDraft(plan,changes,input={},paid=null){
  const groups=new Map(plan.groups.map(g=>[String(g.id),g]));
  const lines=new Map(plan.groups.flatMap(g=>g.rows.filter(r=>r.input).map(r=>[String(r.id),{...r,group:String(g.id)}])));
  const totals=new Map([...groups.keys()].map(k=>[k,{out:0,in:0}]));
  const sources=new Map(),destinations=new Map(),unknown=new Set();
+ const over=new Set(),unverified=new Set();
+ // Only money not yet spent can leave a line: approved amount minus confirmed spending.
+ const checkRemaining=(id,annual,used)=>{
+  if(!paid||annual===null||!(used>0))return;
+  const spent=paid(id);
+  if(spent===null)unverified.add(id);else if(used>annual-spent)over.add(id);
+ };
  for(const [id,[out,inc]] of Object.entries(changes)){
   const row=present(lines,id,'ไม่พบรายการเดิมในแผนที่ตรึงไว้');
   const minus=amount(out),plus=amount(inc),annual=cents(row.annual);
   if(annual!==null&&minus>annual)throw Error('ยอดโอนลดเกินยอดเดิม: '+row.label);
   if(annual===null&&(minus>0||plus>0))unknown.add(id);
+  checkRemaining(id,annual,minus);
   if(minus)sources.set(id,minus);
   if(plus)destinations.set(id,plus);
   totals.get(row.group).out+=minus;totals.get(row.group).in+=plus;
@@ -55,6 +64,7 @@ export function analyzeTransferDraft(plan,changes,input={}){
   releases.set(source,(releases.get(source)??0)+original);
   if(annual!==null&&releases.get(source)+(sources.get(source)??0)>annual)throw Error('ยอดเดิมจัดสรรรวมโอนลดเกินแผน: '+originRow.label);
   if(annual===null&&original>0)unknown.add(source);
+  checkRemaining(source,annual,releases.get(source)+(sources.get(source)??0));
   const incoming=destinations.get(line)??0;
   const targets=(x.items??[]).map(t=>({label:shortLabel(t.label),amount:String(t.amount).trim()}));
   const assigned=subtotal(targets.map(t=>amount(t.amount,true)));
@@ -72,7 +82,7 @@ export function analyzeTransferDraft(plan,changes,input={}){
  });
  if(items.length>40||allocations.length>20||edges.length>120||allocations.some(a=>a.items.length>30))throw Error('มีรายละเอียดร่างมากเกินไป');
  const out=subtotal([...sources.values()]),inc=subtotal([...destinations.values()]);
- return {advanced:{new_items:items,allocations,edges},out,inc,unknown:[...unknown],groups:[...totals],
+ return {advanced:{new_items:items,allocations,edges},out,inc,unknown:[...unknown],over:[...over],unverified:[...unverified],groups:[...totals],
   paired:edges.length>0&&[...sources].every(([k,v])=>edgeOut.get(k)===v)&&[...destinations].every(([k,v])=>edgeIn.get(k)===v),
   allocated:subtotal(allocations.map(x=>subtotal(x.items.map(t=>amount(t.amount,true)))))};
 }

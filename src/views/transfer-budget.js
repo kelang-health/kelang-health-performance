@@ -1,6 +1,6 @@
 import {cents,money,fiscalOrder,monthLabels,inputRows} from '../staff/spending/core.js';
 
-import {groupMonths} from './transfer-plan-form.js?v=1.166';
+import {groupMonths} from './transfer-plan-form.js?v=1.167';
 
 const fmt=n=>n==null?'—':money(n/100);
 const sum=values=>values.length&&values.every(Number.isSafeInteger)?values.reduce((s,v)=>s+v,0):null;
@@ -37,14 +37,25 @@ export async function fetchSpending(rest,query,record){
  }catch{return spending(record,null)}
 }
 
-export function layout(root,record,projected,rows,spent,escape,advanced){
- const table=root.querySelector('.transfer-money-table'),wrap=table.parentElement;
- const groups=[...record.plan.groups].sort((a,b)=>Number(a.id)-Number(b.id)),byId=new Map(),children=new Map();
- const raw=g=>g.rows.filter(r=>r.input).map(r=>r.id);
+// Some units budget a parent line while spending is reported on its child lines.
+function childRows(record,projected){
  const mapping={'06117':{r44:[45,48]},'06118':{r79:[80,85],r86:[87,89]},'06122':{r51:[52,57]}};
+ const children=new Map();
  for(const [id,[a,b]] of Object.entries(mapping[record.facility_code]??{})){
   if(inputRows({payload:projected}).some(r=>r.id===id))children.set(id,Array.from({length:b-a+1},(_,i)=>'r'+(i+a)));
  }
+ return children;
+}
+// Confirmed spending to date for one plan line, in satang; null when it cannot be verified.
+export function paidToDate(record,projected,spent){
+ const children=childRows(record,projected);
+ return id=>sum(spent.series(children.get(id)??[id]));
+}
+
+export function layout(root,record,projected,rows,spent,escape,advanced){
+ const table=root.querySelector('.transfer-money-table'),wrap=table.parentElement;
+ const groups=[...record.plan.groups].sort((a,b)=>Number(a.id)-Number(b.id)),byId=new Map(),children=childRows(record,projected);
+ const raw=g=>g.rows.filter(r=>r.input).map(r=>r.id);
  for(const g of groups)for(const r of g.rows)byId.set(r.id,g);
  const heads='<tr>'+headers.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr>';
  const bar=document.createElement('div');
