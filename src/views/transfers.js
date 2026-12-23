@@ -1,8 +1,9 @@
 import {phases,reviewRequest,reviewPanel} from './detail-review.js';
-import {layout,headers,fetchSpending,paidToDate} from './transfer-budget.js?v=1.167';
+import {layout,headers,fetchSpending,paidToDate} from './transfer-budget.js?v=1.168';
 import {inputRows,cents,money,canManage,canView} from '../staff/spending/core.js';
-import {analyzeTransferDraft} from './transfer-detail-core.js?v=1.167';
-import {addTransferPrintButton} from './transfer-print.js?v=1.167';
+import {analyzeTransferDraft} from './transfer-detail-core.js?v=1.168';
+import {addTransferPrintButton} from './transfer-print.js?v=1.168';
+import {mountReasons} from './transfer-reasons.js?v=1.168';
 import {mountTransferDetails} from './transfer-detail-form.js';
 
 const currentRequest=new WeakMap();
@@ -211,6 +212,11 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
    if(!allowProposal)refresh();
    const back=root.querySelector('[data-back-transfer]');if(back&&effective)back.hidden=true;if(back)back.onclick=()=>mountTransfers(root,rest,permissions,user,escape,code,name);
    let blocked=false;
+   const reasonsLocked=['submitted','approved','certified'].includes(review?.phase)||['submitted','approved'].includes(history[0]?.status);
+   const reasons=mountReasons(root,rest,{code,escape,canEdit:editable&&(!reasonsLocked||permissions.some(p=>p.role==='ADMIN'))});
+   const reasonLines=(changes,added)=>reasons.setLines([...rows.filter(r=>changes?.[r.id]?.some(v=>Number(v)>0)).map(r=>({id:r.id,label:r.label})),
+    ...(added??[]).map(x=>({id:x.id,label:x.label}))]);
+   if(!allowProposal)reasonLines(proposal?.changes,proposal?.advanced?.new_items);
    if(allowProposal){
     const paid=effective?null:paidToDate(record,base.plan,spent);
     const button=root.querySelector('[data-save-proposal]');
@@ -231,6 +237,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
       const {out,inc,advanced}=report;
       blocked=report.over.length>0||report.unverified.length>0;
       refresh(advanced.new_items);
+      reasonLines(changes,advanced.new_items);
        const groups=report.groups.filter(([,g])=>g.out||g.in).map(([id,g])=>'<tr><th>'+escape(id)+'</th><td>'+money(g.out/100)+'</td><td>'+money(g.in/100)+'</td><td>'+money((g.in-g.out)/100)+'</td></tr>').join('');
       const summary=root.querySelector('[data-draft-group-summary]');
       summary.innerHTML=groups?'<div style="overflow:auto"><table><thead><tr><th>หมวด</th><th>โอนลด</th><th>โอนเพิ่ม</th><th>ผลต่างหมวด</th></tr></thead><tbody>'+groups+'</tbody></table></div>':'ยังไม่มียอดโอนรายหมวด';
@@ -323,6 +330,8 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
      root.querySelector('[data-plan-print]').after(notice);
     }
    }
+   const planLocked=['submitted','approved'].includes(last?.status)||['submitted','approved','certified'].includes(activeDetail?.phase);
+   const reasons=mountReasons(root,rest,{code,escape,canEdit:editable&&(!planLocked||permissions.some(p=>p.role==='ADMIN'))});
    const buttons=root.querySelectorAll('[data-save]');
    const field=root.querySelector('[data-approval]');
    const approvalReason=()=>field?.value.replace(/[\s\u0085\u200B]/gu,'')?field.value.trim():null;
@@ -353,6 +362,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
      }catch{valid=false;cell.textContent='ตรวจยอดโอน'}
     });
     refresh([],valid);
+    reasons.setLines(rows.filter(r=>changes[r.id]?.some(v=>Number(v)>0)).map(r=>({id:r.id,label:r.label})));
     root.querySelector('[role=status]').textContent=valid?'ส่วนต่างสุทธิ '+fmt(inc-out)+' บาท'+(inc!==out?' · ยอดไม่สมดุล':''):'กรอกยอดให้ครบ ไม่ติดลบ และไม่เกินยอดพร้อมโยก';
     const note=root.querySelector('[role=status]');
     if(over.length)note.textContent+=' · โอนลดเกินยอดพร้อมโยก: '+over.join(', ');

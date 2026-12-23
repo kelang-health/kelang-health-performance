@@ -1,6 +1,6 @@
 import {cents,money,fiscalOrder,monthLabels,inputRows} from '../staff/spending/core.js';
 
-import {groupMonths} from './transfer-plan-form.js?v=1.167';
+import {groupMonths} from './transfer-plan-form.js?v=1.168';
 
 const fmt=n=>n==null?'—':money(n/100);
 const sum=values=>values.length&&values.every(Number.isSafeInteger)?values.reduce((s,v)=>s+v,0):null;
