@@ -1,11 +1,11 @@
 import {phases,reviewRequest,reviewPanel} from './detail-review.js';
-import {layout,headers,fetchSpending,paidToDate} from './transfer-budget.js?v=1.173';
+import {layout,headers,fetchSpending,paidToDate} from './transfer-budget.js?v=1.174';
 import {inputRows,cents,money,canManage,canView} from '../staff/spending/core.js';
-import {analyzeTransferDraft} from './transfer-detail-core.js?v=1.173';
-import {addTransferPrintButton} from './transfer-print.js?v=1.173';
-import {mountReasons,lineFigures} from './transfer-reasons.js?v=1.173';
+import {analyzeTransferDraft} from './transfer-detail-core.js?v=1.174';
+import {addTransferPrintButton} from './transfer-print.js?v=1.174';
+import {mountReasons,lineFigures} from './transfer-reasons.js?v=1.174';
 import {mountTransferDetails} from './transfer-detail-form.js';
-import {applyLabels,mountLabels} from './transfer-labels.js?v=1.173';
+import {applyLabels,mountLabels} from './transfer-labels.js?v=1.174';
 
 const currentRequest=new WeakMap();
 export async function mountTransfers(root,rest,permissions,user,escape,code,name,advancedMode=false,stay=false){
@@ -129,7 +129,7 @@ export async function mountTransfers(root,rest,permissions,user,escape,code,name
     ' · คงแผนรายเดือนแม่ r79 เดิม ส่วนต่างแม่ลบยอดลูก (บาท) '+gaps.map((v,i)=>v?labels[i]+' '+(v>0?'+':'')+v:'').filter(Boolean).join(', ');
   }
   const projected=base.plan;
-  if(advancedMode)base.plan=record.plan;
+  if(advancedMode&&!checkParent&&!checkR81)base.plan=record.plan;
   const spent=await fetchSpending(rest,query,record);
   if(!current())return;
   const title=code+' '+name+' · ปี 2570';

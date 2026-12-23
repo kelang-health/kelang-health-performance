@@ -1,4 +1,5 @@
-import {planForm,allocationPreview} from './transfer-plan-form.js?v=1.173';
+import {planForm,allocationPreview} from './transfer-plan-form.js?v=1.174';
+import {applyFunding,latestFunding,mountFunding} from './transfer-funding.js?v=1.174';
 // Build a temporary print view from the already-authorized, on-screen plan.
 // This view never saves, fetches or submits a financial record.
 const printId='khp-transfer-print';
@@ -11,6 +12,7 @@ function put(parent,tag,text){
  const element=parent.ownerDocument.createElement(tag);
  element.textContent=text;parent.append(element);return element;
 }
+const escapeText=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function displayedCopy(node){
  const clone=node.cloneNode(true);
  const parts=[...node.querySelectorAll('input,select,textarea')];
@@ -86,13 +88,24 @@ export function addTransferPrintButton(root,info){
  note.textContent='แบบแผนเงินบำรุงเป็นร่าง · ยังขาดแหล่งเงินแยกประเภทและการแจกแจงรายเดือนหลังโอน · แผนย่อยแนบทุกหมวด';
  table.before(button,form,note);
  const project=allocationPreview(doc,info,note);
+ // Saved funding splits are optional; without the table the form keeps showing a dash.
+ const funding=new Map();
+ const groups=()=>project(info.getPlan())?.groups;
+ if(info.rest&&info.code)Promise.resolve(info.rest('hp_transfer_group_funding','facility_code=eq.'+encodeURIComponent(info.code)+'&fiscal_year=eq.2570&select=group_id,revision,local_amount,fund_amount&order=revision.desc')).then(rows=>{
+  if(!Array.isArray(rows))return;
+  for(const [id,row] of latestFunding(rows))funding.set(id,row);
+  mountFunding(root,info.rest,{code:info.code,escape:info.escape??escapeText,canEdit:!!info.allocate,groups,saved:funding});
+ }).catch(()=>{});
  const values=()=>JSON.stringify([...root.querySelectorAll('.transfer-money-table input,[data-transfer-details] input,[data-transfer-details] select')].map(el=>el.value));
  const initial=values();
  button.addEventListener('click',()=>print(false));
  form.addEventListener('click',()=>print(true));
  function print(official){
   const state={...info,dirty:!info.approved&&initial!==values()};
-  const report=official?planForm(root,state,project(info.getPlan())):makeTransferPrint(root,state);
+  let data=official?project(info.getPlan()):null;
+  // Display only: a certified form keeps its certified cells.
+  if(data&&!data.certified)data={...data,groups:applyFunding(data.groups,funding)};
+  const report=official?planForm(root,state,data):makeTransferPrint(root,state);
   if(!report)return;
   doc.getElementById(printId)?.remove();
   doc.body.append(report);
