@@ -1,3 +1,4 @@
+import {renderReview,reviewNav,filterReview,areaReviewHash} from './views/area-review.js?v=1.176';
 import {ageRows,mmrResults} from './utils/mmr.js';
 import {heatmapKpi,heatmapStatus} from './config/jreport-targets.js?v=1.148';
 import {confirmedTarget} from './config/confirmed-targets.js?v=1.148';
@@ -37,7 +38,7 @@ import {unitsView,parseUnitHash} from './units/units.js';
 import {personnelView,mountPersonnel,unitPersonnel} from './personnel/personnel.js';
 import {closeSidebar} from './sidebar.js?v=1.116';
 import {publicationKey,publicationSetting,dataStatus,shouldPublish} from './utils/kpi-publication.js';
-import {release,credit} from './config/release.js?v=1.175';
+import {release,credit} from './config/release.js?v=1.176';
 import {runtime} from './config/runtime.js';
 import {request} from './api/request.js';
 import {loadProfile,rest,readAll,login,logout,currentSession,refreshSession,onSession} from './api/supabase/client.js';
@@ -207,14 +208,18 @@ function areaPerformance(){
  const context=`ปีงบประมาณ ${state.year} • ${$('period').selectedOptions[0]?.text??''} • ${unit}`;
  const settings=data('hp_settings');
  const visible=yearKpis().filter(k=>k.scope==='AREA'&&(state.category==='all'||k.category===state.category)&&publicationSetting(settings,k.kpi_id,state.year).mode!=='hide');
+ const review=new URLSearchParams(location.hash.split('?')[1]).get('view')==='review';
+ const nav=reviewNav(state,review);
  let summary;
  if(state.profile.errors.some(r=>r.table==='hp_settings')){
   summary=panel('ภาพรวมผลประเมินตัวชี้วัด','<p>ยังอ่านการตั้งค่าการเผยแพร่ KPI ไม่สำเร็จ</p>',context);
  }else if(state.loading&&!Object.keys(state.hdc).length){
   summary=panel('ภาพรวมผลประเมินตัวชี้วัด','<p role="status">กำลังโหลดข้อมูลประเมินตัวชี้วัด…</p>',context);
  }else{
+  if(review)return nav+renderReview(visible,state,context);
   summary=renderAreaKpiSummary(summarizeAreaKpis(visible,aggregate),context,panel,table,criterion);
  }
+ if(review)return nav+summary;
  const quarterly=visible.map(raw=>heatmapKpi(raw,state.year,'q1')).filter(k=>(k.jreport||k.management)&&k.summary_numerator_fields&&k.quarter_numerator_prefix&&k.metric_kind==='rate'&&state.kpis.find(m=>m.kpi_id===k.kpi_id)?.metric_kind==='count_events');
  if(state.period==='all'&&quarterly.length&&!state.profile.errors.some(r=>r.table==='hp_settings')){
   const rows=quarterly.map(k=>[e(k.name),e(criterion(k)),...[1,2,3,4].map(q=>{
@@ -234,7 +239,7 @@ function areaPerformance(){
    summary+=panel('ข้อมูลอ้างอิงรายปีจาก HDC',table(['ตัวชี้วัด','ผลงานรายปี','ตัวตั้ง','ตัวหาร','หน่วยที่มีผล','สถานะ'],rows),'รายงานเหล่านี้ใน J-Report เป็นข้อมูลรายปี จึงแสดงแยกเพื่ออ้างอิง ไม่ใช้แทนผลไตรมาสที่เลือก');
   }
  }
- return summary+(kpis().length?performance():'');
+ return nav+summary+(kpis().length?performance():'');
 }
 function intervalLabel(record,kpi){
  const interval=isRate(kpi)?wilson95(record.numerator,record.denominator):null;
@@ -671,9 +676,14 @@ function updateHealthHash(){
  const context={year:state.year,facility:state.facility,period:state.period};
  if(state.route==='hdc-reports')history.replaceState(null,'',reportHash({...context,table:state.selectedReport}));
  if(state.route==='heatmap')history.replaceState(null,'',heatmapHash(context));
- if(state.route==='area')history.replaceState(null,'',areaHash(context));
+ if(state.route==='area')history.replaceState(null,'',areaReviewHash(state,new URLSearchParams(location.hash.split('?')[1]).get('view')==='review'));
 }
+document.addEventListener('click',filterReview);
+document.addEventListener('input',filterReview);
 function applyHealthHash(params){
+ if(state.route==='area'&&[...$('category').options].some(o=>o.value===params.get('category'))){
+  state.category=params.get('category');$('category').value=state.category;
+ }
  const allowedYears=[...$('year').options].map(option=>option.value);
  const year=state.route==='area'?areaFiscalYear(params,allowedYears):params.get('year');
  if(allowedYears.includes(year)){
