@@ -5,6 +5,7 @@ import {reviewItem,reference,reviewArea} from '../src/utils/area-review.js';
 import {renderReview,areaReviewHash} from '../src/views/area-review.js';
 import {heatmapKpi} from '../src/config/jreport-targets.js';
 import {kpiForYear} from '../src/utils/kpi-versions.js';
+import {calculate} from '../src/utils/core.js';
 
 const all=JSON.parse(fs.readFileSync(new URL('../src/config/kpi-master.json',import.meta.url)));
 const master=all.filter(x=>x.scope==='AREA');
@@ -100,4 +101,28 @@ test('vaccines sum birthday-month pairs for the chosen round, with the definitio
   for(const bad of [null,11])assert.equal(evaluate(table,[{...values,[k.numerator_field+'10']:bad}],'q1').status,'wait');
  }
  assert.equal(evaluate('s_epi_complete',[{...row(find('s_epi_complete'),9,10),result:107,target:120}]).status,'wait');
+});
+test('antenatal, postnatal and child iron use the same quarterly pair in the summary and the review',()=>{
+ const months=['10','11','12','01','02','03','04','05','06','07','08','09'];
+ const fixtures={
+  s_kpi_anc12:{...rate(80),result1:30,target1:40,result2:50,target2:60},
+  s_anc5insur:{...rate(80),result1:30,target1:40,result2:50,target2:60},
+  s_ferrous6_5:{...rate(80),resultq1:30,targetq1:40,resultq2:50,targetq2:60},
+  s_postnatal:{...rate(96,120),...Object.fromEntries(months.flatMap((m,i)=>[['result'+m,i<3?9:i<6?10:i<9?8:5],['target'+m,10]]))}
+ };
+ const expected={s_kpi_anc12:[30,40,50,60],s_anc5insur:[30,40,50,60],s_ferrous6_5:[30,40,50,60],s_postnatal:[27,30,30,30]};
+ for(const [table,values] of Object.entries(fixtures)){
+  const k=heatmapKpi(kpiForYear(find(table),2570),2570,'q1');
+  const row={hospcode:'06116',areacode:'52010000',id:k.report_id,b_year:2570,...values};
+  const pairs=['q1','q2'].flatMap(q=>{
+   const summary=calculate([row],k,q),review=evaluate(table,[values],q);
+   assert.deepEqual([review.n,review.d],[summary.numerator,summary.denominator],table+q);
+   assert.notEqual(review.status,'wait',table+q);
+   return [summary.numerator,summary.denominator];
+  });
+  assert.deepEqual(pairs,expected[table],table);
+ }
+ for(const table of ['s_kpi_anc12','s_anc5insur','s_postnatal'])assert.notEqual(evaluate(table,[fixtures[table]]).status,'wait',table);
+ assert.equal(evaluate('s_postnatal',[{...fixtures.s_postnatal,result:95}]).status,'wait');
+ assert.equal(evaluate('s_ferrous6_5',[fixtures.s_ferrous6_5]).status,'wait');
 });

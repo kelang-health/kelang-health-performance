@@ -29,7 +29,7 @@ const inputs=[
  ['s_opd_all','ผู้รับบริการผู้ป่วยนอก (OPD)','บริการ','SERVICE','INFORMATION','ครั้ง'],
  ['s_dental_2','บริการทันตกรรม','บริการ','SERVICE','INFORMATION','ครั้ง']
 ];
-const quarterTables=['s_anc5insur','s_kpi_anc12','s_postnatal'];
+const quarterTables=['s_anc5insur','s_kpi_anc12'];
 const mapped={
  s_kpi_childdev1:{summary_denominator_fields:['target1','target2','target3','target4'],summary_numerator_fields:['result1','result2','result3','result4']},
  s_kpi_childdev2:{summary_denominator_fields:['target1','target2','target3','target4'],summary_numerator_fields:['result1','result2','result3','result4']},

@@ -14,7 +14,7 @@ for(const k of master){
  if(k.direction!=='INFORMATION'&&chart?.target_type){if(/^(less_than_equal|less_than)_target_is_red$/.test(chart.target_type))k.direction='HIGHER_BETTER';if(/^(more_than_equal|greater|greater_than)_target_is_red$/.test(chart.target_type))k.direction='LOWER_BETTER';}
  k.note='ตรวจสูตรและเกณฑ์จาก HDC detail API วันที่ 6 ต.ค. 2569; ไม่สร้างค่าที่ไม่มีในต้นทาง';
  const sample=snapshot.datasets[`${k.table}|2569`].rows[0]??{};
- const quarterPrefix=k.table==='s_kpi_height05'||['s_obesity05','s_thin05'].includes(k.table)?['resultq','targetq']:['s_anc5insur','s_kpi_anc12','s_postnatal','s_kpi_childdev1','s_kpi_childdev2','s_kpi_childdev3'].includes(k.table)?['result','target']:null;
+ const quarterPrefix=k.table==='s_kpi_height05'||['s_obesity05','s_thin05','s_ferrous6_5'].includes(k.table)?['resultq','targetq']:['s_anc5insur','s_kpi_anc12','s_kpi_childdev1','s_kpi_childdev2','s_kpi_childdev3'].includes(k.table)?['result','target']:null;
  if(quarterPrefix){
   k.quarter_numerator_prefix=quarterPrefix[0];k.quarter_denominator_prefix=quarterPrefix[1];
   if(k.table==='s_kpi_height05'||['s_obesity05','s_thin05','s_kpi_childdev1','s_kpi_childdev2','s_kpi_childdev3'].includes(k.table)){
