@@ -6,7 +6,7 @@
  <title>Kelang Health Performance</title><link rel="icon" href="./assets/municipality-logo.png" type="image/png">
  <link rel="stylesheet" href="./assets/app.css?v=1.176">
  <link rel="stylesheet" href="./assets/area-review.css?v=1.177">
-<script type="importmap">{"imports":{"./src/utils/kpi-gap.js":"./src/utils/kpi-gap.js?v=1.143","./src/api/supabase/client.js":"./src/api/supabase/client.js?v=1.135","./src/utils/core.js":"./src/utils/core.js?v=1.145","./src/views/area-kpi-summary.js":"./src/views/area-kpi-summary.js?v=1.175","./src/config/release.js":"./src/config/release.js?v=1.179","./src/utils/area-review.js":"./src/utils/area-review.js?v=1.178"}}</script>
+<script type="importmap">{"imports":{"./src/utils/kpi-gap.js":"./src/utils/kpi-gap.js?v=1.143","./src/api/supabase/client.js":"./src/api/supabase/client.js?v=1.135","./src/utils/core.js":"./src/utils/core.js?v=1.180","./src/views/area-kpi-summary.js":"./src/views/area-kpi-summary.js?v=1.175","./src/config/release.js":"./src/config/release.js?v=1.180","./src/utils/area-review.js":"./src/utils/area-review.js?v=1.178"}}</script>
 </head>
 <body data-route="overview">
  <a class="skip" href="#content">ข้ามไปเนื้อหา</a>
@@ -17,7 +17,7 @@
   <main id="content" tabindex="-1">
    <div class="page-heading"><div><div class="eyebrow">KELANG HEALTH PERFORMANCE</div><h1 id="page-title">ภาพรวมองค์กร</h1><p id="page-description">ระบบติดตามและเปรียบเทียบผลงานสุขภาพ หน่วยบริการสังกัดเทศบาลเมืองเขลางค์นคร</p></div><div class="overview-heading-actions"><button id="reset-filters" type="button" aria-controls="dashboard-filters"><span data-ui-icon="filterReset"></span> ล้างตัวกรอง</button><button id="refresh" class="primary"><span data-ui-icon="refresh"></span> รีเฟรชข้อมูล</button></div></div>
    <section id="dashboard-filters" class="filters" aria-label="ตัวกรองข้อมูล">
-    <label>ปีงบประมาณ<select id="year"><option value="2568">2568</option><option value="2569" selected>2569</option><option value="2570">2570</option></select></label>
+    <label>ปีงบประมาณ<select id="year"><option value="2568">2568</option><option value="2569">2569</option><option value="2570" selected>2570</option></select></label>
     <label>ช่วงเวลา<select id="period"><option value="all">สะสมปีงบประมาณ</option><option value="q1">ไตรมาส 1 (ต.ค.–ธ.ค.)</option><option value="q2">ไตรมาส 2 (ม.ค.–มี.ค.)</option><option value="q3">ไตรมาส 3 (เม.ย.–มิ.ย.)</option><option value="q4">ไตรมาส 4 (ก.ค.–ก.ย.)</option></select></label>
     <label>กลุ่มการประเมิน<select id="scope"><option value="all">ทุกกลุ่ม</option><option value="AREA">พื้นที่ 7 หน่วย</option><option value="SERVICE">บริการ 8 หน่วย</option></select></label>
     <label>หน่วยบริการ<select id="facility"><option value="all">ทุกหน่วยบริการ</option></select></label>
@@ -30,6 +30,6 @@
  </div>
  <dialog id="dialog"><div class="dialog-head"><h2 id="dialog-title"></h2><button id="dialog-close" class="icon-button" aria-label="ปิดหน้าต่าง"><span data-ui-icon="close"></span></button></div><div id="dialog-body"></div></dialog>
  <script type="module" src="./src/display.js?v=1.119"></script>
- <script type="module" src="./src/app.js?v=1.179"></script>
+ <script type="module" src="./src/app.js?v=1.180"></script>
 </body>
 </html>

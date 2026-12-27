@@ -17,7 +17,8 @@ export function kpiStatus(value,kpi,record,options={}){
 
  if(kpi.direction==='INFORMATION')return {key:'info',text:'ข้อมูลประกอบ'};
  if(kpi.target==null)return {key:'no-target',text:kpi.definition_verified===false?'ไม่ประเมิน · รอยืนยันนิยาม':kpi.assessmentUnavailable?'ไม่ประเมิน · รอเกณฑ์รายปี':'ไม่ประเมิน · HDC ไม่ระบุเกณฑ์'};
- if(!options.assessSmallSample&&isSmallSample(record,kpi))return {key:'small',text:'ข้อมูลน้อย'};
+ // A small denominator still says which side of the target it is on, but stays neutral and unranked.
+ if(!options.assessSmallSample&&isSmallSample(record,kpi))return {key:'small',text:kpiStatus(value,kpi,record,{...options,assessSmallSample:true}).text+' · ข้อมูลน้อย'};
  const {mode,value:margin}=kpi.near_margin??{mode:'relative',value:.1};
  const tolerance=boundary=>mode==='points'?margin:Math.abs(boundary)*margin;
  // Use exact count thresholds for proportions, before display rounding.
