@@ -27,7 +27,7 @@ function figure(result,province=false){
 
 function assessment(kpi,own,badge){
  if(kpi.target==null||!Number.isFinite(own.value)||own.partial)return '';
- const status=kpiStatus(own.value,kpi,own,{assessSmallSample:true});
+ const status=kpiStatus(own.value,kpi,own);
  return '<br>'+badge(status);
 }
 

@@ -1,5 +1,4 @@
 import {managementKpi} from './confirmed-targets.js?v=1.148';
-import {kpiStatus} from '../utils/core.js';
 
 // kelang-health/j-report with administrator-confirmed DSPM targets for FY2570
 // includes/kpi_official_targets.php + report mapping in kpi_target_cards.php
@@ -30,12 +29,4 @@ export function heatmapKpi(raw,year,period='all'){
  }
  if(!reportId&&k.metric_kind!=='rate')return k;
  return {...k,metric_kind:'rate',unit:'%',hdcTarget:k.target,target,direction,jreport:description,strictMinimum:k.table==='s_kpi_childdev1',assessmentUnavailable:false};
-}
-export function heatmapStatus(k,r){
- const status=kpiStatus(r.value,k,r);
-
- if(!k.jreport||status.key!=='small')return status;
- // Retain the small-sample status and exclusion from rankings.
- const meets=k.direction==='LOWER_BETTER'?r.numerator*100<=k.target*r.denominator:k.strictMinimum?r.numerator*100>k.target*r.denominator:r.numerator*100>=k.target*r.denominator;
- return {...status,text:(meets?'ถึงเกณฑ์':'ยังไม่ถึงเกณฑ์')+' · ข้อมูลน้อย'};
 }

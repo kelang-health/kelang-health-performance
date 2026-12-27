@@ -18,7 +18,8 @@ test('funnel limits widen for small denominators and the 99.8% band',()=>{
  const row={eligible:true,numerator:1,denominator:2,value:50,facility:{short_name:'<1>'}};
  assert.match(kpiFunnel([row],row,kpi),/&lt;1&gt;.*n=2/);
  assert.equal(isSmallSample(row,kpi),true);
- assert.equal(kpiStatus(row.value,kpi,row).text,'ข้อมูลน้อย');
+ assert.equal(kpiStatus(row.value,kpi,row).key,'small');
+ assert.match(kpiStatus(row.value,kpi,row).text,/ · ข้อมูลน้อย$/);
  assert.equal(isSmallSample({denominator:30},kpi),false);
  assert.deepEqual(rank([row],kpi),[]);
 });
