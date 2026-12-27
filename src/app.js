@@ -16,6 +16,7 @@ import {min_denominator} from './config/kpi-policy.js';
 import {kpiFunnel} from './charts/kpi-funnel.js';
 import {provinceResult} from './utils/province.js?v=1.176';
 import {provinceTable} from './views/area-province.js?v=1.176';
+import {renderCancer} from './views/area-cancer.js?v=1.179';
 import {areaBars} from './charts/area-bars.js?v=1.176';
 import {gapToTarget,prioritizeGaps} from './utils/kpi-gap.js';
 import {ncdStageTable,ncdStageExport} from './views/ncd-stages.js?v=1.126';
@@ -25,7 +26,7 @@ import {countOverviewKpis,overviewProgress,overviewKpiGroups,headlineKpis,latest
 import {populationComparison,populationReportTable} from './utils/population-comparison.js?v=1.113';
 import {summarizeAreaKpis, renderAreaKpiSummary} from './views/area-kpi-summary.js?v=1.175';
 import {groupHdcReports, mergeHdcReports, reportHash, heatmapHash, areaHash, areaFiscalYear} from './utils/hdc-report-navigation.js?v=1.111';
-import {renderHdcReports} from './views/hdc-reports.js?v=1.136';
+import {renderHdcReports} from './views/hdc-reports.js?v=1.179';
 import {createAnnualEntry} from './annual-entry/controller.js';
 import {createSpendingHistory} from './spending-history/controller.js';
 import {createSpendingController} from './staff/spending/controller.js';
@@ -40,7 +41,7 @@ import {unitsView,parseUnitHash} from './units/units.js';
 import {personnelView,mountPersonnel,unitPersonnel} from './personnel/personnel.js';
 import {closeSidebar} from './sidebar.js?v=1.116';
 import {publicationKey,publicationSetting,dataStatus,shouldPublish} from './utils/kpi-publication.js';
-import {release,credit} from './config/release.js?v=1.178';
+import {release,credit} from './config/release.js?v=1.179';
 import {runtime} from './config/runtime.js';
 import {request} from './api/request.js';
 import {loadProfile,rest,readAll,login,logout,currentSession,refreshSession,onSession} from './api/supabase/client.js';
@@ -250,6 +251,12 @@ function provincePanels(settings){
    {label:'เด็กอายุครบ 5 ปี',items:[...ageItem(5),...single('s_epi5')]}
   ].filter(g=>g.items.length);
   if(groups.length)html+=panel('ความครอบคลุมวัคซีนตามกลุ่มอายุ',provinceTable(groups,options),scopeNote(count(groups.flatMap(g=>g.items)))+reference+' • รายการเพิ่มในตารางนี้ไม่นับรวมในสรุปผ่านเกณฑ์ด้านบน');
+ }
+ if(state.cancer&&['all','NCD'].includes(state.category)){
+  const k=shown.find(k=>k.table==='s_breast_screen');
+  const annual=k?item(k,state.hdc[k.kpi_id],'all'):null;
+  html+=panel('คัดกรองและเฝ้าระวังมะเร็ง',renderCancer({fit:state.cancer['fit|'+state.year],cervix:state.cancer['cervix|'+state.year],
+   breast:annual&&{criterion:criterion(k),...annual},units,period:state.period,ownLabel}),'เต้านม ลำไส้ และปากมดลูก • ข้อมูลลำไส้และปากมดลูกแสดงเพื่อเฝ้าระวัง ไม่นับรวมในสรุปผ่านเกณฑ์ด้านบน');
  }
  return html;
 }
@@ -714,13 +721,17 @@ function render(){document.body.dataset.route=state.route;$('reset-filters').hid
  if(state.route==='finance')mountFinanceAdjustment();
  const errors=state.profile.errors;const quotaRestricted=errors.some(r=>/exceed_egress_quota/.test(String(r.error)));if(quotaRestricted)$('message').hidden=false;$('message').innerHTML=quotaRestricted?"<div class=\"notice error\" style=\"max-width:42rem;line-height:1.7;overflow-wrap:anywhere;background:linear-gradient(135deg,#fff9d9,#e8fff1);border:3px solid #edb62f;border-left:8px solid #16a36b;border-radius:20px;padding:22px 20px;color:#174c3b;box-shadow:0 6px 18px #174c3b18\"><strong style=\"display:block;font-size:1.2rem\">🛠️ ระบบปิดให้บริการชั่วคราว</strong><p>(โควตารับส่งข้อมูลคลาวด์แบบใช้ฟรีเต็ม)</p><p>ปัจจุบันระบบยังไม่มีงบประมาณสนับสนุนค่าบริการคลาวด์ จึงจำเป็นต้องรอโควตารอบใหม่</p><p>📅 คาดว่าจะเปิดให้บริการอีกครั้ง<br><strong style=\"font-size:1.5rem;color:#875000;background:#ffe38c;border-radius:10px;padding:4px 12px;display:inline-block;margin-top:8px\">5 ธันวาคม 2569</strong></p><p>ขออภัยในความไม่สะดวก</p></div>":errors.length?`<div class="notice error">Hospital Profile เชื่อมต่อไม่ครบ: ${errors.map(r=>e(r.table+' '+r.error)).join(' • ')} ข้อมูลบางส่วนอาจไม่ปรากฏ</div>`:state.loading?'<div class="notice">กำลังอ่านข้อมูล HDC ของปีที่เลือกและช่วงเดียวกันปีก่อน… ข้อมูลหน่วยบริการพร้อมใช้งานแล้ว</div>':state.hdcNotice?'<div class="notice" role="status">'+e(state.hdcNotice)+'</div>':responses.some(r=>r.error)?'<div class="notice">HDC บางรายการอ่าน API ล่าสุดไม่สำเร็จ แสดงชุดข้อมูลจริงล่าสุดที่มี • ดูรายละเอียดที่เมนูคุณภาพข้อมูล หรือเลือก KPI แล้วกดดึง API สด</div>':'';
 }
-async function load(force=false){const generation=++state.generation;state.loading=true;state.hdcNotice='';render();try{const profile=await loadProfile();if(generation!==state.generation)return;state.profile=profile;if(!state.primaryYearApplied&&!state.yearChosen){state.year=initialYear(data('hp_settings'));$('year').value=String(state.year);state.primaryYearApplied=true;}if(data('hp_facilities').length)state.facilities=data('hp_facilities').sort((a,b)=>a.display_order-b.display_order);await loadPermissions();render();const hdc=await fetchGroup(state.kpis,state.year,state.facilities,force);if(generation!==state.generation)return;state.hdc=hdc;render();
+async function load(force=false){const generation=++state.generation;state.loading=true;state.hdcNotice='';render();try{const profile=await loadProfile();if(generation!==state.generation)return;state.profile=profile;if(!state.primaryYearApplied&&!state.yearChosen){state.year=initialYear(data('hp_settings'));$('year').value=String(state.year);state.primaryYearApplied=true;}if(data('hp_facilities').length)state.facilities=data('hp_facilities').sort((a,b)=>a.display_order-b.display_order);await loadPermissions();render();const hdc=await fetchGroup(state.kpis,state.year,state.facilities,force);if(generation!==state.generation)return;state.hdc=hdc;render();void loadCancer();
  if([2569,2570].includes(state.year)){
   const doses=await request(new URL('../data/mmr1.json',import.meta.url),{cache:'no-store'}).catch(()=>null);
   if(generation!==state.generation)return;
   state.hdc.mmr1=doses?.[state.year]??{rows:[],error:'อ่านข้อมูล MMR ไม่สำเร็จ'};
   render();
  }const previous=await fetchGroup(state.kpis,state.year-1,state.facilities,force);if(generation!==state.generation)return;state.previous=previous;}catch(error){if(generation===state.generation)$('message').innerHTML=`<div class="notice error">${e(error.message)}</div>`;}finally{if(generation===state.generation){state.loading=false;render();}}}
+async function loadCancer(){
+ state.cancer=await request(new URL('../data/cancer.json',import.meta.url),{cache:'no-store'}).catch(()=>null);
+ if(state.route==='area')render();
+}
 async function loadPermissions(){state.permissions=[];state.personnelLinks=[];state.permissionsIdentity=null;state.permissionsError=null;try{await refreshSession();const uid=currentSession()?.user?.id;if(!uid||mustChangePassword())return;const [permissions,links]=await Promise.all([readAll('hp_user_facilities'),readAll('hp_personnel_accounts')]);if(currentSession()?.user?.id===uid){state.permissions=permissions;state.personnelLinks=links;state.permissionsIdentity=uid;}}catch(error){state.permissionsError=currentSession()?.user?.id;state.profile.errors.push({table:'สิทธิ์ผู้ใช้',error:error.message});}}
 function updateHealthHash(){
  const context={year:state.year,facility:state.facility,period:state.period};
