@@ -4,6 +4,8 @@ import {reportRows} from '../utils/hdc-report-fields.js?v=1.109';
 import {escapeHtml as e, formatSourceDate, normalizeCode} from '../utils/core.js';
 
 const labels = {hospcode:'หน่วยบริการ',id:'รหัสรายงาน HDC',areacode:'รหัสพื้นที่',yymm:'เดือนต้นทาง',target:'ตัวหาร (target)',result:'ผลงาน (result)',total:'ยอดรวม (total)'};
+// HDC publishes these reports as one row per district; hospcode does not identify the owner.
+const districtReports = new Set(['s_cervix_screen_n66']);
 const hiddenFields = new Set(['id','b_year','date_com']);
 
 export function renderHdcReports({reports, datasets, year, facility, facilities, selected, period, panel, table, error}){
@@ -11,7 +13,8 @@ export function renderHdcReports({reports, datasets, year, facility, facilities,
  if(!datasets)return panel('รายงาน HDC','<p role="status">กำลังโหลดทะเบียนและชุดข้อมูล…</p>');
  const groups=groupHdcReports(reports);
  const context={year,facility,period};
- const hasRows=report=>datasets[report.table+'|'+year]?.rows.some(row=>facility==='all'||normalizeCode(row.hospcode)===facility);
+ const matches=(report,row)=>districtReports.has(report.table)||facility==='all'||normalizeCode(row.hospcode)===facility;
+ const hasRows=report=>datasets[report.table+'|'+year]?.rows.some(row=>matches(report,row));
  const ordered=groups.flatMap(group=>group.reports);
  const available=ordered.filter(hasRows).length;
  const active=ordered.find(item=>item.table===selected)??ordered.find(hasRows)??ordered[0];
@@ -25,7 +28,7 @@ export function renderHdcReports({reports, datasets, year, facility, facilities,
  const picker=panel('รายงาน HDC',`<p><a href="${e(heatmapHash(context))}">กลับไปยัง KPI Heatmap</a></p><p>ปีงบประมาณ ${year} มีข้อมูล ${available} จาก ${reports.length} รายงานตามตัวกรองหน่วยบริการ</p><label>เลือกรายงาน<select id="hdc-report-selector">${options}</select></label><details class="hdc-report-index"><summary>ดูรายงานทั้งหมดตามหมวดสาธารณสุข</summary>${index}</details>`);
  if(!current)return picker;
  const {report,data} = current;
- const rows = reportRows(data?.rows.filter(row=>facility==='all'||normalizeCode(row.hospcode)===facility) ?? [],report.table,report.kpiFields);
+ const rows = reportRows(data?.rows.filter(row=>matches(report,row)) ?? [],report.table,report.kpiFields);
  const fieldNames = [...new Set(rows.flatMap(row=>Object.keys(row)))].filter(field=>!hiddenFields.has(field));
  const columns = ['hospcode',...fieldNames.filter(field=>field!=='hospcode')];
  const reportIds = new Set(rows.map(row=>row.id).filter(Boolean));
@@ -36,9 +39,10 @@ export function renderHdcReports({reports, datasets, year, facility, facilities,
  const freshness=fetchStatus(data);
  const warning=freshness==='overdue'?'ข้อมูลถูกดึงมาเกิน '+maxFetchHours+' ชั่วโมงแล้ว โปรดตรวจสอบก่อนใช้งาน':
   freshness==='unknown'?'ยังยืนยันเวลาดึงข้อมูลไม่ได้':freshness==='cached'?'ใช้ข้อมูลที่ดึงสำเร็จก่อนหน้า':'';
+ const district=districtReports.has(report.table)?'<p class="notice">รายงานนี้ HDC เปิดเฉพาะยอดรวมทั้งอำเภอ ไม่ใช่ผลงานของหน่วยใดหน่วยหนึ่ง</p>':'';
  const status = data?.error ? (rows.length?'แสดงข้อมูลที่ดึงสำเร็จล่าสุด • ':'')+data.error : '';
- const detail = rows.length ? table(columns.map(field=>e(labels[field]??field)),rows.map(row=>columns.map(field=>e(field==='hospcode'?(unitNames.get(normalizeCode(row.hospcode))??row.hospcode):(row[field]??'—'))))) : '<p>ยังไม่มีแถวข้อมูลสำหรับปีและหน่วยบริการที่เลือก</p>';
+ const detail = rows.length ? table(columns.map(field=>e(labels[field]??field)),rows.map(row=>columns.map(field=>e(field==='hospcode'?(districtReports.has(report.table)?'อำเภอเมืองลำปาง (ทั้งอำเภอ)':unitNames.get(normalizeCode(row.hospcode))??row.hospcode):(row[field]??'—'))))) : '<p>ยังไม่มีแถวข้อมูลสำหรับปีและหน่วยบริการที่เลือก</p>';
  const source = differentId ? report.dataset_url : report.source_url;
  const link = /^https:\/\//i.test(source??'') ? `<a href="${e(source)}" target="_blank" rel="noopener">เปิดนิยามและรายงานต้นทาง</a>` : '';
- return picker+panel(report.title,`<p>${e(groups.find(group=>group.reports.includes(report))?.label??report.category)} · ${e(report.table)} · ${link}</p>${warning?`<p role="status" class="notice">${e(warning)}</p>`: ''}${status?`<p role="status">${e(status)}</p>`:''}<p>ข้อมูล HDC ถึงวันที่ ${e(formatSourceDate(data?.source_date))} · ดึงสำเร็จล่าสุด ${e(formatSourceDate(data?.fetched_at))}</p><p>แสดงค่าที่ HDC ส่งมาตามแถวต้นทาง</p>${rows.length&&!hasMeasures?'<p>พบแถวใน API • เปิดรายงานต้นทางเพื่อดูค่าที่อยู่นอกฟิลด์ที่รองรับ</p>':''}${differentId?'<p>ชุดข้อมูลนี้มีรหัสรายงานต่างจากนิยามอ้างอิงของ j-report</p>':''}${detail}`);
+ return picker+panel(report.title,`<p>${e(groups.find(group=>group.reports.includes(report))?.label??report.category)} · ${e(report.table)} · ${link}</p>${district}${warning?`<p role="status" class="notice">${e(warning)}</p>`: ''}${status?`<p role="status">${e(status)}</p>`:''}<p>ข้อมูล HDC ถึงวันที่ ${e(formatSourceDate(data?.source_date))} · ดึงสำเร็จล่าสุด ${e(formatSourceDate(data?.fetched_at))}</p><p>แสดงค่าที่ HDC ส่งมาตามแถวต้นทาง</p>${rows.length&&!hasMeasures?'<p>พบแถวใน API • เปิดรายงานต้นทางเพื่อดูค่าที่อยู่นอกฟิลด์ที่รองรับ</p>':''}${differentId?'<p>ชุดข้อมูลนี้มีรหัสรายงานต่างจากนิยามอ้างอิงของ j-report</p>':''}${detail}`);
 }

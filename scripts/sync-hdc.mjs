@@ -15,6 +15,7 @@ try{snapshot.datasets=JSON.parse(fs.readFileSync(new URL('data/hdc-snapshot.json
 snapshot.datasets=await retainPublished('hdc-snapshot',snapshot.datasets);
 const years=process.env.HDC_SKIP_REFRESH==='1'?[]:process.env.HDC_YEARS?process.env.HDC_YEARS.split(',').map(Number):[currentFy-1,currentFy,currentFy-2];
 await (await import('./sync-mmr.mjs')).syncMmr(kpis,facilities,years);
+await (await import('./sync-cancer.mjs')).syncCancer(facilities,years);
 let successful=0;
 for(const year of years){
  const responses=await fetchGroup(kpis,year,facilities,true);
