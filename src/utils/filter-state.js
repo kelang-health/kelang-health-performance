@@ -1,12 +1,14 @@
 // One place decides which pages keep the filters in the link, and how that link is written.
-const pages=new Set(['overview','area','service','heatmap','hdc-reports','trend','compare','finance','ncd','cd','quality']);
-const categoryPages=new Set(['overview','area','service','heatmap','trend','compare']);
+const pages=new Set(['overview','area','service','heatmap','hdc-reports','trend','compare','finance','ncd','cd','quality','kpi-admin']);
+const categoryPages=new Set(['overview','area','service','heatmap','trend','compare','kpi-admin']);
+const scopePages=new Set(['overview','area','service']);
 const kpiPages=new Set(['area','service','trend','compare']);
 const unitTabs=new Set(['resources','performance']);
 
 const onUnit=state=>state.route==='units'&&!!state.unitCode&&unitTabs.has(state.unitTab);
 export const keepsFilters=state=>pages.has(state.route)||onUnit(state);
 export const usesCategory=state=>categoryPages.has(state.route)||(onUnit(state)&&state.unitTab==='performance');
+export const usesScope=state=>scopePages.has(state.route);
 const usesKpi=state=>kpiPages.has(state.route)||(onUnit(state)&&state.unitTab==='performance');
 
 // Returns null on pages without filters, so their links stay untouched.
