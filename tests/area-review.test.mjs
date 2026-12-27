@@ -87,3 +87,17 @@ test('all views respect area scope, filter selection and empty totals',()=>{
  assert.match(populated,/ผ่าน 1 จาก 1 ตัวที่ประเมินได้/);
  assert.doesNotMatch(populated,/ยังไม่มีตัวชี้วัดที่ประเมินได้ในรอบนี้/);
 });
+test('vaccines sum birthday-month pairs for the chosen round, with the definition caveat kept',()=>{
+ const codes=['10','11','12','01','02','03','04','05','06','07','08','09'];
+ const row=(k,n,d)=>Object.fromEntries(codes.flatMap(m=>[[k.numerator_field+m,n],[k.denominator_field+m,d]]));
+ for(const table of ['s_epi_complete','s_epi2','s_epi3','s_epi5']){
+  const k=find(table),values={...row(k,9,10),result:108,target:120};
+  const q1=evaluate(table,[values],'q1');
+  assert.deepEqual([q1.n,q1.d,q1.status],[27,30,'pass'],table);
+  assert.equal(evaluate(table,[values]).d,120);
+  assert.equal(evaluate(table,[{...values,[k.numerator_field+'10']:8}],'q1').status,'fail');
+  assert.equal(q1.pendingDefinition,table!=='s_epi_complete');
+  for(const bad of [null,11])assert.equal(evaluate(table,[{...values,[k.numerator_field+'10']:bad}],'q1').status,'wait');
+ }
+ assert.equal(evaluate('s_epi_complete',[{...row(find('s_epi_complete'),9,10),result:107,target:120}]).status,'wait');
+});

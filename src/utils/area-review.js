@@ -1,5 +1,5 @@
 import {gapToTarget} from './kpi-gap.js';
-import {normalizeCode, formatSourceDate} from './core.js';
+import {normalizeCode, formatSourceDate, monthsForPeriod} from './core.js';
 import {min_denominator} from '../config/kpi-policy.js';
 
 // FY2570 reference only. See docs/area-review.md for the source and exclusions.
@@ -54,22 +54,25 @@ export function reviewItem(k,data,units,year,period){
  if(!units.length)return wait('ไม่มีหน่วยพื้นที่เข้าเกณฑ์');
  if(mode==='criteria')return wait('ยืนยันเกณฑ์แล้ว รอเทียบสูตร');
  if(mode==='half')return wait('ตรวจแยก 2 รอบครึ่งปีในรายงานเดิม');
- if(mode==='vaccine')return wait(k.definition_verified===false?'รอยืนยันนิยาม HDC':'รอเทียบรุ่นอายุรายเดือน');
+ const vaccine=mode==='vaccine';
  const quarter=mode==='quarter';
  if(quarter&&!/^q[1-4]$/.test(period))return wait('เลือกไตรมาสเพื่อดูผล');
- if(!quarter&&period!=='all')return wait('ดูผลในรอบปีเท่านั้น');
+ if(!quarter&&!vaccine&&period!=='all')return wait('ดูผลในรอบปีเท่านั้น');
  const q=period.slice(1);
- const [nf,df]=quarter?pairFor(k,q):['result','target'];
+ // Each child is counted once, in the month the child reaches the age.
+ const months=vaccine?monthsForPeriod(period).map(m=>String(m).padStart(2,'0')):[];
+ const [nf,df]=quarter?pairFor(k,q):vaccine?[k.numerator_field,k.denominator_field]:['result','target'];
  const kn=quarter?k.quarter_numerator_prefix+q:k.numerator_field;
  const kd=quarter?k.quarter_denominator_prefix+q:k.denominator_field;
- base.fields=nf+' / '+df;
+ base.fields=vaccine?`Σ ${nf}MM / Σ ${df}MM (${months[0]}–${months.at(-1)})`:nf+' / '+df;
+ base.pendingDefinition=vaccine&&k.definition_verified===false;
  const iron=k.table==='s_ferrous6_5';
  const differs=kn!==nf||kd!==df;
  if(differs&&!(iron&&!k.quarter_numerator_prefix&&!k.quarter_denominator_prefix)){
   base.fields='KHP '+kn+' / '+kd+' · J-Report '+base.fields;
   return wait('สูตรต่างกัน รอยืนยันตัวตั้งและตัวหาร');
  }
- if(k.definition_verified===false)return wait('รอยืนยันนิยาม HDC');
+ if(!vaccine&&k.definition_verified===false)return wait('รอยืนยันนิยาม HDC');
  if(!data||!Array.isArray(data.rows)||!data.rows.length)return wait('ยังไม่มีข้อมูลของรอบนี้');
  if(data.stale||data.error||data.duplicate_rows?.length)return wait('ตรวจสอบข้อมูลต้นทางก่อนประเมิน');
  if(data.year!=null&&+data.year!==+year)return wait('ปีข้อมูลไม่ตรงกัน');
@@ -84,13 +87,16 @@ export function reviewItem(k,data,units,year,period){
   if(areas.has(key))return wait('พบข้อมูลพื้นที่ซ้ำ');
   areas.add(key);
   if(['s_dm_control','s_ht_control'].includes(k.table)&&r[nf]===null&&r[df]===null)continue;
-  if(!valid(r[nf])||!valid(r[df])||+r[nf]>+r[df])return wait('ตรวจสอบคู่ตัวตั้งและตัวหาร');
+  const pairs=vaccine?months.map(m=>[r[nf+m],r[df+m]]):[[r[nf],r[df]]];
+  if(pairs.some(([a,b])=>!valid(a)||!valid(b)||+a>+b))return wait('ตรวจสอบคู่ตัวตั้งและตัวหาร');
   if(k.table==='s_ageing'){
    const parts=[r.result1,r.result2,r.result3];
    if(!parts.every(valid)||parts.reduce((s,a)=>s+Number(a),0)!==+r.result)return wait('ยอดแยกกลุ่ม ADL ไม่ตรงยอดรวม');
   }
   if(k.quarter_aliases&&['result','target'].some(f=>r[f+'q'+q]!=null&&+r[f+'q'+q]!==+r[f+q]))return wait('ข้อมูลไตรมาสสองชุดไม่ตรงกัน');
-  n+=+r[nf];d+=+r[df];seen.add(code);
+  const rn=pairs.reduce((s,p)=>s+Number(p[0]),0),rd=pairs.reduce((s,p)=>s+Number(p[1]),0);
+  if(k.table==='s_epi_complete'&&period==='all'&&(rn!==+r.result||rd!==+r.target))return wait('ยอดรายเดือนไม่ตรงยอดสะสม');
+  n+=rn;d+=rd;seen.add(code);
  }
  base.complete=seen.size;
  if(seen.size!==allowed.size)return wait('มีข้อมูลเพียง '+seen.size+'/'+allowed.size+' หน่วย');
