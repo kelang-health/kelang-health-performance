@@ -522,3 +522,5 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
  .filters-open .filters-toggle::after{content:"พับ"}
  .filters:not(.filters-open)>label{display:none}
 }
+#period-notice[hidden]{display:none}
+@media(max-width:600px){.controls>label:has(>select),.spending-panel .controls>label:has(>select){flex:1 1 100%}.controls>label>select{width:100%}}
