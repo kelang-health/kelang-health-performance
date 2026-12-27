@@ -1,6 +1,6 @@
 # ประเมิน UI และ KPI ผลงานพื้นที่ ปีงบประมาณ 2570
 
-ตรวจวันที่ 26 ธันวาคม 2569 บน KHP 1.175 (kelang-health/kelang-health-performance, b93efecb6dca44ca39b5fbb6890073bdee496bb9) เทียบ J-Report ในเครื่องรุ่น 4.57.0 ชุดเสนอ 1.176
+ตรวจวันที่ 26 ธันวาคม 2569 บน KHP 1.175 (kelang-health/kelang-health-performance, b93efecb6dca44ca39b5fbb6890073bdee496bb9) เทียบ J-Report ในเครื่องรุ่น 4.57.0 ชุดเสนอ 1.177 (รวมกับ main 1.176 แล้ว)
 
 ## สิ่งที่พบและแนวทางใช้
 
