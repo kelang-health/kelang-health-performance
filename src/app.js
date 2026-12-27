@@ -1,4 +1,4 @@
-import {renderReview,reviewNav,filterReview,areaReviewHash} from './views/area-review.js?v=1.177';
+import {renderReview,reviewNav,filterReview,areaReviewHash} from './views/area-review.js?v=1.178';
 import {ageRows,mmrResults} from './utils/mmr.js';
 import {heatmapKpi,heatmapStatus} from './config/jreport-targets.js?v=1.148';
 import {confirmedTarget} from './config/confirmed-targets.js?v=1.148';
@@ -40,7 +40,7 @@ import {unitsView,parseUnitHash} from './units/units.js';
 import {personnelView,mountPersonnel,unitPersonnel} from './personnel/personnel.js';
 import {closeSidebar} from './sidebar.js?v=1.116';
 import {publicationKey,publicationSetting,dataStatus,shouldPublish} from './utils/kpi-publication.js';
-import {release,credit} from './config/release.js?v=1.177';
+import {release,credit} from './config/release.js?v=1.178';
 import {runtime} from './config/runtime.js';
 import {request} from './api/request.js';
 import {loadProfile,rest,readAll,login,logout,currentSession,refreshSession,onSession} from './api/supabase/client.js';
@@ -312,7 +312,7 @@ function performance(){
 }
 function criterion(k){
  if(!isRate(k)||k.direction==='INFORMATION')return 'ข้อมูลประกอบ';
- if(k.jreport)return 'J-Report '+state.year+' '+(k.direction==='LOWER_BETTER'?'≤ ':k.strictMinimum?'> ':'≥ ')+targetLabel(k)+(k.table==='s_kpi_childdev3'?' ภายใน 30 วัน':k.table==='s_kpi_childdev2'?' ของเด็กที่คัดกรองแล้ว':'');
+ if(k.jreport)return 'J-Report '+state.year+' '+(k.direction==='LOWER_BETTER'?'≤ ':k.strictMinimum?'> ':'≥ ')+targetLabel(k)+(k.table==='s_kpi_childdev3'?' ภายใน 30 วัน':k.table==='s_kpi_childdev2'?' ของเด็กที่คัดกรองแล้ว':k.table==='s_postnatal'?' · เกณฑ์รอบ 12 เดือน':'');
  if(k.management)return 'เกณฑ์บริหาร '+state.year+' '+(k.strictMinimum?'> ':'≥ ')+targetLabel(k)+(k.table.includes('anc')?' · ลำปางและประเทศ':'')+(k.definition_verified===false?' · นิยาม HDC รอยืนยัน':'');
  if(k.definition_verified===false)return 'รอยืนยันนิยาม HDC';
  if(k.assessmentUnavailable)return 'ยังไม่มีเกณฑ์ยืนยันปี '+state.year;
@@ -915,5 +915,5 @@ window.addEventListener('hashchange',navigate);
 document.addEventListener('submit',async event=>{if(event.target.id!=='main-year-form')return;event.preventDefault();const form=event.target,button=form.querySelector('button[type=submit]');button.disabled=true;try{if(!admin())throw new Error('เฉพาะ ADMIN');const input=new FormData(form).get('year');const year=input===''?null:Number(input);if(year!==null&&![2568,2569,2570].includes(year))throw new Error('ปีงบประมาณไม่ถูกต้อง');const existing=await rest('hp_settings','setting_key=eq.'+mainYearKey);const row={setting_key:mainYearKey,category:'display',value:{year}};if(existing.length)await rest('hp_settings','setting_key=eq.'+mainYearKey,'PATCH',{value:row.value});else try{await rest('hp_settings','','POST',row);}catch(error){if(error.status!==409)throw error;await rest('hp_settings','setting_key=eq.'+mainYearKey,'PATCH',{value:row.value});}state.mainYearNotice='บันทึกแล้ว มีผลเป็นปีเริ่มต้นเมื่อเปิดเว็บใหม่';await reloadProfile();}catch(error){form.querySelector('#main-year-notice').textContent='บันทึกไม่สำเร็จ: '+error.message;}finally{button.disabled=false;}});
 
 try{
- const [facilitiesMaster,kpiMaster,inventory]=await Promise.all([request(new URL('./config/facilities.json',import.meta.url)),request(new URL('./config/kpi-master.json?v=1.176',import.meta.url)),request(new URL('./config/report-inventory.json',import.meta.url))]);state.facilities=facilitiesMaster;state.kpis=kpiMaster;state.inventory=inventory;state.selected=new Set(facilitiesMaster.map(f=>f.facility_code));$('navigation').innerHTML=routes.filter(r=>r[0]!=='profile').map(([id,iconName,label])=>`<a href="#${id}"><span class="nav-icon">${icon(iconName)}</span>${e(label)}</a>`).join('');fiscalMonths.forEach((m,i)=>$('period').add(new Option(monthNames[i],String(m))));[...new Set(kpiMaster.map(k=>k.category))].forEach(c=>$('category').add(new Option(c,c)));navigate();await load();if(mustChangePassword())openRequiredPasswordChange();
+ const [facilitiesMaster,kpiMaster,inventory]=await Promise.all([request(new URL('./config/facilities.json',import.meta.url)),request(new URL('./config/kpi-master.json?v=1.178',import.meta.url)),request(new URL('./config/report-inventory.json',import.meta.url))]);state.facilities=facilitiesMaster;state.kpis=kpiMaster;state.inventory=inventory;state.selected=new Set(facilitiesMaster.map(f=>f.facility_code));$('navigation').innerHTML=routes.filter(r=>r[0]!=='profile').map(([id,iconName,label])=>`<a href="#${id}"><span class="nav-icon">${icon(iconName)}</span>${e(label)}</a>`).join('');fiscalMonths.forEach((m,i)=>$('period').add(new Option(monthNames[i],String(m))));[...new Set(kpiMaster.map(k=>k.category))].forEach(c=>$('category').add(new Option(c,c)));navigate();await load();if(mustChangePassword())openRequiredPasswordChange();
 }catch(error){$('view').innerHTML=`<div class="notice error">ไม่สามารถเริ่มระบบ: ${e(error.message)}</div>`;}

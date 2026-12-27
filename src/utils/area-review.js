@@ -11,9 +11,9 @@ export const reference={
  s_ht_control:['2e3813337b6b5377c2f68affe247d5f9','≥60','annual'],
  s_ht_screen_follow:['b57439ff27302ade8c38d1dd189644a4','≥80','annual'],
  s_epi_complete:['28dd2c7955ce926456240b2ff0100bde','≥90','vaccine'],
- s_anc5insur:['6db04792c4d6dab8961290cb85dc8a20','≥75','annual'],
- s_kpi_anc12:['1c1b8e24aff59258a806f122e264031e','≥75','annual'],
- s_postnatal:['f50124b9cbc6636272844273980ca42e','≥85','annual'],
+ s_anc5insur:['6db04792c4d6dab8961290cb85dc8a20','≥75','both'],
+ s_kpi_anc12:['1c1b8e24aff59258a806f122e264031e','≥75','both'],
+ s_postnatal:['f50124b9cbc6636272844273980ca42e','≥85','births'],
  s_child:['ce4f9fcd9cd41b6cb2f79b2440a6f4cc','≤7','annual'],
  s_kpi_childdev1:['7afc5cd38a8cc47af037cbd3613f268b','>90','quarter'],
  s_kpi_childdev2:['684e99dc7538c8b1a97f19f91a100f08','≥30','quarter'],
@@ -33,13 +33,13 @@ export const reference={
  s_epi3:['267ce09f2a704eb7783997e25d1f18ba','≥90','vaccine'],
  s_epi5:['c47283d3c2c1e6528ddcf88c254f21b3','≥90','vaccine']
 };
-const modes={annual:'รายปี',quarter:'รายไตรมาส',half:'รายครึ่งปี',vaccine:'ตามเดือนที่ครบอายุ',criteria:'เทียบเฉพาะเกณฑ์'};
+const modes={annual:'รายปี',quarter:'รายไตรมาส',half:'รายครึ่งปี',both:'รายไตรมาสและสะสมปี',births:'รายไตรมาสและสะสมปี',vaccine:'ตามเดือนที่ครบอายุ',criteria:'เทียบเฉพาะเกณฑ์'};
 const valid=x=>['number','string'].includes(typeof x)&&/^\d+$/.test(String(x))&&Number.isSafeInteger(Number(x));
 const pct=(n,d)=>n*100/d;
 function pairFor(k,q){
  if(k.table==='s_nutrition_09')return ['result3_q'+q,'target1_q'+q];
  if(k.table==='s_nutrition_10')return ['result1_q'+q,'target1_q'+q];
- const suffix=k.table.startsWith('s_kpi_childdev')?q:'q'+q;
+ const suffix=k.table.startsWith('s_kpi_childdev')||['s_kpi_anc12','s_anc5insur'].includes(k.table)?q:'q'+q;
  return ['result'+suffix,'target'+suffix];
 }
 export function reviewItem(k,data,units,year,period){
@@ -54,21 +54,20 @@ export function reviewItem(k,data,units,year,period){
  if(!units.length)return wait('ไม่มีหน่วยพื้นที่เข้าเกณฑ์');
  if(mode==='criteria')return wait('ยืนยันเกณฑ์แล้ว รอเทียบสูตร');
  if(mode==='half')return wait('ตรวจแยก 2 รอบครึ่งปีในรายงานเดิม');
- const vaccine=mode==='vaccine';
- const quarter=mode==='quarter';
+ const vaccine=mode==='vaccine',monthly=vaccine||mode==='births';
+ const quarter=mode==='quarter'||(mode==='both'&&period!=='all');
  if(quarter&&!/^q[1-4]$/.test(period))return wait('เลือกไตรมาสเพื่อดูผล');
- if(!quarter&&!vaccine&&period!=='all')return wait('ดูผลในรอบปีเท่านั้น');
+ if(!quarter&&!monthly&&period!=='all')return wait('ดูผลในรอบปีเท่านั้น');
  const q=period.slice(1);
- // Each child is counted once, in the month the child reaches the age.
- const months=vaccine?monthsForPeriod(period).map(m=>String(m).padStart(2,'0')):[];
- const [nf,df]=quarter?pairFor(k,q):vaccine?[k.numerator_field,k.denominator_field]:['result','target'];
+ // Vaccines and postnatal care publish monthly fields; each person is counted in one month only.
+ const months=monthly?monthsForPeriod(period).map(m=>String(m).padStart(2,'0')):[];
+ const [nf,df]=quarter?pairFor(k,q):monthly?[k.numerator_field,k.denominator_field]:['result','target'];
  const kn=quarter?k.quarter_numerator_prefix+q:k.numerator_field;
  const kd=quarter?k.quarter_denominator_prefix+q:k.denominator_field;
- base.fields=vaccine?`Σ ${nf}MM / Σ ${df}MM (${months[0]}–${months.at(-1)})`:nf+' / '+df;
+ base.fields=monthly?`Σ ${nf}MM / Σ ${df}MM (${months[0]}–${months.at(-1)})`:nf+' / '+df;
  base.pendingDefinition=vaccine&&k.definition_verified===false;
- const iron=k.table==='s_ferrous6_5';
  const differs=kn!==nf||kd!==df;
- if(differs&&!(iron&&!k.quarter_numerator_prefix&&!k.quarter_denominator_prefix)){
+ if(differs){
   base.fields='KHP '+kn+' / '+kd+' · J-Report '+base.fields;
   return wait('สูตรต่างกัน รอยืนยันตัวตั้งและตัวหาร');
  }
@@ -87,7 +86,7 @@ export function reviewItem(k,data,units,year,period){
   if(areas.has(key))return wait('พบข้อมูลพื้นที่ซ้ำ');
   areas.add(key);
   if(['s_dm_control','s_ht_control'].includes(k.table)&&r[nf]===null&&r[df]===null)continue;
-  const pairs=vaccine?months.map(m=>[r[nf+m],r[df+m]]):[[r[nf],r[df]]];
+  const pairs=monthly?months.map(m=>[r[nf+m],r[df+m]]):[[r[nf],r[df]]];
   if(pairs.some(([a,b])=>!valid(a)||!valid(b)||+a>+b))return wait('ตรวจสอบคู่ตัวตั้งและตัวหาร');
   if(k.table==='s_ageing'){
    const parts=[r.result1,r.result2,r.result3];
@@ -95,7 +94,7 @@ export function reviewItem(k,data,units,year,period){
   }
   if(k.quarter_aliases&&['result','target'].some(f=>r[f+'q'+q]!=null&&+r[f+'q'+q]!==+r[f+q]))return wait('ข้อมูลไตรมาสสองชุดไม่ตรงกัน');
   const rn=pairs.reduce((s,p)=>s+Number(p[0]),0),rd=pairs.reduce((s,p)=>s+Number(p[1]),0);
-  if(k.table==='s_epi_complete'&&period==='all'&&(rn!==+r.result||rd!==+r.target))return wait('ยอดรายเดือนไม่ตรงยอดสะสม');
+  if(['s_epi_complete','s_postnatal'].includes(k.table)&&period==='all'&&(rn!==+r.result||rd!==+r.target))return wait('ยอดรายเดือนไม่ตรงยอดสะสม');
   n+=rn;d+=rd;seen.add(code);
  }
  base.complete=seen.size;

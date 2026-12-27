@@ -36,13 +36,13 @@ function reviewRow(r){
  <summary><span class="ar-title">${e(preciseNames[k.table]??k.name)}<small>${e(k.category)} · ${e(r.cycle||'รอเทียบรอบ')}</small></span>
  <span class="ar-value">${d?ratio(value):'—'}<small>${counts}</small></span>
  <span class="ar-goal">${e(r.goal)}${track}</span>
- <span class="ar-effect"><b>${names[status]}</b><small>${e(note)}${small?' · ข้อมูลน้อย':''}${d&&r.pendingDefinition?' · นิยาม HDC รอยืนยัน':''}${caution}</small></span>
+ <span class="ar-effect"><b>${names[status]}</b><small>${e(note)}${small?' · ข้อมูลน้อย':''}${d&&r.pendingDefinition?' · นิยาม HDC รอยืนยัน':''}${d&&k.table==='s_postnatal'?' · เกณฑ์รอบ 12 เดือน':''}${caution}</small></span>
  <span class="ar-chevron" aria-hidden="true">⌄</span></summary>
  <div class="ar-extra"><div><strong>วิธีอ่านผล</strong><p>${e(fields||reason)}${fields&&!reason?' × 100':''}</p>
  ${d?'<p>รวมตัวตั้งและตัวหารจาก '+r.complete+' หน่วยก่อนคิดร้อยละ'+(source?' · วันที่ต้นทาง '+e(source):'')+'</p>':''}
  ${k.table==='s_ht_screen_follow'&&fields?'<p>รายงานเดียวกันมีทั้งสูตร F1 และ F5 จึงพักผลนี้ไว้จนยืนยันประชากรเป้าหมาย</p>':''}
  ${/^s_epi/.test(k.table)&&fields?'<p>รวมเด็กตามเดือนที่ครบอายุในรอบที่เลือก (MM คือเดือน)</p>':''}
- ${k.table==='s_ferrous6_5'&&fields?'<p>ใช้ช่องรายไตรมาสจาก J-Report สำหรับหน้านี้เท่านั้น</p>':''}
+ ${k.table==='s_postnatal'&&fields?'<p>รวมยอดรายเดือนในรอบที่เลือก (MM คือเดือน) เกณฑ์ 85% กำหนดสำหรับรอบ 12 เดือน ผลรายไตรมาสใช้ติดตามความก้าวหน้า</p>':''}
  </div><div><strong>แหล่งอ้างอิง</strong><p>J-Report 4.57.0 · ${e(k.table)}</p><code>${e(k.report_id)}</code></div></div>
  </details>`;
 }
