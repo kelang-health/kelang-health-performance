@@ -1,6 +1,7 @@
 import {runtime} from '../../config/runtime.js';
 import {request} from '../request.js';
 import {normalizeCode,sourceDate} from '../../utils/core.js';
+import {areaExtras} from '../../utils/province.js';
 const memory=new Map();const inflight=new Map();let snapshotPromise;
 function loadSnapshot(options={}){if(!snapshotPromise){const pending=request(new URL('../../../data/hdc-snapshot.json',import.meta.url),options);snapshotPromise=pending;pending.catch(()=>{if(snapshotPromise===pending)snapshotPromise=undefined;});}return snapshotPromise;}
 function cached(key){if(memory.has(key))return memory.get(key);try{return JSON.parse(localStorage.getItem(key)??'null');}catch{return null;}}
@@ -22,10 +23,10 @@ export async function fetchHdc(kpi,year,facilities,force=false,live=false,source
     const page=Array.isArray(decoded)?decoded:decoded.data;if(!Array.isArray(page))throw new Error('HDC ส่งโครงสร้างข้อมูลที่ระบบอ่านไม่ได้');rows.push(...page);expected=Number(decoded.total??rows.length);if(page.length<10000||rows.length>=expected)break;
    }
    if(expected!==null&&rows.length<expected)throw new Error('ข้อมูล HDC ยังไม่ครบตามจำนวนต้นทาง');
-   const allowed=new Set(facilities.map(f=>f.facility_code));rows=rows.filter(r=>allowed.has(normalizeCode(r.hospcode))&&(sourceRows||!kpi.report_id||r.id===kpi.report_id));
+   const allowed=new Set(facilities.map(f=>f.facility_code));const extras=sourceRows?{}:areaExtras(rows,kpi,year,r=>allowed.has(normalizeCode(r.hospcode)));rows=rows.filter(r=>allowed.has(normalizeCode(r.hospcode))&&(sourceRows||!kpi.report_id||r.id===kpi.report_id));
    if(!sourceRows&&!kpi.report_id&&new Set(rows.map(r=>r.id).filter(Boolean)).size>1)throw new Error('ตาราง HDC มีหลายรายงาน ต้องยืนยันรหัสรายงานก่อนรวมยอด');
    const duplicateRows=[];const seen=new Map();for(const r of rows){const id=`${r.id}|${r.hospcode}|${r.areacode}|${r.yymm??''}`;if(!sourceRows&&seen.has(id)){duplicateRows.push(id);throw new Error('HDC มีแถวซ้ำในหน่วยบริการ/พื้นที่ ต้องตรวจสอบก่อนรวมยอด');}seen.set(id,r);}
-   const result={rows,year:+year,table:kpi.table,fetched_at:new Date().toISOString(),source_date:sourceDate(rows),stale:false,error:null,duplicate_rows:duplicateRows};remember(key,result);return result;
+   const result={rows,year:+year,table:kpi.table,fetched_at:new Date().toISOString(),source_date:sourceDate(rows),stale:false,error:null,duplicate_rows:duplicateRows,...extras};remember(key,result);return result;
  }catch(e){
    if(previous)return {...previous,stale:true,error:e.message,from_cache:true};
    if(typeof window!=='undefined')try{const snapshot=await loadSnapshot();const available=snapshot.datasets?.[`${kpi.table}|${year}`];if(available)return {...available,stale:true,error:e.message,from_cache:true};}catch{}

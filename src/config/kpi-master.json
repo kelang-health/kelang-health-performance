@@ -339,7 +339,22 @@
       "scope": "AREA",
       "direction": "HIGHER_BETTER",
       "target": null
-    }
+    },
+    "age_reports": [
+      {
+        "age": 2,
+        "report_id": "35f4a8d465e6e1edc05f3d8ab658c551"
+      },
+      {
+        "age": 3,
+        "report_id": "d1fe173d08e959397adf34b1d77e88d7"
+      },
+      {
+        "age": 5,
+        "report_id": "f033ab37c30201f73f142449d037028d",
+        "definition_pending": true
+      }
+    ]
   },
   {
     "kpi_id": "S_ANC5INSUR",

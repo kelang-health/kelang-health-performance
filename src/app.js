@@ -13,7 +13,9 @@ import {runChart} from './charts/kpi-run.js';
 import {isRate,isSmallSample,wilson95,intervalCrossesTarget} from './utils/kpi-statistics.js';
 import {min_denominator} from './config/kpi-policy.js';
 import {kpiFunnel} from './charts/kpi-funnel.js';
-import {areaBars} from './charts/area-bars.js?v=1.175';
+import {provinceResult} from './utils/province.js?v=1.176';
+import {provinceTable} from './views/area-province.js?v=1.176';
+import {areaBars} from './charts/area-bars.js?v=1.176';
 import {gapToTarget,prioritizeGaps} from './utils/kpi-gap.js';
 import {ncdStageTable,ncdStageExport} from './views/ncd-stages.js?v=1.126';
 import {manageMenu,sessionIdentity,renderSessionIdentity} from './views/manage-ui.js';
@@ -37,7 +39,7 @@ import {unitsView,parseUnitHash} from './units/units.js';
 import {personnelView,mountPersonnel,unitPersonnel} from './personnel/personnel.js';
 import {closeSidebar} from './sidebar.js?v=1.116';
 import {publicationKey,publicationSetting,dataStatus,shouldPublish} from './utils/kpi-publication.js';
-import {release,credit} from './config/release.js?v=1.175';
+import {release,credit} from './config/release.js?v=1.176';
 import {runtime} from './config/runtime.js';
 import {request} from './api/request.js';
 import {loadProfile,rest,readAll,login,logout,currentSession,refreshSession,onSession} from './api/supabase/client.js';
@@ -202,6 +204,54 @@ function overview(){
  const finance=stat('แผนเงินที่ยืนยันแล้ว',fmt(totals.budget,2),'บาท • ปี '+state.year,false,'','wallet')+stat('เบิกจ่ายสะสม',fmt(totals.finance,2),'บาท • ตามช่วงเวลาที่เลือก',false,overviewProgress('เบิกจ่ายสะสมเทียบกับแผนเงินที่ยืนยันแล้ว',totals.finance,totals.budget),'wallet');
  return `<nav class="overview-links" aria-label="ทางลัด"><a href="#heatmap">ตารางตัวชี้วัด</a><a href="#units">ดูรายหน่วย</a><a href="#quality">ตรวจข้อมูลขาด</a><a href="#guide">วิธีอ่านข้อมูล</a></nav>${list.length?`<div class="grid stats overview-primary-stats">${kpiCard+stat('KPI ต้องเร่ง',counts.fail,'รวมตัวที่ยังไม่ถึงเป้า',false,'','alert','stat-attention')}</div>`:''}<section class="overview-service-panel" aria-labelledby="overview-service-title"><div class="overview-service-heading"><div><span class="eyebrow">SERVICE OVERVIEW</span><h2 id="overview-service-title">ภาพรวมหน่วยบริการ</h2><p>ข้อมูลหน่วยบริการ ประชากร และทรัพยากรในพื้นที่</p></div><span class="overview-year">ปีงบประมาณ ${state.year}</span></div><div class="grid stats overview-primary-stats">${cards}</div><div class="grid stats overview-secondary-stats">${metrics}</div></section><div class="grid two-columns">${populationPanel(population,source)}${panel('งบประมาณและการเบิกจ่าย',`<div class="grid half-columns">${finance}</div><p class="subtle">${e(financeNotice(totals))}</p><a href="#finance">ดูการเงินรายเดือน →</a>`)}</div>${list.length?priorityPanel(list)+overviewKpiGroups(list,kpiCards,state.category):'<p>ยังไม่กำหนดตัวชี้วัดหลักสำหรับหน้าภาพรวม</p>'}<p class="link-row"><a href="#area">ผลงานพื้นที่</a><a href="#service">ผลงานบริการ</a><a href="#heatmap">ตัวชี้วัดทุกหมวด</a></p>`;
 }
+// J-Report pcHdcSpecs marks these exact reports as annual, not quarterly.
+const annualReports=new Map([['s_dm_screen_risk','323a75335033c5976566d99f5ad53b33'],['s_ht_screen_risk','6833128a5d76a6afcae3e4a6af0e718c'],['s_dm_control','137a726340e4dfde7bbbc5d8aeee3ac3'],['s_ht_control','2e3813337b6b5377c2f68affe247d5f9'],['s_ht_screen_follow','b57439ff27302ade8c38d1dd189644a4'],['s_aged9','aa86b13e8cb60cae6c3216b7e3e5f151']]);
+function provincePanels(settings){
+ const shown=yearKpis().filter(k=>k.scope==='AREA'&&publicationSetting(settings,k.kpi_id,state.year).mode!=='hide');
+ const units=state.facilities.filter(f=>f.active&&f.area_unit&&(state.facility==='all'||f.facility_code===state.facility));
+ const ownLabel=state.facility==='all'?'รวม '+units.length+' หน่วย':units[0]?.short_name??'';
+ if(!units.length)return '';
+ const item=(kpi,dataset,period,note='')=>{
+  const results=kpi.dose?mmrResults(dataset,kpi,units,state.year,period):facilityResults(dataset?.rows??[],kpi,units,period);
+  return {kpi,note,units:results,own:organization(results,kpi),province:provinceResult(dataset,kpi,period,state.year)};
+ };
+ const raw=id=>state.kpis.find(k=>k.kpi_id===id);
+ const options={ownLabel,criterion:k=>k.pendingDefinition?'รอตรวจนิยาม ยังไม่ประเมิน':criterion(k),badge};
+ const count=items=>Math.max(0,...items.map(i=>i.province?.units??0));
+ const scopeNote=n=>n?`จังหวัดรวมทุกหน่วยบริการในลำปางที่มีข้อมูล ${n} แห่ง รวมหน่วยของเทศบาลด้วย • `:'ยังไม่มียอดจังหวัดในชุดข้อมูลที่เผยแพร่ จะแสดงหลังรอบดึง HDC ถัดไป • ';
+ const reference='ใช้อ้างอิงเท่านั้น การผ่านหรือไม่ผ่านยึดเกณฑ์ใต้ชื่อตัวชี้วัด';
+ const inCategory=k=>state.category==='all'||k.category===state.category;
+ let html='';
+ const general=groupHdcReports(shown.filter(k=>inCategory(k)&&!/^s_epi/.test(k.table)&&k.unit==='%')).map(({label,reports})=>({label,items:reports.map(k=>{
+  const yearly=state.period!=='all'&&annualReports.get(k.table)===k.report_id;
+  return item(k,state.hdc[k.kpi_id],yearly?'all':state.period,yearly?'ผลรายปี':'');
+ }).filter(i=>Number.isFinite(i.own.value)||Number.isFinite(i.province?.value))})).filter(g=>g.items.length);
+ const generalItems=general.flatMap(g=>g.items);
+ if(generalItems.length)html+=panel('เทียบผลงานกับภาพรวมจังหวัด',provinceTable(general,options),scopeNote(count(generalItems))+reference);
+ if(['all','แม่และเด็ก','วัคซีนเด็ก'].includes(state.category)){
+  const byTable=new Map(shown.map(k=>[k.table,k]));
+  const complete=byTable.get('s_epi_complete');
+  const ageItem=age=>{
+   if(!complete)return [];
+   if(age===1)return [item(complete,state.hdc[complete.kpi_id],state.period)];
+   const source=raw(complete.kpi_id),report=source.age_reports?.find(r=>r.age===age);
+   if(!report)return [];
+   const base={...source,kpi_id:source.kpi_id+'_'+age,name:`วัคซีนครบตามเกณฑ์ เด็กอายุ ${age} ปี`,report_id:report.report_id,target:null,assessmentUnavailable:true};
+   const k=report.definition_pending?{...base,pendingDefinition:true}:heatmapKpi(base,state.year,state.period);
+   return [item(k,state.hdc[complete.kpi_id]?.ages?.[age],state.period)];
+  };
+  const single=table=>{const k=byTable.get(table);return k?[item(k,state.hdc[k.kpi_id],state.period)]:[];};
+  const dose=table=>{const k=byTable.get(table);return k?ageRows([raw(k.kpi_id)],state.year).filter(r=>r.dose).map(r=>item(r,doseData(r),state.period)):[];};
+  const groups=[
+   {label:'เด็กอายุครบ 1 ปี',items:[...ageItem(1),...dose('s_epi_complete')]},
+   {label:'เด็กอายุครบ 2 ปี',items:[...ageItem(2),...single('s_epi2'),...dose('s_epi2')]},
+   {label:'เด็กอายุครบ 3 ปี',items:[...ageItem(3),...single('s_epi3')]},
+   {label:'เด็กอายุครบ 5 ปี',items:[...ageItem(5),...single('s_epi5')]}
+  ].filter(g=>g.items.length);
+  if(groups.length)html+=panel('ความครอบคลุมวัคซีนตามกลุ่มอายุ',provinceTable(groups,options),scopeNote(count(groups.flatMap(g=>g.items)))+reference+' • รายการเพิ่มในตารางนี้ไม่นับรวมในสรุปผ่านเกณฑ์ด้านบน');
+ }
+ return html;
+}
 function areaPerformance(){
  const unit=state.facilities.find(f=>f.facility_code===state.facility)?.facility_name??'รวมหน่วยพื้นที่ที่เข้าเกณฑ์';
  const context=`ปีงบประมาณ ${state.year} • ${$('period').selectedOptions[0]?.text??''} • ${unit}`;
@@ -226,15 +276,15 @@ function areaPerformance(){
   summary+=panel('โภชนาการเด็ก 0–5 ปี รายไตรมาส',table(['ตัวชี้วัด','เกณฑ์','ไตรมาส 1','ไตรมาส 2','ไตรมาส 3','ไตรมาส 4'],rows),'เลือกไตรมาสเพื่อประเมินรายหน่วย • ยอดสะสมทั้งปีนับครั้ง เด็กคนเดิมอาจได้รับการประเมินหลายครั้ง');
  }
  if(state.period!=='all'&&!state.profile.errors.some(r=>r.table==='hp_settings')){
-  // J-Report pcHdcSpecs marks these exact reports as annual, not quarterly.
-  const annualReports=new Map([['s_dm_screen_risk','323a75335033c5976566d99f5ad53b33'],['s_ht_screen_risk','6833128a5d76a6afcae3e4a6af0e718c'],['s_dm_control','137a726340e4dfde7bbbc5d8aeee3ac3'],['s_ht_control','2e3813337b6b5377c2f68affe247d5f9'],['s_ht_screen_follow','b57439ff27302ade8c38d1dd189644a4'],['s_aged9','aa86b13e8cb60cae6c3216b7e3e5f151']]);
   const annual=visible.filter(k=>annualReports.get(k.table)===k.report_id);
   if(annual.length){
    const rows=annual.map(k=>{const response=state.hdc[k.kpi_id];const units=facilityResults(response?.rows??[],k,state.facilities,'all').filter(r=>state.facility==='all'||r.facility.facility_code===state.facility);const a=organization(units,k);return [e(k.name),e(valueLabel(a.value,k)),fmt(a.numerator),fmt(a.denominator),a.complete+'/'+a.expected,e(response?.error?'ข้อมูลเดิม • '+response.error:'รายปี HDC')];});
    summary+=panel('ข้อมูลอ้างอิงรายปีจาก HDC',table(['ตัวชี้วัด','ผลงานรายปี','ตัวตั้ง','ตัวหาร','หน่วยที่มีผล','สถานะ'],rows),'รายงานเหล่านี้ใน J-Report เป็นข้อมูลรายปี จึงแสดงแยกเพื่ออ้างอิง ไม่ใช้แทนผลไตรมาสที่เลือก');
   }
  }
- return summary+(kpis().length?performance():'');
+ const settingsFailed=state.profile.errors.some(r=>r.table==='hp_settings');
+ const provinces=settingsFailed||!Object.keys(state.hdc).length?'':provincePanels(settings);
+ return summary+provinces+(kpis().length?performance():'');
 }
 function intervalLabel(record,kpi){
  const interval=isRate(kpi)?wilson95(record.numerator,record.denominator):null;
@@ -248,7 +298,7 @@ function performance(){
  const a=aggregate(k);
  const allUnits=facilityResults(state.hdc[k.kpi_id]?.rows??[],k,state.facilities,state.period);
  const benchmark=organization(allUnits,k);
- const chart=state.route==='area'?areaBars(allUnits,k):kpiFunnel(allUnits,benchmark,k);
+ const chart=state.route==='area'?areaBars(allUnits,k,k.unit==='%'?[{facility:{short_name:'รวม '+benchmark.expected+' หน่วย'},value:benchmark.value,kind:'total'},{facility:{short_name:'จังหวัดลำปาง'},value:provinceResult(state.hdc[k.kpi_id],k,state.period,state.year)?.value??null,kind:'province'}]:[]):kpiFunnel(allUnits,benchmark,k);
  return panel('เลือกตัวชี้วัด',`<div class="controls">${kpiSelect()}</div>`)+
   `<div class="grid stats">${stat('ผลงานรวม',valueLabel(a.value,k),a.partial?'ข้อมูลไม่ครบทุกหน่วย':'',true)}${stat('ตัวตั้ง',fmt(a.numerator))}${stat('ตัวหาร',fmt(a.denominator))}${stat('เป้าหมาย',targetLabel(k),state.route==='area'?criterion(k):'')}</div>`+
   (chart?(state.route==='area'?panel('ผลงานรายหน่วยบริการ',chart,`${criterion(k)} • เปรียบเทียบหน่วยพื้นที่ที่เข้าเกณฑ์ทั้งหมด`):panel('ความไม่แน่นอนของผลงานรายหน่วย',chart,`ขอบเขต ${k.scope} • ตัวหารต่ำกว่า ${min_denominator} แสดงข้อมูลน้อย • ค่าองค์กรรวมหน่วยที่มีข้อมูลในขอบเขต`)):'')+
@@ -855,5 +905,5 @@ window.addEventListener('hashchange',navigate);
 document.addEventListener('submit',async event=>{if(event.target.id!=='main-year-form')return;event.preventDefault();const form=event.target,button=form.querySelector('button[type=submit]');button.disabled=true;try{if(!admin())throw new Error('เฉพาะ ADMIN');const input=new FormData(form).get('year');const year=input===''?null:Number(input);if(year!==null&&![2568,2569,2570].includes(year))throw new Error('ปีงบประมาณไม่ถูกต้อง');const existing=await rest('hp_settings','setting_key=eq.'+mainYearKey);const row={setting_key:mainYearKey,category:'display',value:{year}};if(existing.length)await rest('hp_settings','setting_key=eq.'+mainYearKey,'PATCH',{value:row.value});else try{await rest('hp_settings','','POST',row);}catch(error){if(error.status!==409)throw error;await rest('hp_settings','setting_key=eq.'+mainYearKey,'PATCH',{value:row.value});}state.mainYearNotice='บันทึกแล้ว มีผลเป็นปีเริ่มต้นเมื่อเปิดเว็บใหม่';await reloadProfile();}catch(error){form.querySelector('#main-year-notice').textContent='บันทึกไม่สำเร็จ: '+error.message;}finally{button.disabled=false;}});
 
 try{
- const [facilitiesMaster,kpiMaster,inventory]=await Promise.all([request(new URL('./config/facilities.json',import.meta.url)),request(new URL('./config/kpi-master.json?v=1.141',import.meta.url)),request(new URL('./config/report-inventory.json',import.meta.url))]);state.facilities=facilitiesMaster;state.kpis=kpiMaster;state.inventory=inventory;state.selected=new Set(facilitiesMaster.map(f=>f.facility_code));$('navigation').innerHTML=routes.filter(r=>r[0]!=='profile').map(([id,iconName,label])=>`<a href="#${id}"><span class="nav-icon">${icon(iconName)}</span>${e(label)}</a>`).join('');fiscalMonths.forEach((m,i)=>$('period').add(new Option(monthNames[i],String(m))));[...new Set(kpiMaster.map(k=>k.category))].forEach(c=>$('category').add(new Option(c,c)));navigate();await load();if(mustChangePassword())openRequiredPasswordChange();
+ const [facilitiesMaster,kpiMaster,inventory]=await Promise.all([request(new URL('./config/facilities.json',import.meta.url)),request(new URL('./config/kpi-master.json?v=1.176',import.meta.url)),request(new URL('./config/report-inventory.json',import.meta.url))]);state.facilities=facilitiesMaster;state.kpis=kpiMaster;state.inventory=inventory;state.selected=new Set(facilitiesMaster.map(f=>f.facility_code));$('navigation').innerHTML=routes.filter(r=>r[0]!=='profile').map(([id,iconName,label])=>`<a href="#${id}"><span class="nav-icon">${icon(iconName)}</span>${e(label)}</a>`).join('');fiscalMonths.forEach((m,i)=>$('period').add(new Option(monthNames[i],String(m))));[...new Set(kpiMaster.map(k=>k.category))].forEach(c=>$('category').add(new Option(c,c)));navigate();await load();if(mustChangePassword())openRequiredPasswordChange();
 }catch(error){$('view').innerHTML=`<div class="notice error">ไม่สามารถเริ่มระบบ: ${e(error.message)}</div>`;}

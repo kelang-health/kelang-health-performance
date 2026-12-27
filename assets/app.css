@@ -483,3 +483,8 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
  #khp-transfer-print .watermark{position:fixed;top:44%;width:100%;transform:rotate(-18deg);opacity:.08;font-size:35pt;text-align:center;z-index:10}
  #khp-transfer-print .appendix{break-before:page}
 }
+
+/* Province comparison on the area page */
+.area-bar-total{border-top:1px solid var(--line);padding-top:13px;font-weight:600}.area-bar-total .area-bar-fill{background:#174f58}.area-bar-province{font-weight:600}.area-bar-province .area-bar-fill{background:#b5762a}
+.province-table th[scope=row]{min-width:190px;text-align:left;font-weight:600;white-space:normal}.province-table td{white-space:nowrap;vertical-align:top}.province-table .province-group th{background:var(--bg);color:var(--ink);text-align:left}.province-table .province-own{background:#eef6f4}.province-table .province-total{background:#fbf4ea}
+.province-table th,.province-table td{padding:9px 8px}@media(max-width:600px){.province-table th[scope=row]{min-width:120px;max-width:130px}.province-table .badge{white-space:normal}}
