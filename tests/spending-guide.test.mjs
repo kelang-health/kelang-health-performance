@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {monthStarted,firstOpenMonth,projection,overPlan,usedShare,yearTotals,ceilings,isDetail,planNotes} from '../src/staff/spending/guide.js';
+import {monthStarted,firstOpenMonth,projection,overPlan,usedShare,yearTotals,ceilings,isDetail,planNotes,hasConfirmedLine,withConfirmedLine} from '../src/staff/spending/guide.js';
 import {guardNumberInputs} from '../src/utils/number-input.js';
 
 const report=(period,status,amounts)=>({period,status,payload:{amounts}});
@@ -60,4 +60,28 @@ test('plan notes skip groups without a budget and name the limit used instead',(
   source_issues:[{group:'6',message:'a'},{group:'8',message:'b'},{group:'7',message:'c'},{group:'8',message:'d',difference:5}]};
  assert.deepEqual(planNotes(plan).map(n=>[n.group,n.message,n.limits.map(l=>l.code)]),[['6','a',['6.2']],['7','c',[]],['8','d',[]]]);
  assert.deepEqual(planNotes({groups:[]}),[]);
+});
+
+const sourcePlan=()=>({id:'plan',facility_code:'06120',fiscal_year:2570,period:0,revision:2,payload:{annual:613400,groups:[{id:'5',annual:613400,rows:[
+ {id:'m',main:true,input:false,annual:613400},{id:'r40',input:true,label:'5.9',annual:603200},
+ {id:'r41',input:true,code:'5.10',label:'5.10',annual:12000,source_cells:{Q:12000,K:10200}}]}],
+ source_issues:[{group:'5',kind:'difference',message:'ต่าง',difference:1800},{group:'7',message:'อื่น'}]}});
+const ownerProof={unit:'06120',year:2570,revision:2,line:'r41',source:12000,verified:10200};
+test('a confirmed line replaces the source amount on screen only',()=>{
+ const row=sourcePlan(),shown=withConfirmedLine(row,ownerProof),line=shown.payload.groups[0].rows[2];
+ assert.deepEqual([line.annual,line.sourceAnnual],[10200,12000]);
+ assert.deepEqual([shown.id,shown.revision,shown.payload.annual,shown.payload.groups[0].annual],['plan',2,613400,613400]);
+ assert.deepEqual(shown.payload.source_issues.map(x=>x.group),['7']);
+ assert.deepEqual(row,sourcePlan(),'the loaded plan is not changed');
+ const [g]=projection(shown.payload.groups,[],12,{r41:'10200.50'});
+ assert.deepEqual(overPlan([g]),[{label:'5.10',amount:.5}]);
+ assert.deepEqual([hasConfirmedLine('06120',2570),hasConfirmedLine('06120',2571),hasConfirmedLine('06118',2570)],[true,false,false]);
+});
+test('the source plan stays when the confirmation does not match it exactly',()=>{
+ const edited=change=>{const row=sourcePlan();change(row,row.payload.groups[0].rows);return row;};
+ for(const proof of [undefined,null,{},{...ownerProof,unit:'06118'},{...ownerProof,year:2569},{...ownerProof,revision:3},{...ownerProof,line:'r99'},{...ownerProof,line:'m'},{...ownerProof,source:11000},{...ownerProof,verified:10000},{...ownerProof,verified:'10200'}]){
+  const row=sourcePlan();assert.equal(withConfirmedLine(row,proof),row,JSON.stringify(proof));
+ }
+ for(const row of [edited(r=>{r.revision=3;}),edited(r=>{r.facility_code='06119';}),edited((r,x)=>{x[2].annual=10200;}),edited((r,x)=>{x[1].annual=603300;}),edited((r,x)=>{x[1].annual=null;}),edited((r,x)=>{delete x[2].source_cells;})])
+  assert.equal(withConfirmedLine(row,ownerProof),row);
 });
