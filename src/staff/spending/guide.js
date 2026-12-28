@@ -34,6 +34,21 @@ export function planNotes(plan){
  });
 }
 
+// The owner confirmed one line of a source plan at another amount (hp_transfer_base.r41_confirmation).
+// Show that amount only while the plan is still the one it was confirmed against and the group then
+// adds up; otherwise the source plan stays as it is, with its note. The stored plan is never changed.
+export const hasConfirmedLine=(code,year)=>code==='06120'&&+year===2570;
+export function withConfirmedLine(row,proof){
+ const plan=row?.payload,same=proof&&hasConfirmedLine(row?.facility_code,row?.fiscal_year)&&proof.unit===row.facility_code&&
+  proof.year===+row.fiscal_year&&proof.revision===+row.revision&&Number.isFinite(proof.verified)&&proof.verified>=0;
+ const group=same&&plan.groups.find(g=>g.rows.some(r=>r.id===proof.line)),line=group&&group.rows.find(r=>r.id===proof.line);
+ if(!line?.input||line.annual!==proof.source||line.source_cells?.Q!==proof.source||line.source_cells?.K!==proof.verified)return row;
+ const rows=group.rows.map(r=>r===line?{...r,annual:proof.verified,sourceAnnual:proof.source}:r),items=rows.filter(r=>r.input);
+ if(!items.every(r=>Number.isFinite(r.annual))||round(items.reduce((s,r)=>s+r.annual,0))!==group.annual)return row;
+ return {...row,payload:{...plan,groups:plan.groups.map(g=>g===group?{...g,rows}:g),
+  source_issues:(plan.source_issues??[]).filter(x=>!(String(x.group)===String(group.id)&&x.difference!==undefined))}};
+}
+
 // What the figures become if this month's entries are confirmed as typed.
 export function projection(groups,rows,month,draft){
  const others=rows.filter(r=>+r.period!==+month);

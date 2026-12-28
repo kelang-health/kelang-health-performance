@@ -32,7 +32,7 @@ import {groupHdcReports, mergeHdcReports, reportHash} from './utils/hdc-report-n
 import {renderHdcReports} from './views/hdc-reports.js?v=1.179';
 import {createAnnualEntry} from './annual-entry/controller.js?v=1.181';
 import {createSpendingHistory} from './spending-history/controller.js';
-import {createSpendingController} from './staff/spending/controller.js?v=1.185';
+import {createSpendingController} from './staff/spending/controller.js?v=1.186';
 import {cloudExchange} from './staff/exchange-cloud.js';
 import {createLeaveController} from './staff/leave/controller.js';
 import {assertReadyDocument,expectedDocumentRevision,documentListFields,checkNewAnnualDocument,staffDocumentSaveError} from './staff/document-workflow.js';
@@ -47,7 +47,7 @@ import {closeSidebar} from './sidebar.js?v=1.116';
 import {groupRoutes} from './config/navigation.js?v=1.182';
 import {statusTone} from './utils/status-tone.js?v=1.182';
 import {publicationKey,publicationSetting,dataStatus,shouldPublish} from './utils/kpi-publication.js';
-import {release,credit} from './config/release.js?v=1.185';
+import {release,credit} from './config/release.js?v=1.186';
 import {runtime} from './config/runtime.js';
 import {request} from './api/request.js';
 import {loadProfile,rest,readAll,login,logout,currentSession,refreshSession,onSession} from './api/supabase/client.js';

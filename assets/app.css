@@ -537,6 +537,7 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
 .spending-actions{position:sticky;bottom:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0;padding:12px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 -4px 16px #123e431f}
 .spending-actions-total{margin-right:auto;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.spending-actions{gap:8px;padding:10px}.spending-actions-total{flex:1 0 100%}.spending-actions button{flex:1 1 auto;padding-inline:8px}}
+.spending-source{display:block;color:var(--muted);white-space:nowrap}
 .spending-year td:first-child,.spending-year th:first-child{position:sticky;left:0;background:var(--surface)}
 .spending-year .spending-heading td:first-child{background:#f8fafc}
 .eye-mode .spending-year .spending-heading td:first-child{background:var(--surface)}
