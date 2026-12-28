@@ -10,6 +10,30 @@ export function firstOpenMonth(rows,year,today){
  return months.find(m=>!confirmed(rows,m))??months.at(-1);
 }
 
+// Some plans give one amount to a heading (6.2) and none to the lines under it (6.2.1, 6.2.2).
+// The heading's amount is then the only limit those lines have, so it is followed as a line of its own.
+export function ceilings(group){
+ return group.rows.filter(r=>!r.input&&!r.main&&r.code&&r.annual>0).map(r=>({
+  id:r.id,code:r.code,label:r.label,annual:r.annual,
+  ids:group.rows.filter(x=>x.input&&x.code?.startsWith(r.code+'.')).map(x=>x.id)
+ })).filter(c=>c.ids.length);
+}
+// "(1) …" rows that only describe the line above them, where the amount itself is entered.
+export function isDetail(group,row){
+ if(row.input||row.main||row.code||!/^\(\d+\)/.test(row.label??''))return false;
+ return !!group.rows.slice(0,group.rows.indexOf(row)).findLast(r=>r.code)?.input;
+}
+// Notes about the source plan that still matter: a group with no budget has nothing to allocate.
+export function planNotes(plan){
+ return (plan.source_issues??[]).flatMap(x=>{
+  const g=plan.groups.find(g=>String(g.id)===String(x.group)),own=x.difference===undefined;
+  if(own&&g&&!g.annual)return [];
+  const limits=own&&g?ceilings(g):[],covered=new Set(limits.flatMap(c=>c.ids));
+  const open=g?g.rows.filter(r=>r.input&&r.annual===null):[];
+  return [{...x,limits:open.length&&open.every(r=>covered.has(r.id))?limits.filter(c=>open.some(r=>c.ids.includes(r.id))):[]}];
+ });
+}
+
 // What the figures become if this month's entries are confirmed as typed.
 export function projection(groups,rows,month,draft){
  const others=rows.filter(r=>+r.period!==+month);
@@ -19,7 +43,11 @@ export function projection(groups,rows,month,draft){
    return {id:r.id,label:r.label,annual:r.annual,over:over(spent,r.annual)};
   });
   const ids=items.map(i=>i.id),current=total(draft,ids),spent=round(cumulative(others,month,ids)+current);
-  return {id:g.id,label:g.label,current,spent,over:over(spent,g.annual),items};
+  const limits=ceilings(g).map(c=>{
+   const now=total(draft,c.ids),used=round(cumulative(others,month,c.ids)+now);
+   return {id:c.id,label:c.label,annual:c.annual,current:now,spent:used,over:over(used,c.annual)};
+  });
+  return {id:g.id,label:g.label,current,spent,over:over(spent,g.annual),limits,items};
  });
 }
 const round=n=>Math.round(n*100)/100;
@@ -28,7 +56,7 @@ const over=(spent,annual)=>Number.isFinite(annual)&&spent>annual?round(spent-ann
 export function overPlan(projected){
  return projected.flatMap(g=>[
   ...(g.over?[{label:'หมวด '+g.id+'. '+g.label,amount:g.over}]:[]),
-  ...g.items.filter(i=>i.over).map(i=>({label:i.label,amount:i.over}))
+  ...[...g.limits,...g.items].filter(i=>i.over).map(i=>({label:i.label,amount:i.over}))
  ]);
 }
 
