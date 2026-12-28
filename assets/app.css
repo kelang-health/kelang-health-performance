@@ -541,9 +541,10 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
 .spending-year .spending-heading td:first-child{background:#f8fafc}
 .eye-mode .spending-year .spending-heading td:first-child{background:var(--surface)}
 @media(max-width:600px){
- .spending-panel .spending-year td:first-child{min-width:140px;max-width:140px}
+ .spending-panel .spending-year :is(th,td){padding-inline:6px}
+ .spending-panel .spending-year :is(th,td):first-child{min-width:112px;max-width:112px;white-space:normal}
  .spending-entry,.spending-entry tbody{display:block}
- .spending-entry thead,.spending-entry .spending-heading td:not(:first-child){display:none}
+ .spending-entry thead,.spending-entry .spending-heading:not(.spending-limit) td:not(:first-child){display:none}
  .spending-entry tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;padding:14px 12px;border-bottom:1px solid var(--line)}
  .spending-panel .spending-entry td{display:flex;justify-content:space-between;gap:8px;padding:0;border:0;min-width:0;max-width:none;font-size:.9286rem}
  .spending-panel .spending-entry td:first-child{grid-column:1/-1;font-weight:600;font-size:1rem}
@@ -552,3 +553,13 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
  .spending-pay .spending-over{flex:1 0 100%;text-align:right}
 }
 .spending-entry input{scroll-margin:90px 0 130px}
+.spending-limit .spending-pay .spending-over{text-align:right}
+@media(max-width:600px){
+ .stack-table,.stack-table tbody{display:block;min-width:0;width:100%}
+ .stack-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .stack-table tr{display:block;padding:14px 0;border-bottom:1px solid var(--line)}
+ .stack-table td{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:5px 0;border:0;min-width:0;white-space:normal;text-align:right}
+ .stack-table td::before{content:attr(data-label);color:var(--muted);text-align:left}
+ .stack-table td:first-child{display:block;text-align:left;font-weight:600}
+ .stack-table td:first-child::before{content:none}
+}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {monthStarted,firstOpenMonth,projection,overPlan,usedShare,yearTotals} from '../src/staff/spending/guide.js';
+import {monthStarted,firstOpenMonth,projection,overPlan,usedShare,yearTotals,ceilings,isDetail,planNotes} from '../src/staff/spending/guide.js';
 import {guardNumberInputs} from '../src/utils/number-input.js';
 
 const report=(period,status,amounts)=>({period,status,payload:{amounts}});
@@ -34,4 +34,30 @@ test('scrolling never changes a focused number box',()=>{
  on.wheel({target:input});assert.equal(blurred,0);
  root.activeElement=input;on.wheel({target:input});assert.equal(blurred,1);
  let stopped=0;on.keydown({key:'ArrowUp',target:input,preventDefault:()=>stopped++});on.keydown({key:'5',target:input,preventDefault:()=>stopped++});assert.equal(stopped,1);
+});
+const staffGroup={id:'6',label:'ใช้สอย',annual:300,rows:[
+ {id:'m',code:'6',main:true,input:false,label:'ค่าใช้สอย',annual:null},
+ {id:'x',code:'6.1',input:true,label:'6.1 ทั่วไป',annual:100},
+ {id:'p',code:'6.2',input:false,label:'6.2 จ้างเหมา',annual:200},
+ {id:'s1',code:'6.2.1',input:true,label:'6.2.1 ก',annual:null},
+ {id:'s2',code:'6.2.2',input:true,label:'6.2.2 ข',annual:null},
+ {id:'y',code:'6.20',input:true,label:'6.20 อื่น',annual:0},
+ {id:'d',code:'',input:false,label:'(1) รายละเอียด',annual:null},
+ {id:'k',code:'',input:false,label:'ครุภัณฑ์สำนักงาน',annual:50}]};
+test('a heading that holds the budget is followed against the lines under it',()=>{
+ assert.deepEqual(ceilings(staffGroup).map(c=>[c.id,c.ids]),[['p',['s1','s2']]]);
+ const rows=[report(10,'confirmed',{s1:90,s2:60,x:10}),report(11,'draft',{s1:500})];
+ const g=projection([staffGroup],rows,12,{s1:'40.10',s2:'20',x:'5'})[0];
+ assert.deepEqual(g.limits.map(l=>[l.current,l.spent,l.over]),[[60.1,210.1,10.1]]);
+ assert.equal(g.over,0);assert.equal(g.spent,225.1);
+ assert.deepEqual(overPlan([g]),[{label:'6.2 จ้างเหมา',amount:10.1}]);
+});
+test('only described rows are marked as part of the line above',()=>{
+ assert.deepEqual(staffGroup.rows.filter(r=>isDetail(staffGroup,r)).map(r=>r.id),['d']);
+});
+test('plan notes skip groups without a budget and name the limit used instead',()=>{
+ const plan={groups:[staffGroup,{id:'8',annual:0,rows:[{id:'z',input:true,annual:null}]},{id:'7',annual:9,rows:[{id:'q',code:'7.1',input:true,annual:null}]}],
+  source_issues:[{group:'6',message:'a'},{group:'8',message:'b'},{group:'7',message:'c'},{group:'8',message:'d',difference:5}]};
+ assert.deepEqual(planNotes(plan).map(n=>[n.group,n.message,n.limits.map(l=>l.code)]),[['6','a',['6.2']],['7','c',[]],['8','d',[]]]);
+ assert.deepEqual(planNotes({groups:[]}),[]);
 });
