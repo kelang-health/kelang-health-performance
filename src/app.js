@@ -11,6 +11,7 @@ import {metricNote} from './utils/kpi-metric-kind.js';
 import {kpiForYear,comparableFormulas,legacyFiscalYear} from './utils/kpi-versions.js';
 import {noComparison,pairedPeriods,pointRecords} from './utils/kpi-comparison.js';
 import {runChart} from './charts/kpi-run.js';
+import {guardNumberInputs} from './utils/number-input.js?v=1.184';
 import {startedMonths,thaiToday,periodStarted} from './utils/fiscal-progress.js?v=1.183';
 import {isRate,isSmallSample,wilson95,intervalCrossesTarget} from './utils/kpi-statistics.js';
 import {min_denominator} from './config/kpi-policy.js';
@@ -31,7 +32,7 @@ import {groupHdcReports, mergeHdcReports, reportHash} from './utils/hdc-report-n
 import {renderHdcReports} from './views/hdc-reports.js?v=1.179';
 import {createAnnualEntry} from './annual-entry/controller.js?v=1.181';
 import {createSpendingHistory} from './spending-history/controller.js';
-import {createSpendingController} from './staff/spending/controller.js';
+import {createSpendingController} from './staff/spending/controller.js?v=1.184';
 import {cloudExchange} from './staff/exchange-cloud.js';
 import {createLeaveController} from './staff/leave/controller.js';
 import {assertReadyDocument,expectedDocumentRevision,documentListFields,checkNewAnnualDocument,staffDocumentSaveError} from './staff/document-workflow.js';
@@ -46,7 +47,7 @@ import {closeSidebar} from './sidebar.js?v=1.116';
 import {groupRoutes} from './config/navigation.js?v=1.182';
 import {statusTone} from './utils/status-tone.js?v=1.182';
 import {publicationKey,publicationSetting,dataStatus,shouldPublish} from './utils/kpi-publication.js';
-import {release,credit} from './config/release.js?v=1.183';
+import {release,credit} from './config/release.js?v=1.184';
 import {runtime} from './config/runtime.js';
 import {request} from './api/request.js';
 import {loadProfile,rest,readAll,login,logout,currentSession,refreshSession,onSession} from './api/supabase/client.js';
@@ -983,6 +984,7 @@ document.addEventListener('change',event=>{
  mountFinanceAdjustment();
 });
 window.addEventListener('hashchange',navigate);
+guardNumberInputs();
 document.addEventListener('submit',async event=>{if(event.target.id!=='main-year-form')return;event.preventDefault();const form=event.target,button=form.querySelector('button[type=submit]');button.disabled=true;try{if(!admin())throw new Error('เฉพาะ ADMIN');const input=new FormData(form).get('year');const year=input===''?null:Number(input);if(year!==null&&![2568,2569,2570].includes(year))throw new Error('ปีงบประมาณไม่ถูกต้อง');const existing=await rest('hp_settings','setting_key=eq.'+mainYearKey);const row={setting_key:mainYearKey,category:'display',value:{year}};if(existing.length)await rest('hp_settings','setting_key=eq.'+mainYearKey,'PATCH',{value:row.value});else try{await rest('hp_settings','','POST',row);}catch(error){if(error.status!==409)throw error;await rest('hp_settings','setting_key=eq.'+mainYearKey,'PATCH',{value:row.value});}state.mainYearNotice='บันทึกแล้ว มีผลเป็นปีเริ่มต้นเมื่อเปิดเว็บใหม่';await reloadProfile();}catch(error){form.querySelector('#main-year-notice').textContent='บันทึกไม่สำเร็จ: '+error.message;}finally{button.disabled=false;}});
 
 try{

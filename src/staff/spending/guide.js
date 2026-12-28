@@ -1,0 +1,41 @@
+import {fiscalOrder,cumulative,total} from './core.js';
+import {startedMonths} from '../../utils/fiscal-progress.js?v=1.183';
+
+const confirmed=(rows,month)=>rows.some(r=>+r.period===month&&r.status==='confirmed');
+export function monthStarted(month,year,today){return startedMonths(today,year)>fiscalOrder.indexOf(+month);}
+
+// Open on the first month still to be confirmed; once all are done, on the latest month that has begun.
+export function firstOpenMonth(rows,year,today){
+ const months=fiscalOrder.slice(0,Math.max(1,startedMonths(today,year)));
+ return months.find(m=>!confirmed(rows,m))??months.at(-1);
+}
+
+// What the figures become if this month's entries are confirmed as typed.
+export function projection(groups,rows,month,draft){
+ const others=rows.filter(r=>+r.period!==+month);
+ return groups.map(g=>{
+  const items=g.rows.filter(r=>r.input).map(r=>{
+   const spent=round(cumulative(others,month,[r.id])+total(draft,[r.id]));
+   return {id:r.id,label:r.label,annual:r.annual,over:over(spent,r.annual)};
+  });
+  const ids=items.map(i=>i.id),current=total(draft,ids),spent=round(cumulative(others,month,ids)+current);
+  return {id:g.id,label:g.label,current,spent,over:over(spent,g.annual),items};
+ });
+}
+const round=n=>Math.round(n*100)/100;
+const over=(spent,annual)=>Number.isFinite(annual)&&spent>annual?round(spent-annual):0;
+
+export function overPlan(projected){
+ return projected.flatMap(g=>[
+  ...(g.over?[{label:'หมวด '+g.id+'. '+g.label,amount:g.over}]:[]),
+  ...g.items.filter(i=>i.over).map(i=>({label:i.label,amount:i.over}))
+ ]);
+}
+
+export const usedShare=(spent,annual)=>annual>0?(spent/annual*100).toLocaleString('th-TH',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'—';
+
+// Confirmed totals per month for the whole-year table; null marks a month without a confirmed report.
+export function yearTotals(rows,ids){
+ const months=fiscalOrder.map(m=>{const r=rows.find(x=>+x.period===m&&x.status==='confirmed');return r?total(r.payload.amounts,ids):null;});
+ return {months,sum:months.every(v=>v===null)?null:round(months.reduce((s,v)=>s+(v??0),0))};
+}
