@@ -34,19 +34,36 @@ export function planNotes(plan){
  });
 }
 
-// The owner confirmed one line of a source plan at another amount (hp_transfer_base.r41_confirmation).
-// Show that amount only while the plan is still the one it was confirmed against and the group then
-// adds up; otherwise the source plan stays as it is, with its note. The stored plan is never changed.
-export const hasConfirmedLine=(code,year)=>code==='06120'&&+year===2570;
+// The owner confirmed one line of two source plans at other amounts (columns of hp_transfer_base).
+// Show them only while the plan is still the one they were confirmed against and its totals then add
+// up; otherwise the source plan stays as it is, with its note. The stored plan is never changed.
+export const confirmationField=(code,year)=>+year===2570?{'06120':'r41_confirmation','06118':'r81_confirmation'}[code]??null:null;
 export function withConfirmedLine(row,proof){
- const plan=row?.payload,same=proof&&hasConfirmedLine(row?.facility_code,row?.fiscal_year)&&proof.unit===row.facility_code&&
-  proof.year===+row.fiscal_year&&proof.revision===+row.revision&&Number.isFinite(proof.verified)&&proof.verified>=0;
- const group=same&&plan.groups.find(g=>g.rows.some(r=>r.id===proof.line)),line=group&&group.rows.find(r=>r.id===proof.line);
- if(!line?.input||line.annual!==proof.source||line.source_cells?.Q!==proof.source||line.source_cells?.K!==proof.verified)return row;
- const rows=group.rows.map(r=>r===line?{...r,annual:proof.verified,sourceAnnual:proof.source}:r),items=rows.filter(r=>r.input);
- if(!items.every(r=>Number.isFinite(r.annual))||round(items.reduce((s,r)=>s+r.annual,0))!==group.annual)return row;
+ const plan=row?.payload;
+ if(!proof||!confirmationField(row?.facility_code,row?.fiscal_year)||proof.unit!==row.facility_code||proof.year!==+row.fiscal_year||
+  proof.revision!==+row.revision||!Number.isFinite(proof.verified)||proof.verified<0)return row;
+ const group=plan.groups.find(g=>g.rows.some(r=>r.id===proof.line)),line=group?.rows.find(r=>r.id===proof.line);
+ if(!line?.input)return row;
+ const next=proof.slots===undefined?confirmedAnnual(group,line,proof):confirmedMonths(group,line,proof);
+ if(!next)return row;
+ const rows=group.rows.map(r=>r===line?next:r),settled=next.annual!==line.annual;
  return {...row,payload:{...plan,groups:plan.groups.map(g=>g===group?{...g,rows}:g),
-  source_issues:(plan.source_issues??[]).filter(x=>!(String(x.group)===String(group.id)&&x.difference!==undefined))}};
+  source_issues:(plan.source_issues??[]).filter(x=>!(settled&&String(x.group)===String(group.id)&&x.difference!==undefined))}};
+}
+const sum=values=>values.every(Number.isFinite)?round(values.reduce((s,v)=>s+v,0)):null;
+// 06120 item 5.10: the year's amount. The group's lines must then equal the group's own budget.
+function confirmedAnnual(group,line,proof){
+ if(line.annual!==proof.source||line.source_cells?.Q!==proof.source||line.source_cells?.K!==proof.verified)return null;
+ const next={...line,annual:proof.verified,sourceAnnual:proof.source};
+ return sum(group.rows.filter(r=>r.input).map(r=>r===line?next.annual:r.annual))===group.annual?next:null;
+}
+// 06118 item 6.1.4.2: some months only. The lines under its heading must then equal the heading's budget.
+function confirmedMonths(group,line,proof){
+ const months=line.months,slots=proof.slots,limit=ceilings(group).find(c=>c.ids.includes(line.id));
+ if(!limit||!Array.isArray(slots)||!slots.length||months?.length!==12||sum(months)!==proof.old_sum||slots.some(n=>months[n-1]!==proof.source))return null;
+ const next={...line,months:months.map((v,i)=>slots.includes(i+1)?proof.verified:v),sourceMonths:months};
+ const all=limit.ids.map(id=>id===line.id?next.months:group.rows.find(r=>r.id===id).months);
+ return sum(next.months)===proof.new_sum&&all.every(m=>m?.length===12)&&sum(all.flat())===limit.annual?next:null;
 }
 
 // What the figures become if this month's entries are confirmed as typed.

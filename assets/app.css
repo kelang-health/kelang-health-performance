@@ -549,6 +549,8 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
  .spending-entry tr{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;padding:14px 12px;border-bottom:1px solid var(--line)}
  .spending-panel .spending-entry td{display:flex;justify-content:space-between;gap:8px;padding:0;border:0;min-width:0;max-width:none;font-size:.9286rem}
  .spending-panel .spending-entry td:first-child{grid-column:1/-1;font-weight:600;font-size:1rem}
+ .spending-entry .spending-source{white-space:normal}
+ .spending-entry td[data-label]>span{text-align:right;min-width:0}
  .spending-entry td[data-label]::before{content:attr(data-label);color:var(--muted)}
  .spending-panel .spending-entry .spending-pay{grid-column:1/-1;order:9;flex-wrap:wrap;align-items:center;font-size:1rem}
  .spending-pay .spending-over{flex:1 0 100%;text-align:right}

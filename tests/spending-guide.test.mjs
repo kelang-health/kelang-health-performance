@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {monthStarted,firstOpenMonth,projection,overPlan,usedShare,yearTotals,ceilings,isDetail,planNotes,hasConfirmedLine,withConfirmedLine} from '../src/staff/spending/guide.js';
+import {monthStarted,firstOpenMonth,projection,overPlan,usedShare,yearTotals,ceilings,isDetail,planNotes,confirmationField,withConfirmedLine} from '../src/staff/spending/guide.js';
 import {guardNumberInputs} from '../src/utils/number-input.js';
 
 const report=(period,status,amounts)=>({period,status,payload:{amounts}});
@@ -75,7 +75,7 @@ test('a confirmed line replaces the source amount on screen only',()=>{
  assert.deepEqual(row,sourcePlan(),'the loaded plan is not changed');
  const [g]=projection(shown.payload.groups,[],12,{r41:'10200.50'});
  assert.deepEqual(overPlan([g]),[{label:'5.10',amount:.5}]);
- assert.deepEqual([hasConfirmedLine('06120',2570),hasConfirmedLine('06120',2571),hasConfirmedLine('06118',2570)],[true,false,false]);
+ assert.deepEqual([confirmationField('06120',2570),confirmationField('06118',2570),confirmationField('06120',2571),confirmationField('06117',2570)],['r41_confirmation','r81_confirmation',null,null]);
 });
 test('the source plan stays when the confirmation does not match it exactly',()=>{
  const edited=change=>{const row=sourcePlan();change(row,row.payload.groups[0].rows);return row;};
@@ -84,4 +84,22 @@ test('the source plan stays when the confirmation does not match it exactly',()=
  }
  for(const row of [edited(r=>{r.revision=3;}),edited(r=>{r.facility_code='06119';}),edited((r,x)=>{x[2].annual=10200;}),edited((r,x)=>{x[1].annual=603300;}),edited((r,x)=>{x[1].annual=null;}),edited((r,x)=>{delete x[2].source_cells;})])
   assert.equal(withConfirmedLine(row,ownerProof),row);
+});
+
+const daily=[13000,13650,13000,13000,12350,14950,11700,12350,13650,12350,13650,14300],flatMonths=n=>Array(12).fill(n);
+const monthPlan=()=>({id:'plan',facility_code:'06118',fiscal_year:2570,period:0,revision:2,payload:{annual:339250,groups:[{id:'6',annual:339250,rows:[
+ {id:'r79',code:'6.1.4',input:false,label:'6.1.4',annual:339250,months:flatMonths(28000)},{id:'r80',code:'6.1.4.1',input:true,annual:null,months:flatMonths(15000)},
+ {id:'r81',code:'6.1.4.2',input:true,annual:null,months:[...daily]}]}],source_issues:[{group:'6',kind:'unallocated',message:'ไม่แจกแจง'}]}});
+const monthProof={unit:'06118',year:2570,revision:2,line:'r81',slots:[5,10],source:12350,verified:13000,old_sum:157950,new_sum:159250};
+test('confirmed months replace only those months of the source plan',()=>{
+ const row=monthPlan(),shown=withConfirmedLine(row,monthProof),line=shown.payload.groups[0].rows[2];
+ assert.deepEqual(line.months.flatMap((v,i)=>v===daily[i]?[]:[[i,v]]),[[4,13000],[9,13000]],'May stays at 12,350');
+ assert.deepEqual(line.sourceMonths,daily);assert.equal(line.annual,null);assert.equal(line.sourceAnnual,undefined);
+ assert.deepEqual(shown.payload.groups[0].rows.slice(0,2),row.payload.groups[0].rows.slice(0,2));
+ assert.deepEqual(planNotes(shown.payload),planNotes(row.payload));assert.deepEqual(row,monthPlan(),'the loaded plan is not changed');
+ for(const change of [{slots:[]},{slots:[5,9]},{slots:'5,10'},{old_sum:157951},{new_sum:159251},{verified:12999},{source:12300},{revision:3},{unit:'06120'}])
+  assert.equal(withConfirmedLine(row,{...monthProof,...change}),row,JSON.stringify(change));
+ for(const change of [x=>{x[0].annual=339251;},x=>{x[1].months[0]=null;},x=>{x[1].months=undefined;},x=>{x[2].months.pop();},x=>{x[2].code='6.1.9';}]){
+  const other=monthPlan();change(other.payload.groups[0].rows);assert.equal(withConfirmedLine(other,monthProof),other);
+ }
 });
