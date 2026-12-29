@@ -557,6 +557,12 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
 }
 .spending-entry input{scroll-margin:90px 0 130px}
 .spending-limit .spending-pay .spending-over{text-align:right}
+.spending-share{margin:0;min-width:150px}
+.spending-share span{min-width:4em;margin-left:auto;text-align:right}
+.spending-share.is-over span{color:var(--status-low)}
+.spending-share.is-over progress::-webkit-progress-value{background:var(--status-low)}
+.spending-share.is-over progress::-moz-progress-bar{background:var(--status-low)}
+@media(max-width:600px){.spending-summary .stack-table tr{padding-inline:12px}.spending-panel .spending-summary td{max-width:none}}
 @media(max-width:600px){
  .stack-table,.stack-table tbody{display:block;min-width:0;width:100%}
  .stack-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}

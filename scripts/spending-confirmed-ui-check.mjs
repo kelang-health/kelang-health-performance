@@ -36,7 +36,7 @@ const flat=list=>list.map(t=>t.replace(/\s+/g,' ').trim());
 try{await Promise.all([
  (async()=>{for(const role of ['ADMIN','STAFF']){
   const {page,seen,cells}=await open('06120',role,proof);
-  assert.deepEqual(flat(await cells()).slice(1),['10,200.00ต้นฉบับ 12,000.00','—','','200.00','10,000.00'].map((v,i)=>i?v:'10,200.00 ต้นฉบับ 12,000.00'));
+  assert.deepEqual(flat(await cells()).slice(1),['10,200.00ต้นฉบับ 12,000.00','—','','200.00','10,000.00','2.0%'].map((v,i)=>i?v:'10,200.00 ต้นฉบับ 12,000.00'));
   assert.equal(await page.locator('.spending-panel details.notice').count(),0);assert.match(await page.locator('.money-stats').innerText(),/613,400\.00/);
   assert.equal(seen.proofs.length,seen.loads,'one request per load: '+seen.proofs.length+'/'+seen.loads);assert.match(seen.proofs[0],/select=r41_confirmation&facility_code=eq\.06120&fiscal_year=eq\.2570/);
   if(role==='STAFF'){assert.deepEqual(seen.errors,[]);continue;}
@@ -55,7 +55,7 @@ try{await Promise.all([
   await page.locator('.spending-year').evaluate(t=>t.scrollIntoView());await page.screenshot({path:'test-results/confirmed-year-mobile.png'});assert.deepEqual(seen.errors,[]);
  }})(),
  ...[null,{...proof,revision:3}].map(async answer=>{const {page,seen,cells}=await open('06120','ADMIN',answer);
-  assert.deepEqual(flat(await cells()).slice(1),['12,000.00','—','','200.00','11,800.00']);
+  assert.deepEqual(flat(await cells()).slice(1),['12,000.00','—','','200.00','11,800.00','1.7%']);
   assert.match(await page.locator('.spending-panel details.notice').textContent(),/1,800\.00 บาท/);assert.equal(seen.proofs.length,answer?1:2,'a failed read is retried once by the REST client');assert.deepEqual(seen.errors,[]);}),
  (async()=>{const {seen,cells}=await open('06117','ADMIN',proof);assert.equal(flat(await cells())[1],'12,000.00');assert.equal(seen.loads,1);assert.deepEqual(seen.proofs,[],'other units do not ask');assert.deepEqual(seen.errors,[]);})(),
  // Months of 06118: February and July only; the heading, the other months and what is saved stay as they are.

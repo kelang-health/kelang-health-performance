@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {monthStarted,firstOpenMonth,projection,overPlan,usedShare,yearTotals,ceilings,isDetail,planNotes,confirmationField,withConfirmedLine} from '../src/staff/spending/guide.js';
+import {monthStarted,firstOpenMonth,projection,overPlan,usedShare,yearTotals,ceilings,isDetail,planNotes,confirmationField,withConfirmedLine,groupSummary,summaryMonths} from '../src/staff/spending/guide.js';
 import {guardNumberInputs} from '../src/utils/number-input.js';
 
 const report=(period,status,amounts)=>({period,status,payload:{amounts}});
@@ -84,6 +84,17 @@ test('the source plan stays when the confirmation does not match it exactly',()=
  }
  for(const row of [edited(r=>{r.revision=3;}),edited(r=>{r.facility_code='06119';}),edited((r,x)=>{x[2].annual=10200;}),edited((r,x)=>{x[1].annual=603300;}),edited((r,x)=>{x[1].annual=null;}),edited((r,x)=>{delete x[2].source_cells;})])
   assert.equal(withConfirmedLine(row,ownerProof),row);
+});
+
+test('the group summary counts confirmed months only, up to the chosen month',()=>{
+ const plan={annual:150,groups:[...groups,{id:'2',label:'อื่น',annual:50,rows:[{id:'c',input:true,annual:50}]},{id:'3',label:'ไม่มีวงเงิน',annual:0,rows:[{id:'d',input:true,annual:null}]}]};
+ const rows=[report(10,'confirmed',{a:10.1,b:20.2,c:30,d:0}),report(11,'confirmed',{a:0,b:0,c:20.01,d:1}),report(12,'draft',{a:99})];
+ const {groups:list,total:all}=groupSummary(plan,rows,12);
+ assert.deepEqual(list.map(g=>[g.annual,g.spent,g.left,g.over]),[[100,30.3,69.7,0],[50,50.01,-.01,.01],[0,1,-1,1]]);
+ assert.deepEqual([all.annual,all.spent,all.left,all.over],[150,81.31,68.69,0]);
+ assert.equal(groupSummary(plan,rows,10).total.spent,60.3);
+ assert.deepEqual(summaryMonths(rows,1,2570,'20261228'),{counted:[10,11],missing:[12]});
+ assert.deepEqual(summaryMonths([],10,2570,'20261228'),{counted:[],missing:[10]});
 });
 
 const daily=[13000,13650,13000,13000,12350,14950,11700,12350,13650,12350,13650,14300],flatMonths=n=>Array(12).fill(n);
