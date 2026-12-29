@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {monthStarted,firstOpenMonth,projection,overPlan,usedShare,yearTotals,ceilings,isDetail,planNotes,confirmationField,withConfirmedLine,groupSummary,summaryMonths} from '../src/staff/spending/guide.js';
+import {monthStarted,firstOpenMonth,projection,overPlan,usedShare,yearTotals,ceilings,isDetail,planNotes,confirmationField,withConfirmedLine,groupSummary,summaryMonths,compareUnits} from '../src/staff/spending/guide.js';
 import {guardNumberInputs} from '../src/utils/number-input.js';
 
 const report=(period,status,amounts)=>({period,status,payload:{amounts}});
@@ -95,6 +95,20 @@ test('the group summary counts confirmed months only, up to the chosen month',()
  assert.equal(groupSummary(plan,rows,10).total.spent,60.3);
  assert.deepEqual(summaryMonths(rows,1,2570,'20261228'),{counted:[10,11],missing:[12]});
  assert.deepEqual(summaryMonths([],10,2570,'20261228'),{counted:[],missing:[10]});
+});
+
+test('units are compared group by group, matched by number',()=>{
+ const unit=(facility_code,label,annual,input)=>({facility_code,period:0,status:'plan',payload:{annual:annual+10,groups:[{id:'10',label:'สิบ',annual:10,rows:[{id:'y',input:true}]},{id:'5',label,annual,rows:[{id:input,input:true}]}]}});
+ const at=(facility_code,r)=>({facility_code,...r}),units=['A','B','C'].map(code=>({code,name:code}));
+ const rows=[unit('A','ครุภัณฑ์ ที่ดิน',100,'x'),at('A',report(10,'confirmed',{x:30.1,y:1})),at('A',report(11,'confirmed',{x:5,y:0})),unit('B','ครุภัณฑ์',0,'z'),at('B',report(10,'confirmed',{z:2.2,y:11})),at('B',report(11,'draft',{z:500}))];
+ const t=compareUnits(units,rows,12,2570,'20261228');
+ assert.deepEqual(t.groups.map(g=>[g.id,g.label]),[['5','5. ครุภัณฑ์ ที่ดิน'],['10','10. สิบ']]);
+ assert.deepEqual(t.groups[0].cells.map(c=>c&&[c.annual,c.spent,c.left,c.over]),[[100,35.1,64.9,0],[0,2.2,-2.2,2.2],null]);
+ assert.deepEqual(t.groups[0].total,{annual:100,spent:37.3,left:62.7,over:0});
+ assert.deepEqual(t.total.total,{annual:120,spent:49.3,left:70.7,over:0});
+ assert.deepEqual(t.columns.map(c=>[c.counted.length,c.missing.length,!!c.summary]),[[2,1,true],[1,2,true],[0,3,false]]);assert.equal(t.uneven,true);
+ assert.equal(compareUnits(units,rows,10,2570,'20261228').uneven,false,'a unit without a plan is not uneven');
+ assert.deepEqual(compareUnits(units,[],10,2570,'20261228').groups,[]);
 });
 
 const daily=[13000,13650,13000,13000,12350,14950,11700,12350,13650,12350,13650,14300],flatMonths=n=>Array(12).fill(n);
