@@ -558,6 +558,14 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
 .spending-entry input{scroll-margin:90px 0 130px}
 .spending-limit .spending-pay .spending-over{text-align:right}
 .spending-share{margin:0;min-width:150px}
+.spending-panel .spending-compare :is(th,td){padding-inline:7px;text-align:right}
+.spending-panel .spending-compare :is(th,td):first-child{text-align:left;min-width:170px;max-width:190px;white-space:normal}
+.spending-compare th{vertical-align:bottom;white-space:normal}
+.spending-compare th button{text-align:right}
+.spending-compare :is(th,td) small{display:block;color:var(--muted);font-weight:400;white-space:nowrap}
+.spending-compare td .spending-over{color:var(--status-low);font-weight:600}
+.spending-compare td.is-over b{color:var(--status-low)}
+@media(max-width:600px){.spending-panel .spending-compare :is(th,td):first-child{min-width:112px;max-width:112px}}
 .spending-share span{min-width:4em;margin-left:auto;text-align:right}
 .spending-share.is-over span{color:var(--status-low)}
 .spending-share.is-over progress::-webkit-progress-value{background:var(--status-low)}

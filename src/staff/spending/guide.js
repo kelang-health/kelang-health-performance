@@ -99,6 +99,18 @@ export function groupSummary(plan,rows,month){
  const line=(id,label,annual,ids)=>{const spent=cumulative(rows,month,ids);return {id,label,annual,spent,left:Number.isFinite(annual)?round(annual-spent):null,over:over(spent,annual)};};
  return {groups:plan.groups.map(g=>line(g.id,g.id+'. '+g.label,g.annual,g.rows.filter(r=>r.input).map(r=>r.id))),total:line('total','รวมทุกหมวด',plan.annual)};
 }
+// The same summary for several units side by side. Groups are matched by their number: the source
+// plans word a few names differently. A unit without a plan keeps an empty column, outside the total.
+export function compareUnits(units,rows,month,year,today){
+ const columns=units.map(u=>{const own=rows.filter(r=>r.facility_code===u.code),plan=own.find(r=>+r.period===0)?.payload;
+  return {...u,summary:plan?groupSummary(plan,own,month):null,...summaryMonths(own,month,year,today)};});
+ const add=cells=>{const have=cells.filter(Boolean),annual=round(have.reduce((s,c)=>s+(c.annual??0),0)),spent=round(have.reduce((s,c)=>s+c.spent,0));return {annual,spent,left:round(annual-spent),over:over(spent,annual)};};
+ const labels=new Map(columns.flatMap(c=>c.summary?.groups??[]).reverse().map(g=>[String(g.id),g.label]));
+ const line=(id,label,cells)=>({id,label,cells,total:add(cells)});
+ return {columns,uneven:new Set(columns.filter(c=>c.summary).map(c=>c.counted.join())).size>1,
+  total:line('total','รวมทุกหมวด',columns.map(c=>c.summary?.total??null)),
+  groups:[...labels].sort((a,b)=>a[0]-b[0]).map(([id,label])=>line(id,label,columns.map(c=>c.summary?.groups.find(g=>String(g.id)===id)??null)))};
+}
 // Which months up to the chosen one are in those figures, and which have begun but are not.
 export function summaryMonths(rows,month,year,today){
  const months=fiscalOrder.slice(0,fiscalOrder.indexOf(+month)+1);
