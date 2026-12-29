@@ -94,6 +94,17 @@ export function overPlan(projected){
 
 export const usedShare=(spent,annual)=>annual>0?(spent/annual*100).toLocaleString('th-TH',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'—';
 
+// Budget, confirmed spending and what is left, per group and for the whole plan, up to one month.
+export function groupSummary(plan,rows,month){
+ const line=(id,label,annual,ids)=>{const spent=cumulative(rows,month,ids);return {id,label,annual,spent,left:Number.isFinite(annual)?round(annual-spent):null,over:over(spent,annual)};};
+ return {groups:plan.groups.map(g=>line(g.id,g.id+'. '+g.label,g.annual,g.rows.filter(r=>r.input).map(r=>r.id))),total:line('total','รวมทุกหมวด',plan.annual)};
+}
+// Which months up to the chosen one are in those figures, and which have begun but are not.
+export function summaryMonths(rows,month,year,today){
+ const months=fiscalOrder.slice(0,fiscalOrder.indexOf(+month)+1);
+ return {counted:months.filter(m=>confirmed(rows,m)),missing:months.filter(m=>!confirmed(rows,m)&&monthStarted(m,year,today))};
+}
+
 // Confirmed totals per month for the whole-year table; null marks a month without a confirmed report.
 export function yearTotals(rows,ids){
  const months=fiscalOrder.map(m=>{const r=rows.find(x=>+x.period===m&&x.status==='confirmed');return r?total(r.payload.amounts,ids):null;});

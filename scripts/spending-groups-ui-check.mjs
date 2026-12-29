@@ -32,7 +32,19 @@ try{
  await note.locator('summary').click();assert.match(await note.innerText(),/วงเงินกลุ่ม 6\.2 \(60,000\.00 บาท\)/);assert.doesNotMatch(await note.innerText(),/หมวด 1 /);
  await page.locator('[data-spending="expand"]').click();
  const cells=id=>page.locator('tr:has(#spending-limit-month-'+id+') td').allInnerTexts();
- assert.deepEqual((await cells('p')).slice(1),['60,000.00','—','0.00','50,000.00','10,000.00']);
+ assert.deepEqual((await cells('p')).slice(1),['60,000.00','—','0.00','50,000.00','10,000.00','83.3%']);
+ // Summary by group: budget, spent, left and share, without opening any group.
+ const summary=page.locator('.spending-summary'),sumRow=n=>summary.locator('tbody tr').nth(n).locator('td').allInnerTexts();
+ assert.deepEqual((await sumRow(0)).map(x=>x.trim()),['รวมทุกหมวด','101,000.00','51,500.00','49,500.00','51.0%']);
+ assert.deepEqual((await sumRow(1)).map(x=>x.trim()),['1. ค่ายา','0.00','0.00','0.00','—']);
+ assert.deepEqual((await sumRow(2)).map(x=>x.trim()),['6. ค่าใช้สอย','101,000.00','51,500.00','49,500.00','51.0%']);
+ assert.match(await summary.locator('summary').innerText(),/2 เดือน: ต\.ค\. 2569, พ\.ย\. 2569 · ยังไม่รวม ธ\.ค\. 2569/);
+ await summary.scrollIntoViewIfNeeded();await page.screenshot({path:'test-results/summary-desktop.png'});
+ await summary.locator('summary').click();await page.locator('[data-spending-month="10"]').click();assert.equal(await summary.getAttribute('open'),null,'stays folded');
+ await summary.locator('summary').click();assert.equal((await sumRow(0))[2],'31,000.00');
+ await page.setViewportSize({width:390,height:844});await summary.evaluate(x=>x.scrollIntoView());await page.waitForTimeout(300);await page.screenshot({path:'test-results/summary-mobile.png'});
+ assert.equal(await summary.locator('.table-wrap').evaluate(x=>x.scrollWidth>x.clientWidth+1),false,'summary fits a phone');
+ await page.setViewportSize({width:1366,height:768});await page.locator('[data-spending-month="12"]').click();
  const main=await page.locator('details[data-spending-group="6"] tbody tr').first().locator('td').allInnerTexts();
  assert.equal(main[1],'101,000.00');assert.equal(main[5],'49,500.00');
  assert.match(await page.locator('tr:has-text("(1) รายละเอียดโครงการ")').innerText(),/รวมอยู่ในรายการแม่/);
@@ -75,5 +87,9 @@ try{
  accept=true;await page.locator('[data-spending="zero"]').click();await page.locator('[data-spending="confirm"]').click();await page.getByText('ยืนยันรายงานประจำเดือนแล้ว',{exact:true}).waitFor();
  assert.match(dialogText,/6\.2 .* เกิน 500\.00 บาท/);assert.deepEqual(writes[2].body.payload.amounts,{s1:9000,s2:1500,z:0,a:0,b:0});
  assert.equal(await page.locator('[data-spending-item]:not([disabled])').count(),0);assert.equal(writes.length,3);
+ // A group spent past its budget says by how much; the bar stops at full while the share does not.
+ seed[1].payload.amounts.a=90000;await page.reload();await page.waitForSelector('.spending-summary');
+ const past=summary.locator('tbody tr').nth(2);assert.match(await past.innerText(),/140,500\.00[\s\S]*-39,500\.00[\s\S]*เกินวงเงิน 39,500\.00 บาท[\s\S]*139\.1%/);assert.equal(await past.locator('progress').evaluate(p=>p.value),100);
+ await summary.evaluate(x=>x.scrollIntoView());await page.screenshot({path:'test-results/summary-over.png'});assert.equal(writes.length,3);
  assert.deepEqual(errors,[]);console.log('Spending groups UI passed: limits, notes, year table, scroll reset, KPI cards, draft and confirm against mock data.');
 }finally{await browser.close();}
