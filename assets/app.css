@@ -580,3 +580,8 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
  .stack-table td:first-child{display:block;text-align:left;font-weight:600}
  .stack-table td:first-child::before{content:none}
 }
+
+/* Cancer situation page */
+.cancer-sites{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-bottom:18px}.cancer-sites h3{margin:0 0 8px}
+.cancer-site .area-bar-row{grid-template-columns:minmax(80px,110px) minmax(60px,1fr) minmax(52px,auto);gap:8px}
+@media(max-width:1200px){.cancer-sites{grid-template-columns:1fr}}

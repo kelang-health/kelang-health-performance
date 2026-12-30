@@ -1,7 +1,7 @@
 // Sidebar groups. Every menu page belongs to exactly one group; a group with no visible page is hidden.
 export const navGroups=[
  ['ภาพรวม',['overview','units','personnel']],
- ['ผลงานสุขภาพ',['area','service','heatmap','trend','compare','ncd','cd']],
+ ['ผลงานสุขภาพ',['area','service','heatmap','trend','compare','ncd','cancer','cd']],
  ['การเงิน',['finance','spending-history','spending']],
  ['ข้อมูลอ้างอิง',['hdc-reports','quality','guide']],
  ['งานเจ้าหน้าที่',['staff','annual-entry','manage','kpi-admin']]
