@@ -7,7 +7,7 @@ import {situationReports,summarizeSituation} from '../src/utils/cancer-situation
 const path=new URL('../data/cancer.json',import.meta.url);
 const published='https://kelang-health.github.io/kelang-health-performance/data/cancer.json';
 
-async function fetchRows(table,year){
+export async function fetchRows(table,year){
  const payload={tableName:table,year:String(year),province:runtime.province,type:'json',limit:10000,offset:0};
  const response=await request(runtime.hdcUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)},1);
  const rows=Array.isArray(response)?response:response.data;

@@ -585,3 +585,8 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
 .cancer-sites{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-bottom:18px}.cancer-sites h3{margin:0 0 8px}
 .cancer-site .area-bar-row{grid-template-columns:minmax(80px,110px) minmax(60px,1fr) minmax(52px,auto);gap:8px}
 @media(max-width:1200px){.cancer-sites{grid-template-columns:1fr}}
+.cycle-step{padding:14px 0;border-top:1px solid var(--line)}.cycle-step h3{margin:0 0 4px}.cycle-step h4{margin:12px 0 6px}
+.cycle-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:10px}
+.cycle-box{min-width:0;padding:10px 12px;border:1px solid var(--line);border-left:4px solid #9dbed8;border-radius:10px;background:var(--surface);display:grid;gap:2px;align-content:start}.cycle-box strong{font-size:1.35rem}.cycle-box small{color:var(--muted)}
+.cycle-box.good{border-left-color:var(--good)}.cycle-box.warn{border-left-color:var(--amber)}.cycle-box.bad{border-left-color:var(--red)}
+.cycle-pairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:4px 22px}

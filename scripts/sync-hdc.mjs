@@ -38,3 +38,4 @@ fs.writeFileSync(new URL('docs/hdc-validation.json',base),JSON.stringify({genera
 console.log(`Snapshot: ${Object.keys(snapshot.datasets).length} datasets, ${fs.statSync(new URL('data/hdc-snapshot.json',base)).size} bytes`);
 await import('./sync-hdc-reports.mjs');
 if(years.length)await (await import('./sync-cancer.mjs')).syncSituation(facilities,years);
+await (await import('./sync-ncd-cycle.mjs')).syncNcdCycle(facilities,years);

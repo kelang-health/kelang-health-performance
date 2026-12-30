@@ -1,5 +1,5 @@
 // One place decides which pages keep the filters in the link, and how that link is written.
-const pages=new Set(['overview','area','service','heatmap','hdc-reports','trend','compare','finance','ncd','cancer','cd','quality','kpi-admin']);
+const pages=new Set(['overview','area','service','heatmap','hdc-reports','trend','compare','finance','ncd','ncd-cycle','cancer','cd','quality','kpi-admin']);
 const categoryPages=new Set(['overview','area','service','heatmap','trend','compare','kpi-admin']);
 const scopePages=new Set(['overview','area','service']);
 const kpiPages=new Set(['area','service','trend','compare']);
