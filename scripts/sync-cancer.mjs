@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import {request} from '../src/api/request.js';
 import {runtime} from '../src/config/runtime.js';
 import {cancerReports,summarizeCervix,summarizeFit} from '../src/utils/cancer.js';
+import {situationReports,summarizeSituation} from '../src/utils/cancer-situation.js';
 
 const path=new URL('../data/cancer.json',import.meta.url);
 const published='https://kelang-health.github.io/kelang-health-performance/data/cancer.json';
@@ -37,4 +38,28 @@ export async function syncCancer(facilities,years){
   await new Promise(resolve=>setTimeout(resolve,1600));
  }
  fs.writeFileSync(path,JSON.stringify(data));
+}
+
+const weekMs=7*86400000;
+export const needsRefresh=(item,now=Date.now())=>!item||!!item.error||!(now-Date.parse(item.fetched_at)<weekMs);
+
+// Runs after the KPI sync so these reports never use up the HDC request allowance that the KPIs need.
+// HDC limits bursts: the first HTTP 429 ends the round and the remaining reports wait for the next day.
+export async function syncSituation(facilities,years,{delay=5000,fetcher=fetchRows,file=path}={}){
+ const data=JSON.parse(fs.readFileSync(file)),codes=facilities.filter(f=>f.active).map(f=>f.facility_code);
+ round:for(const year of [...years].sort((a,b)=>b-a))for(const [name,{table}] of Object.entries(situationReports)){
+  const key=name+'|'+year;
+  if(!needsRefresh(data[key]))continue;
+  try{
+   const rows=await fetcher(table,year);
+   if(rows.length)data[key]={...summarizeSituation(rows,name,year,codes),fetched_at:new Date().toISOString(),error:null};
+   else if(data[key])throw new Error('HDC ส่งข้อมูลว่าง');
+  }catch(error){
+   console.warn('Cancer '+key+': '+error.message);
+   if(error.status===429)break round;
+   if(data[key])data[key]={...data[key],error:error.message};
+  }
+  await new Promise(resolve=>setTimeout(resolve,delay));
+ }
+ fs.writeFileSync(file,JSON.stringify(data));
 }

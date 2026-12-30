@@ -6,7 +6,7 @@ export const cancerReports={
 };
 export const districtCode='5201';
 const quarters=[1,2,3,4];
-const count=value=>{
+export const count=value=>{
  if(value===null||value===undefined||String(value).trim()==='')return 0;
  const n=Number(value);
  if(!Number.isSafeInteger(n)||n<0)throw new Error('จำนวนคัดกรองไม่ถูกต้อง');

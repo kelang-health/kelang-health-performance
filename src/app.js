@@ -18,7 +18,8 @@ import {min_denominator} from './config/kpi-policy.js';
 import {kpiFunnel} from './charts/kpi-funnel.js';
 import {provinceResult} from './utils/province.js?v=1.176';
 import {provinceTable} from './views/area-province.js?v=1.180';
-import {renderCancer} from './views/area-cancer.js?v=1.179';
+import {renderCancer} from './views/area-cancer.js?v=1.190';
+import {renderPrevalence,renderHepatitis,renderLiver} from './views/cancer-page.js?v=1.190';
 import {areaBars} from './charts/area-bars.js?v=1.176';
 import {gapToTarget,prioritizeGaps} from './utils/kpi-gap.js';
 import {ncdStageTable,ncdStageExport} from './views/ncd-stages.js?v=1.126';
@@ -36,7 +37,7 @@ import {createSpendingController} from './staff/spending/controller.js?v=1.189';
 import {cloudExchange} from './staff/exchange-cloud.js';
 import {createLeaveController} from './staff/leave/controller.js';
 import {assertReadyDocument,expectedDocumentRevision,documentListFields,checkNewAnnualDocument,staffDocumentSaveError} from './staff/document-workflow.js';
-import {filterHash,keepsFilters,usesCategory,usesScope,categoryFor} from './utils/filter-state.js?v=1.181';
+import {filterHash,keepsFilters,usesCategory,usesScope,categoryFor} from './utils/filter-state.js?v=1.190';
 import {mainYearKey,primaryYear,initialYear} from './utils/main-year.js?v=1.180';
 import {mountSessionTimeouts} from './session-timeouts.js';
 import {cdView} from './charts/cd.js';
@@ -44,10 +45,10 @@ import {ncdView,ncdHdcComparison} from './charts/ncd.js';
 import {unitsView,parseUnitHash} from './units/units.js';
 import {personnelView,mountPersonnel,unitPersonnel} from './personnel/personnel.js';
 import {closeSidebar} from './sidebar.js?v=1.116';
-import {groupRoutes} from './config/navigation.js?v=1.182';
+import {groupRoutes} from './config/navigation.js?v=1.190';
 import {statusTone} from './utils/status-tone.js?v=1.182';
 import {publicationKey,publicationSetting,dataStatus,shouldPublish} from './utils/kpi-publication.js';
-import {release,credit} from './config/release.js?v=1.189';
+import {release,credit} from './config/release.js?v=1.190';
 import {runtime} from './config/runtime.js';
 import {request} from './api/request.js';
 import {loadProfile,rest,readAll,login,logout,currentSession,refreshSession,onSession} from './api/supabase/client.js';
@@ -58,7 +59,7 @@ import {renderStaffWorkspace,renderDocumentForm,documentPayload,printableDocumen
 const $=id=>document.getElementById(id);
 const fmt=(v,d=0)=>v===null||v===undefined?'—':Number(v).toLocaleString('th-TH',{minimumFractionDigits:d,maximumFractionDigits:d});
 $('developer-credit').textContent=credit;
-const routes=[['overview','dashboard','ภาพรวมองค์กร'],['units','clinic','หน่วยบริการ'],['area','target','ผลงานพื้นที่ 7 หน่วย'],['service','case','ผลงานบริการ 8 หน่วย'],['personnel','users','บุคลากร'],['heatmap','grid','ตารางตัวชี้วัด (Heatmap)'],['hdc-reports','file','รายงาน HDC'],['trend','near','แนวโน้ม'],['compare','compare','เปรียบเทียบหน่วยบริการ'],['profile','file','ข้อมูลหน่วยบริการ'],['finance','wallet','งบประมาณและการเงิน'],['spending-history','wallet','ประวัติรายจ่ายและเปรียบเทียบ'],['ncd','heart','โรคเรื้อรัง (NCD)'],['cd','shield','โรคติดต่อ'],['quality','check','คุณภาพข้อมูล'],['guide','info','วิธีอ่านข้อมูล'],['staff','user','สำหรับเจ้าหน้าที่'],['spending','wallet','ติดตามแผนใช้เงิน'],['annual-entry','file','บันทึกและนำเข้าข้อมูลรายปี'],['manage','settings','จัดการข้อมูล'],['kpi-admin','target','จัดการ KPI (ADMIN)']];
+const routes=[['overview','dashboard','ภาพรวมองค์กร'],['units','clinic','หน่วยบริการ'],['area','target','ผลงานพื้นที่ 7 หน่วย'],['service','case','ผลงานบริการ 8 หน่วย'],['personnel','users','บุคลากร'],['heatmap','grid','ตารางตัวชี้วัด (Heatmap)'],['hdc-reports','file','รายงาน HDC'],['trend','near','แนวโน้ม'],['compare','compare','เปรียบเทียบหน่วยบริการ'],['profile','file','ข้อมูลหน่วยบริการ'],['finance','wallet','งบประมาณและการเงิน'],['spending-history','wallet','ประวัติรายจ่ายและเปรียบเทียบ'],['ncd','heart','โรคเรื้อรัง (NCD)'],['cancer','target','สถานการณ์โรคมะเร็ง'],['cd','shield','โรคติดต่อ'],['quality','check','คุณภาพข้อมูล'],['guide','info','วิธีอ่านข้อมูล'],['staff','user','สำหรับเจ้าหน้าที่'],['spending','wallet','ติดตามแผนใช้เงิน'],['annual-entry','file','บันทึกและนำเข้าข้อมูลรายปี'],['manage','settings','จัดการข้อมูล'],['kpi-admin','target','จัดการ KPI (ADMIN)']];
 const state={keepFacility:'all',keepCategory:'all',year:2570,period:'all',scope:'all',facility:'all',category:'all',route:'overview',kpi:null,facilities:[],kpis:[],inventory:[],profile:{tables:{},errors:[]},hdc:{},previous:{},permissions:[],selected:new Set(),rateMode:false,manageTable:'hp_finance_monthly',search:'',loading:true,generation:0,loginReturnRoute:null,staffDocuments:[],staffDocumentsLoading:false};
 const tableLabels={hp_finance_monthly:'เบิกจ่ายรายเดือน',hp_budget_monthly:'แผนงบประมาณ',hp_ncd_monthly:'ข้อมูล NCD',hp_cd_monthly:'โรคติดต่อ',hp_service_stats:'สถิติบริการอื่น',hp_staff:'บุคลากรแยกวิชาชีพ',hp_settings:'ตัวเลือกและการตั้งค่า',hp_data_quality:'รายการตรวจสอบคุณภาพ'};
 const spendingHistory=createSpendingHistory({rest,getContext:()=>({userId:!mustChangePassword()?currentSession()?.user?.id:null,permissions:state.permissions,facilities:state.facilities,admin:admin()}),render:()=>{if(['spending-history','spending'].includes(state.route))render();}});
@@ -264,12 +265,29 @@ function provincePanels(settings){
   if(groups.length)html+=section('area-vaccine',panel('ความครอบคลุมวัคซีนตามกลุ่มอายุ',provinceTable(groups,options),scopeNote(count(groups.flatMap(g=>g.items)))+reference+' • รายการเพิ่มในตารางนี้ไม่นับรวมในสรุปผ่านเกณฑ์ด้านบน'));
  }
  if(state.cancer&&['all','NCD'].includes(state.category)){
-  const k=shown.find(k=>k.table==='s_breast_screen');
-  const annual=k?item(k,state.hdc[k.kpi_id],'all'):null;
-  html+=section('area-cancer',panel('คัดกรองและเฝ้าระวังมะเร็ง',renderCancer({fit:state.cancer['fit|'+state.year],cervix:state.cancer['cervix|'+state.year],
-   breast:annual&&{criterion:criterion(k),...annual},units,period:state.period,ownLabel}),'เต้านม ลำไส้ และปากมดลูก • ข้อมูลลำไส้และปากมดลูกแสดงเพื่อเฝ้าระวัง ไม่นับรวมในสรุปผ่านเกณฑ์ด้านบน'));
+  html+=section('area-cancer',panel('คัดกรองและเฝ้าระวังมะเร็ง',cancerScreening(shown,units,ownLabel),'เต้านม ลำไส้ และปากมดลูก • ข้อมูลลำไส้และปากมดลูกแสดงเพื่อเฝ้าระวัง ไม่นับรวมในสรุปผ่านเกณฑ์ด้านบน','<a href="#cancer">ดูสถานการณ์โรคมะเร็ง</a>'));
  }
  return html;
+}
+function cancerScreening(shown,units,ownLabel){
+ const k=shown.find(k=>k.table==='s_breast_screen'),dataset=k&&state.hdc[k.kpi_id];
+ const results=k&&facilityResults(dataset?.rows??[],k,units,'all');
+ return renderCancer({fit:state.cancer?.['fit|'+state.year],cervix:state.cancer?.['cervix|'+state.year],
+  breast:k?{criterion:criterion(k),units:results,own:organization(results,k),province:provinceResult(dataset,k,'all',state.year)}:null,units,period:state.period,ownLabel});
+}
+function cancerPage(){
+ const units=state.facilities.filter(f=>f.active&&f.area_unit&&(state.facility==='all'||f.facility_code===state.facility));
+ if(!units.length)return panel('สถานการณ์โรคมะเร็ง','<p>หน่วยบริการนี้ไม่มีพื้นที่รับผิดชอบ กรุณาเลือกหน่วยพื้นที่หรือทุกหน่วย</p>');
+ if(!state.cancer)return panel('สถานการณ์โรคมะเร็ง',state.loading||state.cancer===undefined?'<p role="status">กำลังโหลดข้อมูลมะเร็ง…</p>':'<p>โหลดข้อมูลมะเร็งไม่สำเร็จ กรุณากดรีเฟรชข้อมูล</p>');
+ const settings=data('hp_settings');
+ const settingsFailed=state.profile.errors.some(r=>r.table==='hp_settings');
+ const shown=settingsFailed?[]:yearKpis().filter(k=>k.scope==='AREA'&&publicationSetting(settings,k.kpi_id,state.year).mode!=='hide');
+ const ownLabel=state.facility==='all'?'รวม '+units.length+' หน่วย':units[0].short_name??units[0].facility_name;
+ const options={data:state.cancer,units,year:state.year,ownLabel};
+ return panel('ผลงานคัดกรองมะเร็ง',cancerScreening(shown,units,ownLabel),'เทียบผลงานหน่วยบริการกับจังหวัดลำปาง')
+  +panel('คัดกรองไวรัสตับอักเสบ บี และ ซี',renderHepatitis(options),'ปัจจัยเสี่ยงของมะเร็งตับ')
+  +panel('อัตราป่วยโรคมะเร็งต่อประชากรแสนคน',renderPrevalence(options),'ปีงบประมาณ '+state.year)
+  +panel('มะเร็งตับในผู้ป่วยไวรัสตับอักเสบเรื้อรัง',renderLiver(options),'ระดับจังหวัด');
 }
 function visibleAreaKpis(){
  return yearKpis().filter(k=>k.scope==='AREA'&&(state.category==='all'||k.category===state.category)&&publicationSetting(data('hp_settings'),k.kpi_id,state.year).mode!=='hide');
@@ -760,7 +778,7 @@ function render(){document.body.dataset.route=state.route;const personnelPage=['
   link.hidden=(privateRoutes.includes(id)&&!currentSession())||(id==='kpi-admin'&&!admin());
  }
  for(const group of document.querySelectorAll('#navigation .nav-group'))group.hidden=![...group.querySelectorAll('a')].some(a=>!a.hidden);
- const viewFns={guide:readingGuide,overview,units:unitPortal,personnel:()=>!currentSession()?publicStaffCounts():personnelView({rows:()=>data('hp_personnel'),links:()=>state.personnelLinks??[],permissions:()=>state.permissions,facilities:()=>state.facilities,facility:()=>'all',render,dialog:openDialog,closeDialog:()=>$('dialog').close(),reload:reloadProfile}),area:areaPerformance,service:performance,heatmap,'hdc-reports':hdcReports,trend,compare,profile,finance,ncd:ncdDashboard,cd:()=>diseaseView('cd'),quality,staff:staffPortal,spending:()=>spendingController.html(),'spending-history':()=>spendingHistory.html(),manage,'annual-entry':()=>annualEntry.html(),'kpi-admin':kpiAdmin};$('view').innerHTML=['service','trend','compare'].includes(state.route)&&!kpis().length?panel(state.loading?'กำลังโหลดข้อมูล KPI':'ยังไม่มี KPI ที่พร้อมแสดง',state.loading?'<p role="status">กำลังอ่านข้อมูลปีและช่วงเวลาที่เลือก</p>':'<p>ปีหรือช่วงเวลาที่เลือกยังไม่มีข้อมูลที่คำนวณได้ หรือผู้ดูแลพักการแสดงผลไว้ กรุณาเลือกปีหรือช่วงเวลาอื่น</p>'):(viewFns[state.route]??overview)();$('view').setAttribute('aria-busy',String(state.loading));if(state.route==='personnel'||state.route==='units')void mountPersonnel();
+ const viewFns={guide:readingGuide,overview,units:unitPortal,personnel:()=>!currentSession()?publicStaffCounts():personnelView({rows:()=>data('hp_personnel'),links:()=>state.personnelLinks??[],permissions:()=>state.permissions,facilities:()=>state.facilities,facility:()=>'all',render,dialog:openDialog,closeDialog:()=>$('dialog').close(),reload:reloadProfile}),area:areaPerformance,service:performance,heatmap,'hdc-reports':hdcReports,trend,compare,profile,finance,ncd:ncdDashboard,cancer:cancerPage,cd:()=>diseaseView('cd'),quality,staff:staffPortal,spending:()=>spendingController.html(),'spending-history':()=>spendingHistory.html(),manage,'annual-entry':()=>annualEntry.html(),'kpi-admin':kpiAdmin};$('view').innerHTML=['service','trend','compare'].includes(state.route)&&!kpis().length?panel(state.loading?'กำลังโหลดข้อมูล KPI':'ยังไม่มี KPI ที่พร้อมแสดง',state.loading?'<p role="status">กำลังอ่านข้อมูลปีและช่วงเวลาที่เลือก</p>':'<p>ปีหรือช่วงเวลาที่เลือกยังไม่มีข้อมูลที่คำนวณได้ หรือผู้ดูแลพักการแสดงผลไว้ กรุณาเลือกปีหรือช่วงเวลาอื่น</p>'):(viewFns[state.route]??overview)();$('view').setAttribute('aria-busy',String(state.loading));if(state.route==='personnel'||state.route==='units')void mountPersonnel();
  if(state.route==='finance')mountFinanceAdjustment();
  const errors=state.profile.errors;const quotaRestricted=errors.some(r=>/exceed_egress_quota/.test(String(r.error)));if(quotaRestricted)$('message').hidden=false;$('message').innerHTML=quotaRestricted?"<div class=\"notice error\" style=\"max-width:42rem;line-height:1.7;overflow-wrap:anywhere;background:linear-gradient(135deg,#fff9d9,#e8fff1);border:3px solid #edb62f;border-left:8px solid #16a36b;border-radius:20px;padding:22px 20px;color:#174c3b;box-shadow:0 6px 18px #174c3b18\"><strong style=\"display:block;font-size:1.2rem\">🛠️ ระบบปิดให้บริการชั่วคราว</strong><p>(โควตารับส่งข้อมูลคลาวด์แบบใช้ฟรีเต็ม)</p><p>ปัจจุบันระบบยังไม่มีงบประมาณสนับสนุนค่าบริการคลาวด์ จึงจำเป็นต้องรอโควตารอบใหม่</p><p>📅 คาดว่าจะเปิดให้บริการอีกครั้ง<br><strong style=\"font-size:1.5rem;color:#875000;background:#ffe38c;border-radius:10px;padding:4px 12px;display:inline-block;margin-top:8px\">5 ธันวาคม 2569</strong></p><p>ขออภัยในความไม่สะดวก</p></div>":errors.length?`<div class="notice error">Hospital Profile เชื่อมต่อไม่ครบ: ${errors.map(r=>e(r.table+' '+r.error)).join(' • ')} ข้อมูลบางส่วนอาจไม่ปรากฏ</div>`:state.loading?'<div class="notice">กำลังอ่านข้อมูล HDC ของปีที่เลือกและช่วงเดียวกันปีก่อน… ข้อมูลหน่วยบริการพร้อมใช้งานแล้ว</div>':state.hdcNotice?'<div class="notice" role="status">'+e(state.hdcNotice)+'</div>':responses.some(r=>r.error)?'<div class="notice">HDC บางรายการอ่าน API ล่าสุดไม่สำเร็จ แสดงชุดข้อมูลจริงล่าสุดที่มี • ดูรายละเอียดที่เมนูคุณภาพข้อมูล หรือเลือก KPI แล้วกดดึง API สด</div>':'';
 }
@@ -773,7 +791,7 @@ async function load(force=false){const generation=++state.generation;state.loadi
  }const previous=await fetchGroup(state.kpis,state.year-1,state.facilities,force);if(generation!==state.generation)return;state.previous=previous;}catch(error){if(generation===state.generation)$('message').innerHTML=`<div class="notice error">${e(error.message)}</div>`;}finally{if(generation===state.generation){state.loading=false;render();}}}
 async function loadCancer(){
  state.cancer=await request(new URL('../data/cancer.json',import.meta.url),{cache:'no-store'}).catch(()=>null);
- if(state.route==='area')render();
+ if(['area','cancer'].includes(state.route))render();
 }
 async function loadPermissions(){state.permissions=[];state.personnelLinks=[];state.permissionsIdentity=null;state.permissionsError=null;try{await refreshSession();const uid=currentSession()?.user?.id;if(!uid||mustChangePassword())return;const [permissions,links]=await Promise.all([readAll('hp_user_facilities'),readAll('hp_personnel_accounts')]);if(currentSession()?.user?.id===uid){state.permissions=permissions;state.personnelLinks=links;state.permissionsIdentity=uid;}}catch(error){state.permissionsError=currentSession()?.user?.id;state.profile.errors.push({table:'สิทธิ์ผู้ใช้',error:error.message});}}
 function updateHealthHash(){

@@ -1,5 +1,5 @@
 import {escapeHtml as e,formatSourceDate} from '../utils/core.js';
-import {districtCode,fitTotal} from '../utils/cancer.js';
+import {districtCode,fitTotal} from '../utils/cancer.js?v=1.190';
 
 const n=value=>value.toLocaleString('th-TH');
 const muted=text=>`<span class="subtle">${e(text)}</span>`;
