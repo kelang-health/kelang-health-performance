@@ -1,5 +1,7 @@
 import {escapeHtml as e,formatSourceDate} from '../utils/core.js';
 import {totalOf} from '../utils/ncd-cycle.js?v=1.191';
+import {icon} from '../utils/ui-icons.js?v=1.192';
+import {bars,chartBlock} from '../charts/report-bars.js?v=1.193';
 
 const n=value=>value.toLocaleString('th-TH');
 const pct=(part,base)=>base>0?(part*100/base).toLocaleString('th-TH',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'—';
@@ -23,8 +25,9 @@ export const cycleIndicators=[
 ];
 
 const none='<span class="subtle">ไม่มีข้อมูล</span>';
+const toneIcons={good:'check',warn:'info',bad:'alert'};
 function box(label,value,{tone='',note=''}={}){
- return `<div class="cycle-box${tone?' '+tone:''}"><span>${e(label)}</span><strong>${value===null||value===undefined?none:n(value)}</strong>${note?`<small>${e(note)}</small>`:''}</div>`;
+ return `<div class="cycle-box${tone?' '+tone:''}"><span>${tone?icon(toneIcons[tone]):''}${e(label)}</span><strong>${value===null||value===undefined?none:n(value)}</strong>${note?`<small>${e(note)}</small>`:''}</div>`;
 }
 const flow=(...boxes)=>`<div class="cycle-flow">${boxes.join('')}</div>`;
 
@@ -70,9 +73,11 @@ export function cycleView({model,units,year,ownLabel,inProgress,published=()=>tr
   const t=total(key),m=measures[key],more=t&&goal?needed(goal,t[0],t[1]):null;
   return `<tr><th scope="row">${e(label)}</th><td>${goal?goal+'%':'—'}</td><td>${t?n(t[0])+' / '+n(t[1]):none}</td><td><strong>${t?pct(t[0],t[1]):'—'}</strong></td><td>${more===null?'—':more?n(more):'<span class="badge pass">ถึงเป้า</span>'}</td><td>${m.date?e(formatSourceDate(m.date))+(m.stale?'<br><small>ข้อมูลล่าสุดที่มี</small>':''):'—'}</td></tr>`;
  }).join('');
+ const charted=cycleIndicators.filter(i=>shown(i.key)).map(({key,label,goal})=>{const t=total(key),rate=t&&t[1]>0?t[0]*100/t[1]:null;return {name:label,value:rate,goal,text:rate===null?'ไม่มีข้อมูล':pct(t[0],t[1]),title:t?`${label} ${n(t[0])} จาก ${n(t[1])} คน${goal?` เป้า ${goal}%`:''}`:undefined};});
+ const chart=charted.some(r=>r.value!==null)?chartBlock('target','ผลงานเทียบเป้า','ร้อยละ • เส้นประคือเป้าของแต่ละรายการ รายการที่ไม่มีเส้นคือไม่มีเป้า',bars(charted,'ผลงาน NCD เทียบเป้า',null,{max:Math.max(100,...charted.map(r=>r.value??0))})):'';
  const unitRows=units.length>1?`<h3>เทียบรายหน่วยบริการ (ร้อยละ)</h3><div class="table-wrap province-table"><table><thead><tr><th scope="col">หน่วยบริการ</th>${cycleIndicators.filter(i=>shown(i.key)).map(i=>`<th scope="col">${e(i.short)}</th>`).join('')}</tr></thead><tbody>${units.map(u=>`<tr><th scope="row">${e(u.short_name??u.facility_name)}</th>${cycleIndicators.filter(i=>shown(i.key)).map(i=>{const t=tuple(i.key,u.facility_code);return `<td>${t?`<strong>${pct(t[0],t[1])}</strong><br><small>${n(t[0])} / ${n(t[1])}</small>`:'—'}</td>`;}).join('')}</tr>`).join('')}</tbody></table></div>`:'';
  return {
   steps:`<p class="subtle">${e(ownLabel)} • ปีงบประมาณ ${e(year)}${inProgress?' • ยอดสะสมระหว่างปี':''} • ไม่ขึ้นกับตัวกรองช่วงเวลา</p>${steps}`,
-  table:`<div class="table-wrap province-table"><table><thead><tr><th scope="col">ตัวชี้วัด</th><th scope="col">เป้า</th><th scope="col">ผลงาน / เป้าหมาย (คน)</th><th scope="col">ร้อยละ</th><th scope="col">ต้องได้เพิ่ม (คน)</th><th scope="col">ข้อมูล ณ</th></tr></thead><tbody>${rows}</tbody></table></div><p class="subtle">เป้าเป็นชุดเดียวกับรายงาน NCD ครบวงจรของ J-Report ใช้วางแผนงาน ไม่ใช่ผลตัดสิน KPI${inProgress?' • ยอด LDL ช่วงต้นปีงบอาจสูงกว่าการตรวจอื่นมาก ควรตรวจสอบก่อนใช้สรุปผล':''}</p>${unitRows}`
+  table:`${chart}<div class="table-wrap province-table"><table><thead><tr><th scope="col">ตัวชี้วัด</th><th scope="col">เป้า</th><th scope="col">ผลงาน / เป้าหมาย (คน)</th><th scope="col">ร้อยละ</th><th scope="col">ต้องได้เพิ่ม (คน)</th><th scope="col">ข้อมูล ณ</th></tr></thead><tbody>${rows}</tbody></table></div><p class="subtle">เป้าเป็นชุดเดียวกับรายงาน NCD ครบวงจรของ J-Report ใช้วางแผนงาน ไม่ใช่ผลตัดสิน KPI${inProgress?' • ยอด LDL ช่วงต้นปีงบอาจสูงกว่าการตรวจอื่นมาก ควรตรวจสอบก่อนใช้สรุปผล':''}</p>${unitRows}`
  };
 }

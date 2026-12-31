@@ -1,5 +1,6 @@
 import {escapeHtml as e,formatSourceDate} from '../utils/core.js';
 import {icon} from '../utils/ui-icons.js?v=1.192';
+import {bars} from '../charts/report-bars.js?v=1.193';
 import {diseaseReports,measure,neededForProvince,nextSteps,SMALL_BASE,topics,yearJump} from '../utils/disease.js?v=1.192';
 
 const n=v=>v.toLocaleString('th-TH');
@@ -22,10 +23,6 @@ function cell(tuple,ind){
 }
 const table=(heads,rows,own)=>`<div class="table-wrap province-table"><table><thead><tr>${heads.map(h=>`<th scope="col">${e(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(([name,...cells],i)=>`<tr${i===own?' class="province-own"':''}><th scope="row">${name}</th>${cells.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
 // rows: {name,value,text,title,reference,quiet}. line: value of the province, drawn as a dashed mark on every row.
-export function bars(rows,label,line=null){
- const max=Math.max(line??0,...rows.map(r=>r.value??0))*1.02||1;
- return `<div class="area-bar-chart disease-bars" role="img" aria-label="${e(label+': '+rows.map(r=>r.name+' '+r.text).join(', '))}">${rows.map(r=>`<div class="area-bar-row${r.reference?' area-bar-province':''}${r.quiet?' disease-quiet':''}" title="${e(r.title??r.name+' '+r.text)}"><div class="area-bar-name">${e(r.name)}</div><div class="area-bar-track" aria-hidden="true">${typeof r.value==='number'?`<span class="area-bar-fill" style="width:${r.value/max*100}%"></span>`:''}${line!==null&&!r.reference?`<span class="area-bar-target" style="left:${line/max*100}%"></span>`:''}</div><strong class="area-bar-value">${e(r.text)}</strong></div>`).join('')}</div>`;
-}
 const card=(name,label,value,note='')=>`<div class="disease-card"><span class="disease-icon">${icon(name)}</span><div><span>${e(label)}</span><strong>${value}</strong>${note?`<small>${note}</small>`:''}</div></div>`;
 const list=items=>`<ul class="disease-notes">${items.map(i=>`<li>${i}</li>`).join('')}</ul>`;
 

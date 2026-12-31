@@ -1,5 +1,6 @@
 import {escapeHtml as e,formatSourceDate} from '../utils/core.js';
 import {districtCode,fitTotal} from '../utils/cancer.js?v=1.190';
+import {bars,chartBlock} from '../charts/report-bars.js?v=1.193';
 
 const n=value=>value.toLocaleString('th-TH');
 const muted=text=>`<span class="subtle">${e(text)}</span>`;
@@ -37,7 +38,9 @@ export function renderCancer({fit,cervix,breast,units,period,ownLabel}){
  const districts=cervix?.districts??{};
  const all=Object.values(districts).reduce((s,d)=>({target:s.target+d.target,result:s.result+d.result}),{target:0,result:0});
  const cervixTable=districts[districtCode]?`<div class="table-wrap province-table"><table><thead><tr><th scope="col">พื้นที่</th><th scope="col">เป้าหมายใน HDC (คน)</th><th scope="col">คัดกรองแล้ว (คน)</th></tr></thead><tbody>${cervixRow('อำเภอเมืองลำปาง',districts[districtCode])}${cervixRow('จังหวัดลำปาง',all)}</tbody></table></div>`:'<p>ยังไม่มีข้อมูลปากมดลูกในปีที่เลือก</p>';
- return `<div class="table-wrap province-table"><table><thead><tr>${heads.map(h=>`<th scope="col">${e(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>
+ const rated=r=>Number.isFinite(r?.value);
+ const chart=several&&breast?.units.some(rated)?chartBlock('target','คัดกรองมะเร็งเต้านมรายหน่วย','ร้อยละของหญิง 30–70 ปี'+(rated(breast.province)?' • เส้นประคือจังหวัด':''),bars([...units.map((u,i)=>({name:u.short_name??u.facility_name,r:breast.units[i]})),{name:'จังหวัดลำปาง',r:breast.province,reference:true}].map(({name,r,reference})=>({name,reference,value:rated(r)?r.value:null,text:rated(r)?percent(r.value):'ไม่มีข้อมูล',title:rated(r)?`${name} ${n(r.numerator)} จาก ${n(r.denominator)} คน`:undefined})),'คัดกรองมะเร็งเต้านม',rated(breast.province)?breast.province.value:null)):'';
+ return `${chart}<div class="table-wrap province-table"><table><thead><tr>${heads.map(h=>`<th scope="col">${e(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>
  ${notice(fit)}<p class="subtle">FIT นับจำนวนครั้งที่ตรวจตามหน่วยที่ให้บริการ HDC ไม่มีจำนวนกลุ่มเป้าหมาย จึงยังคิดความครอบคลุมไม่ได้ • ผลบวกใช้เฝ้าระวังและติดตามส่งต่อ ไม่ใช่การวินิจฉัยมะเร็ง${fit?.source_date?' • ข้อมูลถึง '+e(formatSourceDate(fit.source_date)):''}</p>
  <h3>มะเร็งปากมดลูก หญิง 30–60 ปี (ผลรายปี)</h3>${cervixTable}
  ${notice(cervix)}<p class="subtle">HDC เปิดข้อมูลเฉพาะระดับอำเภอ จึงแยกผลงาน 7 หน่วยไม่ได้ • ยังไม่แสดงร้อยละ เพราะเป้าหมายใน HDC รอยืนยันนิยาม${cervix?.source_date?' • ข้อมูลถึง '+e(formatSourceDate(cervix.source_date)):''}</p>`;

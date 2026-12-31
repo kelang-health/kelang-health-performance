@@ -1,5 +1,6 @@
 import {escapeHtml as e,kpiStatus} from '../utils/core.js';
 import {isSmallSample} from '../utils/kpi-statistics.js';
+import {chartBlock,gapBars} from '../charts/report-bars.js?v=1.193';
 
 const fixed=(value,digits=1)=>value.toLocaleString('th-TH',{maximumFractionDigits:digits,minimumFractionDigits:digits});
 
@@ -29,6 +30,16 @@ function assessment(kpi,own,badge){
  if(kpi.target==null||!Number.isFinite(own.value)||own.partial)return '';
  const status=kpiStatus(own.value,kpi,own);
  return '<br>'+badge(status);
+}
+
+// Only clear differences are drawn; the table below keeps every indicator.
+export function provinceChart(groups){
+ const rows=groups.flatMap(g=>g.items).map(({kpi,own,province})=>({kpi,gap:provinceGap(kpi,own,province)})).filter(r=>r.gap);
+ const clear=rows.filter(r=>['pass','low'].includes(r.gap.key)).map(({kpi,gap})=>({name:kpi.name,...gap}));
+ if(!clear.length)return '';
+ clear.sort((a,b)=>(a.key==='low'?0:1)-(b.key==='low'?0:1)||Math.abs(b.points)-Math.abs(a.points));
+ const behind=clear.filter(r=>r.key==='low').length,rest=rows.length-clear.length;
+ return chartBlock('compare','ต่างจากจังหวัดกี่จุด',`ด้อยกว่าจังหวัด ${behind} รายการ • ดีกว่า ${clear.length-behind} รายการ • แท่งไปทางขวาคือค่าสูงกว่าจังหวัด${rest?` • อีก ${rest} รายการใกล้เคียงหรือข้อมูลยังไม่พอ ดูในตาราง`:''}`,gapBars(clear,'ผลต่างจากจังหวัด'));
 }
 
 // groups: [{label, items:[{kpi, note, units, own, province}]}]

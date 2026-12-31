@@ -603,3 +603,9 @@ body[data-route="overview"] .overview-service-panel .overview-primary-stats{grid
 @media(max-width:700px){.disease-flow{grid-template-columns:1fr}.disease-arrow{transform:rotate(90deg)}}
 .disease-bars{margin-bottom:16px}
 @media(max-width:600px){.disease-bars .area-bar-row{grid-template-columns:minmax(80px,112px) minmax(60px,1fr) minmax(52px,auto);gap:7px}}
+.chart-block{margin-bottom:20px;min-width:0}.chart-head{display:flex;gap:12px;align-items:center;margin-bottom:10px}.chart-head h3,.chart-head p{margin:0}
+.gap-chart{display:grid;gap:8px}.gap-row{display:grid;grid-template-columns:minmax(110px,300px) minmax(80px,1fr) 11.5rem;gap:14px;align-items:center}
+.gap-track{position:relative;height:18px;border-radius:5px;background:linear-gradient(var(--muted),var(--muted)) center/2px 100% no-repeat #edf3f1}.gap-fill{position:absolute;inset-block:0;border-radius:4px;background:var(--good)}.gap-row.low .gap-fill{background:var(--red)}
+.gap-value{display:flex;flex-wrap:wrap;align-items:center;gap:2px 6px;font-variant-numeric:tabular-nums}.gap-value .ui-icon{width:18px;height:18px;color:var(--good)}.gap-row.low .ui-icon{color:var(--red)}
+.cycle-box>span{display:flex;gap:6px;align-items:flex-start}.cycle-box .ui-icon{flex:none;width:18px;height:18px;margin-top:3px;color:var(--good)}.cycle-box.warn .ui-icon{color:var(--amber)}.cycle-box.bad .ui-icon{color:var(--red)}
+@media(max-width:600px){.gap-row{grid-template-columns:1fr auto;gap:4px 10px;padding-bottom:6px}.gap-track{grid-column:1/-1;grid-row:2}}
