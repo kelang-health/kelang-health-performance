@@ -1,5 +1,5 @@
 // One place decides which pages keep the filters in the link, and how that link is written.
-const pages=new Set(['overview','area','service','heatmap','hdc-reports','trend','compare','finance','ncd','ncd-cycle','cancer','cd','quality','kpi-admin']);
+const pages=new Set(['overview','area','service','heatmap','hdc-reports','trend','compare','finance','ncd','ncd-cycle','cancer','disease','cd','quality','kpi-admin']);
 const categoryPages=new Set(['overview','area','service','heatmap','trend','compare','kpi-admin']);
 const scopePages=new Set(['overview','area','service']);
 const kpiPages=new Set(['area','service','trend','compare']);
@@ -16,6 +16,7 @@ export function filterHash(state,{review=false}={}){
  if(!keepsFilters(state))return null;
  const params=new URLSearchParams();
  if(state.route==='hdc-reports'&&state.selectedReport)params.set('report',state.selectedReport);
+ if(state.route==='disease'&&state.diseaseTopic)params.set('disease',state.diseaseTopic);
  params.set('year',String(state.year));
  if(state.route!=='units')params.set('facility',state.facility);
  if(state.period!=='all')params.set('period',state.period);

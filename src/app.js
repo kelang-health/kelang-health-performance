@@ -17,16 +17,19 @@ import {isRate,isSmallSample,wilson95,intervalCrossesTarget} from './utils/kpi-s
 import {min_denominator} from './config/kpi-policy.js';
 import {kpiFunnel} from './charts/kpi-funnel.js';
 import {provinceResult} from './utils/province.js?v=1.176';
-import {provinceTable} from './views/area-province.js?v=1.180';
-import {renderCancer} from './views/area-cancer.js?v=1.190';
-import {renderPrevalence,renderHepatitis,renderLiver} from './views/cancer-page.js?v=1.190';
+import {provinceChart,provinceTable} from './views/area-province.js?v=1.193';
+import {bars as reportBars,chartBlock} from './charts/report-bars.js?v=1.193';
+import {renderCancer} from './views/area-cancer.js?v=1.193';
+import {renderPrevalence,renderHepatitis,renderLiver} from './views/cancer-page.js?v=1.193';
 import {areaBars} from './charts/area-bars.js?v=1.176';
 import {gapToTarget,prioritizeGaps} from './utils/kpi-gap.js';
 import {cycleModel,cycleTables} from './utils/ncd-cycle.js?v=1.191';
-import {cycleView} from './views/ncd-cycle.js?v=1.191';
+import {topicOf,topics} from './utils/disease.js?v=1.192';
+import {diseaseView as diseasePanels,topicIcons} from './views/disease.js?v=1.193';
+import {cycleView} from './views/ncd-cycle.js?v=1.193';
 import {ncdStageTable,ncdStageExport} from './views/ncd-stages.js?v=1.126';
 import {manageMenu,sessionIdentity,renderSessionIdentity} from './views/manage-ui.js';
-import {icon,statusIcon} from './utils/ui-icons.js?v=1.127';
+import {icon,statusIcon} from './utils/ui-icons.js?v=1.192';
 import {countOverviewKpis,overviewProgress,overviewKpiGroups,headlineKpis,latestOverviewMetric} from './views/overview-ui.js?v=1.131';
 import {renderOverviewKpis,spendingAsOf,yearIncomplete} from './views/overview-kpi.js?v=1.181';
 import {populationComparison,populationReportTable} from './utils/population-comparison.js?v=1.113';
@@ -39,7 +42,7 @@ import {createSpendingController} from './staff/spending/controller.js?v=1.189';
 import {cloudExchange} from './staff/exchange-cloud.js';
 import {createLeaveController} from './staff/leave/controller.js';
 import {assertReadyDocument,expectedDocumentRevision,documentListFields,checkNewAnnualDocument,staffDocumentSaveError} from './staff/document-workflow.js';
-import {filterHash,keepsFilters,usesCategory,usesScope,categoryFor} from './utils/filter-state.js?v=1.191';
+import {filterHash,keepsFilters,usesCategory,usesScope,categoryFor} from './utils/filter-state.js?v=1.192';
 import {mainYearKey,primaryYear,initialYear} from './utils/main-year.js?v=1.180';
 import {mountSessionTimeouts} from './session-timeouts.js';
 import {cdView} from './charts/cd.js';
@@ -47,10 +50,10 @@ import {ncdView,ncdHdcComparison} from './charts/ncd.js';
 import {unitsView,parseUnitHash} from './units/units.js';
 import {personnelView,mountPersonnel,unitPersonnel} from './personnel/personnel.js';
 import {closeSidebar} from './sidebar.js?v=1.116';
-import {groupRoutes} from './config/navigation.js?v=1.191';
+import {groupRoutes} from './config/navigation.js?v=1.192';
 import {statusTone} from './utils/status-tone.js?v=1.182';
 import {publicationKey,publicationSetting,dataStatus,shouldPublish} from './utils/kpi-publication.js';
-import {release,credit} from './config/release.js?v=1.191';
+import {release,credit} from './config/release.js?v=1.192';
 import {runtime} from './config/runtime.js';
 import {request} from './api/request.js';
 import {loadProfile,rest,readAll,login,logout,currentSession,refreshSession,onSession} from './api/supabase/client.js';
@@ -61,7 +64,7 @@ import {renderStaffWorkspace,renderDocumentForm,documentPayload,printableDocumen
 const $=id=>document.getElementById(id);
 const fmt=(v,d=0)=>v===null||v===undefined?'—':Number(v).toLocaleString('th-TH',{minimumFractionDigits:d,maximumFractionDigits:d});
 $('developer-credit').textContent=credit;
-const routes=[['overview','dashboard','ภาพรวมองค์กร'],['units','clinic','หน่วยบริการ'],['area','target','ผลงานพื้นที่ 7 หน่วย'],['service','case','ผลงานบริการ 8 หน่วย'],['personnel','users','บุคลากร'],['heatmap','grid','ตารางตัวชี้วัด (Heatmap)'],['hdc-reports','file','รายงาน HDC'],['trend','near','แนวโน้ม'],['compare','compare','เปรียบเทียบหน่วยบริการ'],['profile','file','ข้อมูลหน่วยบริการ'],['finance','wallet','งบประมาณและการเงิน'],['spending-history','wallet','ประวัติรายจ่ายและเปรียบเทียบ'],['ncd','heart','โรคเรื้อรัง (NCD)'],['ncd-cycle','community','ภาพรวม NCD ครบวงจร'],['cancer','target','สถานการณ์โรคมะเร็ง'],['cd','shield','โรคติดต่อ'],['quality','check','คุณภาพข้อมูล'],['guide','info','วิธีอ่านข้อมูล'],['staff','user','สำหรับเจ้าหน้าที่'],['spending','wallet','ติดตามแผนใช้เงิน'],['annual-entry','file','บันทึกและนำเข้าข้อมูลรายปี'],['manage','settings','จัดการข้อมูล'],['kpi-admin','target','จัดการ KPI (ADMIN)']];
+const routes=[['overview','dashboard','ภาพรวมองค์กร'],['units','clinic','หน่วยบริการ'],['area','target','ผลงานพื้นที่ 7 หน่วย'],['service','case','ผลงานบริการ 8 หน่วย'],['personnel','users','บุคลากร'],['heatmap','grid','ตารางตัวชี้วัด (Heatmap)'],['hdc-reports','file','รายงาน HDC'],['trend','near','แนวโน้ม'],['compare','compare','เปรียบเทียบหน่วยบริการ'],['profile','file','ข้อมูลหน่วยบริการ'],['finance','wallet','งบประมาณและการเงิน'],['spending-history','wallet','ประวัติรายจ่ายและเปรียบเทียบ'],['ncd','heart','โรคเรื้อรัง (NCD)'],['ncd-cycle','community','ภาพรวม NCD ครบวงจร'],['cancer','target','สถานการณ์โรคมะเร็ง'],['disease','brain','วิเคราะห์รายโรค'],['cd','shield','โรคติดต่อ'],['quality','check','คุณภาพข้อมูล'],['guide','info','วิธีอ่านข้อมูล'],['staff','user','สำหรับเจ้าหน้าที่'],['spending','wallet','ติดตามแผนใช้เงิน'],['annual-entry','file','บันทึกและนำเข้าข้อมูลรายปี'],['manage','settings','จัดการข้อมูล'],['kpi-admin','target','จัดการ KPI (ADMIN)']];
 const state={keepFacility:'all',keepCategory:'all',year:2570,period:'all',scope:'all',facility:'all',category:'all',route:'overview',kpi:null,facilities:[],kpis:[],inventory:[],profile:{tables:{},errors:[]},hdc:{},previous:{},permissions:[],selected:new Set(),rateMode:false,manageTable:'hp_finance_monthly',search:'',loading:true,generation:0,loginReturnRoute:null,staffDocuments:[],staffDocumentsLoading:false};
 const tableLabels={hp_finance_monthly:'เบิกจ่ายรายเดือน',hp_budget_monthly:'แผนงบประมาณ',hp_ncd_monthly:'ข้อมูล NCD',hp_cd_monthly:'โรคติดต่อ',hp_service_stats:'สถิติบริการอื่น',hp_staff:'บุคลากรแยกวิชาชีพ',hp_settings:'ตัวเลือกและการตั้งค่า',hp_data_quality:'รายการตรวจสอบคุณภาพ'};
 const spendingHistory=createSpendingHistory({rest,getContext:()=>({userId:!mustChangePassword()?currentSession()?.user?.id:null,permissions:state.permissions,facilities:state.facilities,admin:admin()}),render:()=>{if(['spending-history','spending'].includes(state.route))render();}});
@@ -76,9 +79,15 @@ function data(table){
  if(['hp_budget_monthly','hp_finance_monthly'].includes(table))return rows.filter(r=>r.review_status==='accepted');
  return rows;
 }
+// One bar per unit; needs two units with data to be worth comparing.
+function countChart(symbol,title,unit,entries,note=''){
+ const rows=entries.map(([name,raw])=>{const value=number(raw);return {name,value,text:value===null?'ไม่มีข้อมูล':fmt(value)+' '+unit};});
+ return rows.filter(r=>r.value!==null).length>1?chartBlock(symbol,title,note,reportBars(rows,title)):'';
+}
 function publicStaffCounts(code){
  const units=state.facilities.filter(f=>!code||code===f.facility_code);
- return panel('จำนวนบุคลากรที่ปฏิบัติงาน',table(['หน่วยบริการ','จำนวน (คน)'],units.map(f=>
+ const chart=countChart('users','เทียบจำนวนบุคลากร','คน',units.map(f=>[f.short_name??f.facility_name,data('hp_personnel_totals').find(r=>r.facility_code===f.facility_code)?.staff_count??null]));
+ return panel('จำนวนบุคลากรที่ปฏิบัติงาน',chart+table(['หน่วยบริการ','จำนวน (คน)'],units.map(f=>
   [e(f.facility_name),fmt(data('hp_personnel_totals').find(r=>r.facility_code===f.facility_code)?.staff_count??null)])),
   'แสดงเฉพาะยอดรวมที่เผยแพร่ • — หมายถึงยังไม่มีข้อมูล');
 }
@@ -179,7 +188,8 @@ function populationPanel(population,source){
  const link=reportHash({table:populationReportTable,year:state.year,facility:state.facility});
  const hdcMessage=state.populationError?'เปิดชุดข้อมูล HDC ไม่สำเร็จ':source?.error?(source.stale?'ใช้ข้อมูล HDC ล่าสุดที่ดึงสำเร็จ':'ชุดข้อมูล HDC ของปีนี้ดึงไม่สำเร็จ'):source?'':'ยังไม่มีชุดข้อมูล HDC สำหรับปีที่เลือก';
  const status=populationRequest?'<p class="subtle" role="status">กำลังอ่านข้อมูล HDC…</p>':hdcMessage?`<p class="subtle" role="status">${e(hdcMessage)}</p>`:'';
- return panel('ประชากรในพื้นที่รับผิดชอบ',table(['หน่วยบริการ',...headings],body)+`<p class="subtle">ข้อมูลกรอกใช้ปีงบประมาณที่เลือก • HDC ใช้ฟิลด์ที่ปรับความซ้ำซ้อนแล้ว • เป้าหมาย = type1c + type3c • ทะเบียน = type1c + type2c</p><p class="subtle">ข้อมูล HDC ถึงวันที่ ${e(formatSourceDate(source?.source_date))} · <a href="${e(link)}">เปิดรายงาน HDC จำแนกตาม TYPEAREA</a></p>${status}`,'จำนวนคน • ปีงบประมาณ '+state.year);
+ const chart=countChart('community','ประชากรเป้าหมายจาก HDC รายหน่วย','คน',population.rows.map(row=>[row.facility.short_name,row.target]),'คนที่อาศัยอยู่จริงในเขต (Type 1+3)');
+ return panel('ประชากรในพื้นที่รับผิดชอบ',chart+table(['หน่วยบริการ',...headings],body)+`<p class="subtle">ข้อมูลกรอกใช้ปีงบประมาณที่เลือก • HDC ใช้ฟิลด์ที่ปรับความซ้ำซ้อนแล้ว • เป้าหมาย = type1c + type3c • ทะเบียน = type1c + type2c</p><p class="subtle">ข้อมูล HDC ถึงวันที่ ${e(formatSourceDate(source?.source_date))} · <a href="${e(link)}">เปิดรายงาน HDC จำแนกตาม TYPEAREA</a></p>${status}`,'จำนวนคน • ปีงบประมาณ '+state.year);
 }
 function overviewStat(label,value,note='',symbol=''){
  return value==null
@@ -243,7 +253,7 @@ function provincePanels(settings){
   return item(k,state.hdc[k.kpi_id],yearly?'all':state.period,yearly?'ผลรายปี'+(state.hdc[k.kpi_id]?.error?' (ข้อมูลเดิม API ขัดข้อง)':''):'');
  }).filter(i=>Number.isFinite(i.own.value)||Number.isFinite(i.province?.value))})).filter(g=>g.items.length);
  const generalItems=general.flatMap(g=>g.items);
- if(generalItems.length)html+=section('area-province',panel('เทียบผลงานกับภาพรวมจังหวัด',provinceTable(general,options),scopeNote(count(generalItems))+reference+(state.period==='all'?'':' • ตัวชี้วัดที่ระบุ "ผลรายปี" ใช้ผลทั้งปี ไม่ใช่ผลไตรมาสที่เลือก')));
+ if(generalItems.length)html+=section('area-province',panel('เทียบผลงานกับภาพรวมจังหวัด',provinceChart(general)+provinceTable(general,options),scopeNote(count(generalItems))+reference+(state.period==='all'?'':' • ตัวชี้วัดที่ระบุ "ผลรายปี" ใช้ผลทั้งปี ไม่ใช่ผลไตรมาสที่เลือก')));
  if(['all','แม่และเด็ก','วัคซีนเด็ก'].includes(state.category)){
   const byTable=new Map(shown.map(k=>[k.table,k]));
   const complete=byTable.get('s_epi_complete');
@@ -264,7 +274,7 @@ function provincePanels(settings){
    {label:'เด็กอายุครบ 3 ปี',items:[...ageItem(3),...single('s_epi3')]},
    {label:'เด็กอายุครบ 5 ปี',items:[...ageItem(5),...single('s_epi5')]}
   ].filter(g=>g.items.length);
-  if(groups.length)html+=section('area-vaccine',panel('ความครอบคลุมวัคซีนตามกลุ่มอายุ',provinceTable(groups,options),scopeNote(count(groups.flatMap(g=>g.items)))+reference+' • รายการเพิ่มในตารางนี้ไม่นับรวมในสรุปผ่านเกณฑ์ด้านบน'));
+  if(groups.length)html+=section('area-vaccine',panel('ความครอบคลุมวัคซีนตามกลุ่มอายุ',provinceChart(groups)+provinceTable(groups,options),scopeNote(count(groups.flatMap(g=>g.items)))+reference+' • รายการเพิ่มในตารางนี้ไม่นับรวมในสรุปผ่านเกณฑ์ด้านบน'));
  }
  if(state.cancer&&['all','NCD'].includes(state.category)){
   html+=section('area-cancer',panel('คัดกรองและเฝ้าระวังมะเร็ง',cancerScreening(shown,units,ownLabel),'เต้านม ลำไส้ และปากมดลูก • ข้อมูลลำไส้และปากมดลูกแสดงเพื่อเฝ้าระวัง ไม่นับรวมในสรุปผ่านเกณฑ์ด้านบน','<a href="#cancer">ดูสถานการณ์โรคมะเร็ง</a>'));
@@ -346,6 +356,10 @@ function intervalLabel(record,kpi){
  const rate=kpi.rate??100;
  return interval.map(value=>fmt(value*rate,1)+'%').join(' – ')+(intervalCrossesTarget(interval,kpi)?' · คร่อมเป้า':'');
 }
+function serviceCountPanel(results,k){
+ const chart=countChart('case','เทียบรายหน่วยบริการ',k.unit||'ครั้ง',results.filter(r=>r.eligible).map(r=>[r.facility.short_name,r.value]),'หน่วยที่ยังไม่มีข้อมูลไม่ได้แปลว่าเป็น 0');
+ return chart?panel(k.name,chart):'';
+}
 function performance(){
  const k=currentKpi();
  const rows=recordSet(k);
@@ -358,6 +372,7 @@ function performance(){
   `<div class="grid stats">${stat('ผลงานรวม',valueLabel(a.value,k),a.partial?'ข้อมูลไม่ครบทุกหน่วย':k.target!=null&&isRate(k)?status.text:'',false,'','',statusTone(a,status))}${stat('ตัวตั้ง',fmt(a.numerator))}${stat('ตัวหาร',fmt(a.denominator))}${stat('เป้าหมาย',targetLabel(k),criterion(k))}</div>`+
   (chart?(state.route==='area'?panel('ผลงานรายหน่วยบริการ',chart,`${criterion(k)} • เปรียบเทียบหน่วยพื้นที่ที่เข้าเกณฑ์ทั้งหมด`):panel('ความไม่แน่นอนของผลงานรายหน่วย',chart,`ขอบเขต ${k.scope} • ตัวหารต่ำกว่า ${min_denominator} แสดงข้อมูลน้อย • ค่าองค์กรรวมหน่วยที่มีข้อมูลในขอบเขต`)):'')+
   panel('รายละเอียดทุกหน่วยบริการ',statusLegend(k)+metricTable(rows,k),'',`<button data-export-hdc="${k.kpi_id}">ส่งออก CSV</button> <button data-kpi="${k.kpi_id}">นิยามและรายละเอียด</button>`)+
+  (state.route==='service'&&!chart?serviceCountPanel(allUnits,k):'')+
   (state.route==='service'?priorityPanel(kpis())+kpiCards()+serviceStatsPanel():'');
 }
 function criterion(k){
@@ -498,7 +513,11 @@ function trend(){
   'เมื่อมีข้อมูลทั้งสองปี ใช้เฉพาะหน่วยที่มีข้อมูลในช่วงเดียวกันทั้งสองปี • '+(started<12?`ข้อมูลถึง ${formatSourceDate(sourceDay)} ไม่แสดงช่วงที่ยังไม่ถึง ช่วงล่าสุดอาจยังไม่ครบ`:'แสดงเฉพาะช่วงที่มีฟิลด์จริง'));
 }
 function compare(){const units=state.facilities.filter(f=>state.selected.has(f.facility_code));const selectors=`<div class="facility-list">${state.facilities.map(f=>`<label><input type="checkbox" data-compare="${f.facility_code}" ${state.selected.has(f.facility_code)?'checked':''}>${e(f.short_name)}</label>`).join('')}</div>`;if(units.length<2)return selectors+'<div class="notice">เลือกอย่างน้อย 2 หน่วยบริการเพื่อเปรียบเทียบ</div>';const k=currentKpi();const rows=recordSet(k).filter(r=>state.selected.has(r.facility.facility_code));const started=startedMonths(state.hdc[k.kpi_id]?.source_date||thaiToday(),state.year);const resource=units.map(f=>{const code=f.facility_code;const pop=data('hp_population').find(r=>r.facility_code===code&&+r.fiscal_year===state.year);const staff=data('hp_staff').filter(r=>r.facility_code===code&&+r.fiscal_year===state.year);const vhv=data('hp_volunteers').find(r=>r.facility_code===code&&+r.fiscal_year===state.year);const budget=sum(profileRows('hp_budget_monthly').filter(r=>r.facility_code===code&&r.review_status==='accepted').map(r=>r.amount));const finance=sum(profileRows('hp_finance_monthly').filter(r=>r.facility_code===code&&r.review_status==='accepted').map(r=>r.amount));const ncd=sum(ncdSummary(profileRows('hp_ncd_monthly').filter(r=>r.facility_code===code)).map(r=>r.total));const cd=sum(profileRows('hp_cd_monthly').filter(r=>r.facility_code===code).map(r=>r.case_count));return [e(f.short_name),f.area_unit?fmt(pop?.population):'N/A',fmt(sum(staff.map(r=>r.staff_count))),fmt(vhv?.volunteer_count),fmt(budget,2),fmt(finance,2),fmt(ncd),fmt(cd)];});return selectors+panel('เปรียบเทียบผลงาน HDC',`<div class="controls">${kpiSelect()}</div>${bars(rows.map(r=>({label:r.facility.short_name,value:r.value})),Number.isFinite(k.target)?k.target:null,v=>valueLabel(v,k))}${metricTable(rows,k)}${columnChart(rows.filter(r=>r.eligible).map(r=>({label:r.facility.short_name,values:r.series.slice(0,started).map(p=>p.value)})),monthNames.slice(0,started),Number.isFinite(k.target)?k.target:null)}`)+panel('ทรัพยากรและ Hospital Profile',table(['หน่วยบริการ','ประชากรพื้นที่','บุคลากร','อสม.','งบประมาณ','เบิกจ่าย','NCD','โรคติดต่อ'],resource),'ค่าโรครวมใช้เปรียบเทียบภาระข้อมูล ไม่ใช่จำนวนบุคคลไม่ซ้ำ');}
-function profile(){let f=state.facilities.find(f=>f.facility_code===state.facility)??state.facilities[0];const code=f.facility_code;const pop=data('hp_population').find(r=>r.facility_code===code&&+r.fiscal_year===state.year);const staff=data('hp_staff').filter(r=>r.facility_code===code&&+r.fiscal_year===state.year);const vhv=data('hp_volunteers').find(r=>r.facility_code===code&&+r.fiscal_year===state.year);const detail=data('hp_facility_profiles').find(r=>r.facility_code===code);const count=sum(staff.map(r=>r.staff_count));const support=sum(staff.map(r=>r.support_count));const totals={budget:sum(data('hp_budget_monthly').filter(r=>r.facility_code===code&&+r.fiscal_year===state.year&&r.review_status==='accepted').map(r=>r.amount)),finance:sum(data('hp_finance_monthly').filter(r=>r.facility_code===code&&periodMatches(r,state.year,state.period)&&r.review_status==='accepted').map(r=>r.amount))};const ratio=(a,b)=>number(a)!==null&&number(b)>0?'1 : '+fmt(a/b):'—';return panel(f.facility_name,`<div class="link-row"><span class="inline-code">รหัส ${code}</span><span>${f.area_unit?'หน่วยพื้นที่รับผิดชอบ':'หน่วยบริการ ไม่มีประชากรพื้นที่รับผิดชอบ'}</span><span>${e(detail?.address??'ที่อยู่: — ไม่มีข้อมูลต้นทาง')}</span></div>`, '',canEdit(code)?`<button class="primary" data-edit-profile="${code}">แก้ไขข้อมูลพื้นฐาน</button>`:'')+`<div class="grid stats">${stat('ประชากร',f.area_unit?fmt(pop?.population):'N/A','พื้นที่รับผิดชอบ',true)}${stat('หลังคาเรือน',f.area_unit?fmt(pop?.households):'N/A')}${stat('ชุมชน',f.area_unit?fmt(pop?.communities):'N/A')}${stat('เจ้าหน้าที่',fmt(count))}${stat('บุคลากรสนับสนุน',fmt(support))}${stat('อสม.',fmt(vhv?.volunteer_count))}${stat('ประชากรชาย',f.area_unit?fmt(pop?.male):'N/A')}${stat('ประชากรหญิง',f.area_unit?fmt(pop?.female):'N/A')}</div>`+`<div class="grid half-columns">${panel('กำลังคนและสัดส่วนรับผิดชอบ',table(['รายการ','จำนวน'],[['ประชากรต่อเจ้าหน้าที่',f.area_unit?ratio(pop?.population,count):'N/A'],['หลังคาเรือนต่อ อสม.',f.area_unit?ratio(pop?.households,vhv?.volunteer_count):'N/A'],...staff.map(r=>[e(r.profession),fmt(r.staff_count)])]))}${panel('งบประมาณ',table(['รายการ','บาท'],[['แผนที่ยืนยันแล้ว',fmt(totals.budget,2)],['เบิกจ่าย',fmt(totals.finance,2)],['คงเหลือ',totals.budget!==null&&totals.finance!==null?fmt(totals.budget-totals.finance,2):'—'],['ร้อยละเบิกจ่าย',fmt(percent(totals.finance,totals.budget),2)+'%']]))}</div>`+panel('HDC Performance',table(['ตัวชี้วัด','ตัวตั้ง','ตัวหาร','ผลงาน','สถานะ'],yearKpis().filter(published).map(k=>{const r=recordSet(k).find(r=>r.facility.facility_code===code);return [`<button class="table-link" data-kpi="${k.kpi_id}" data-detail-facility="${code}">${e(k.name)}</button>`,r?.eligible?fmt(r.numerator):'N/A',r?.eligible?fmt(r.denominator):'N/A',r?.eligible?e(valueLabel(r.value,k)):'N/A',r?.eligible?badge(kpiStatus(r.value,k,r)):badge({key:'na',text:'N/A – ไม่อยู่ในกลุ่มประเมิน'})];})))+panel('โรคเรื้อรังและโรคติดต่อ',table(['กลุ่ม','โรค','จำนวน'],[...ncdSummary(data('hp_ncd_monthly').filter(r=>r.facility_code===code&&periodMatches(r,state.year,state.period))).map(r=>['NCD',e(r.disease),fmt(r.total)]),...data('hp_cd_monthly').filter(r=>r.facility_code===code&&periodMatches(r,state.year,state.period)).map(r=>['โรคติดต่อ',e(r.disease),fmt(r.case_count)])]),'จำนวนรวมรายโรคอาจนับคนเดียวในหลายโรคได้')+panel('ข้อมูลเพิ่มเติม',e(detail?.notes??'— ยังไม่มีข้อมูลเพิ่มเติม'),'วันที่ข้อมูลพื้นฐานต้นทาง: '+formatSourceDate(pop?.source_updated_at));}
+function spendingMeter({budget,finance}){
+ const used=percent(finance,budget);
+ return used===null?'':chartBlock('wallet','เบิกจ่ายแล้ว','แถบเต็มเท่ากับแผนที่ยืนยันแล้วทั้งปี',reportBars([{name:'เบิกจ่าย',value:used,text:fmt(used,2)+'%'}],'ร้อยละการเบิกจ่าย',null,{max:Math.max(100,used)}));
+}
+function profile(){let f=state.facilities.find(f=>f.facility_code===state.facility)??state.facilities[0];const code=f.facility_code;const pop=data('hp_population').find(r=>r.facility_code===code&&+r.fiscal_year===state.year);const staff=data('hp_staff').filter(r=>r.facility_code===code&&+r.fiscal_year===state.year);const vhv=data('hp_volunteers').find(r=>r.facility_code===code&&+r.fiscal_year===state.year);const detail=data('hp_facility_profiles').find(r=>r.facility_code===code);const count=sum(staff.map(r=>r.staff_count));const support=sum(staff.map(r=>r.support_count));const totals={budget:sum(data('hp_budget_monthly').filter(r=>r.facility_code===code&&+r.fiscal_year===state.year&&r.review_status==='accepted').map(r=>r.amount)),finance:sum(data('hp_finance_monthly').filter(r=>r.facility_code===code&&periodMatches(r,state.year,state.period)&&r.review_status==='accepted').map(r=>r.amount))};const ratio=(a,b)=>number(a)!==null&&number(b)>0?'1 : '+fmt(a/b):'—';return panel(f.facility_name,`<div class="link-row"><span class="inline-code">รหัส ${code}</span><span>${f.area_unit?'หน่วยพื้นที่รับผิดชอบ':'หน่วยบริการ ไม่มีประชากรพื้นที่รับผิดชอบ'}</span><span>${e(detail?.address??'ที่อยู่: — ไม่มีข้อมูลต้นทาง')}</span></div>`, '',canEdit(code)?`<button class="primary" data-edit-profile="${code}">แก้ไขข้อมูลพื้นฐาน</button>`:'')+`<div class="grid stats">${stat('ประชากร',f.area_unit?fmt(pop?.population):'N/A','พื้นที่รับผิดชอบ',true)}${stat('หลังคาเรือน',f.area_unit?fmt(pop?.households):'N/A')}${stat('ชุมชน',f.area_unit?fmt(pop?.communities):'N/A')}${stat('เจ้าหน้าที่',fmt(count))}${stat('บุคลากรสนับสนุน',fmt(support))}${stat('อสม.',fmt(vhv?.volunteer_count))}${stat('ประชากรชาย',f.area_unit?fmt(pop?.male):'N/A')}${stat('ประชากรหญิง',f.area_unit?fmt(pop?.female):'N/A')}</div>`+`<div class="grid half-columns">${panel('กำลังคนและสัดส่วนรับผิดชอบ',table(['รายการ','จำนวน'],[['ประชากรต่อเจ้าหน้าที่',f.area_unit?ratio(pop?.population,count):'N/A'],['หลังคาเรือนต่อ อสม.',f.area_unit?ratio(pop?.households,vhv?.volunteer_count):'N/A'],...staff.map(r=>[e(r.profession),fmt(r.staff_count)])]))}${panel('งบประมาณ',spendingMeter(totals)+table(['รายการ','บาท'],[['แผนที่ยืนยันแล้ว',fmt(totals.budget,2)],['เบิกจ่าย',fmt(totals.finance,2)],['คงเหลือ',totals.budget!==null&&totals.finance!==null?fmt(totals.budget-totals.finance,2):'—'],['ร้อยละเบิกจ่าย',fmt(percent(totals.finance,totals.budget),2)+'%']]))}</div>`+panel('HDC Performance',table(['ตัวชี้วัด','ตัวตั้ง','ตัวหาร','ผลงาน','สถานะ'],yearKpis().filter(published).map(k=>{const r=recordSet(k).find(r=>r.facility.facility_code===code);return [`<button class="table-link" data-kpi="${k.kpi_id}" data-detail-facility="${code}">${e(k.name)}</button>`,r?.eligible?fmt(r.numerator):'N/A',r?.eligible?fmt(r.denominator):'N/A',r?.eligible?e(valueLabel(r.value,k)):'N/A',r?.eligible?badge(kpiStatus(r.value,k,r)):badge({key:'na',text:'N/A – ไม่อยู่ในกลุ่มประเมิน'})];})))+panel('โรคเรื้อรังและโรคติดต่อ',table(['กลุ่ม','โรค','จำนวน'],[...ncdSummary(data('hp_ncd_monthly').filter(r=>r.facility_code===code&&periodMatches(r,state.year,state.period))).map(r=>['NCD',e(r.disease),fmt(r.total)]),...data('hp_cd_monthly').filter(r=>r.facility_code===code&&periodMatches(r,state.year,state.period)).map(r=>['โรคติดต่อ',e(r.disease),fmt(r.case_count)])]),'จำนวนรวมรายโรคอาจนับคนเดียวในหลายโรคได้')+panel('ข้อมูลเพิ่มเติม',e(detail?.notes??'— ยังไม่มีข้อมูลเพิ่มเติม'),'วันที่ข้อมูลพื้นฐานต้นทาง: '+formatSourceDate(pop?.source_updated_at));}
 let financeTab='overview', financeAdjustUnit='';
 function finance(){
  const adjusting=financeTab==='adjust';
@@ -562,6 +581,19 @@ function ncdHistoryPanel(){
  if(message)return panel(title,`<p>${e(message)}</p>`);
  const metric=state.ncdHistoryMetric??'dm_new_cases';
  return panel(title,ncdHistoryView({snapshot,metric,unit,name,table,visible}));
+}
+const thisFiscalYear=()=>{const now=new Date(Date.now()+7*36e5);return fiscalYear(now.getUTCFullYear(),now.getUTCMonth()+1);};
+function diseasePage(){
+ const title='วิเคราะห์รายโรค',topic=topicOf(state.diseaseTopic);
+ const tabs=`<nav class="disease-tabs" aria-label="เลือกโรค">${Object.entries(topics).map(([key,{label}])=>`<a href="${e(filterHash({...state,diseaseTopic:key}))}"${key===topic?' aria-current="page"':''}>${icon(topicIcons[key])}${e(label)}</a>`).join('')}</nav><p class="subtle">โรคที่มีหน้าของตัวเอง: <a href="#ncd-cycle">เบาหวานและความดัน</a> • <a href="#cancer">มะเร็ง</a> • <a href="#cd">โรคติดต่อ</a></p>`;
+ const allUnits=state.facilities.filter(f=>f.active&&f.area_unit),units=allUnits.filter(f=>state.facility==='all'||f.facility_code===state.facility);
+ if(!units.length)return panel(title,tabs+'<p>หน่วยบริการนี้ไม่มีพื้นที่รับผิดชอบ กรุณาเลือกหน่วยพื้นที่หรือทุกหน่วย</p>');
+ if(state.diseaseError)return panel(title,tabs+'<p>โหลดข้อมูลไม่สำเร็จ <button id="retry-disease">ลองใหม่</button></p>');
+ if(!state.diseaseData||state.loading&&!Object.hasOwn(state.profile.tables,'hp_settings'))return panel(title,tabs+'<p role="status">กำลังโหลดข้อมูลรายโรค…</p>');
+ if(state.profile.errors.some(error=>error.table==='hp_settings'))return panel(title,tabs+'<p>ยังอ่านการตั้งค่าการเผยแพร่ไม่สำเร็จ</p>');
+ return panel(title,tabs)+diseasePanels({data:state.diseaseData,topic,units,allUnits,year:state.year,inProgress:state.year===thisFiscalYear(),
+  ownLabel:state.facility==='all'?'รวม '+units.length+' หน่วย':units[0].short_name??units[0].facility_name,
+  shown:table=>!state.kpis.some(k=>k.table===table&&publicationSetting(data('hp_settings'),k.kpi_id,state.year).mode==='hide')}).map(([heading,body,note])=>panel(heading,body,note)).join('');
 }
 function ncdCyclePage(){
  const title='ภาพรวม NCD ครบวงจร';
@@ -735,6 +767,15 @@ async function loadNcdCycle(){
  catch(error){state.cycleError=error.message;}
  finally{cycleRequest=null;if(state.route==='ncd-cycle')render();}
 }
+let diseaseRequest;
+async function loadDisease(){
+ if(diseaseRequest||state.diseaseData)return;
+ state.diseaseError=null;
+ diseaseRequest=request(new URL('../data/disease.json',import.meta.url),{cache:'no-store'});
+ try{state.diseaseData=await diseaseRequest;}
+ catch(error){state.diseaseError=error.message;}
+ finally{diseaseRequest=null;if(state.route==='disease')render();}
+}
 let reportRequest;
 async function loadHdcReports(){
  if(['ncd','ncd-cycle'].includes(state.route))void loadNcdHistory();
@@ -760,6 +801,7 @@ document.addEventListener('change',event=>{
 });
 document.addEventListener('click',event=>{
  if(event.target.id==='retry-ncd-history'){void loadNcdHistory();render();}
+ if(event.target.id==='retry-disease'){void loadDisease();render();}
  if(event.target.id==='retry-ncd-cycle'){void loadHdcReports();render();}
  if(event.target.id==='retry-hdc-reports')void loadHdcReports();
 });
@@ -804,7 +846,7 @@ function render(){document.body.dataset.route=state.route;const personnelPage=['
   link.hidden=(privateRoutes.includes(id)&&!currentSession())||(id==='kpi-admin'&&!admin());
  }
  for(const group of document.querySelectorAll('#navigation .nav-group'))group.hidden=![...group.querySelectorAll('a')].some(a=>!a.hidden);
- const viewFns={guide:readingGuide,overview,units:unitPortal,personnel:()=>!currentSession()?publicStaffCounts():personnelView({rows:()=>data('hp_personnel'),links:()=>state.personnelLinks??[],permissions:()=>state.permissions,facilities:()=>state.facilities,facility:()=>'all',render,dialog:openDialog,closeDialog:()=>$('dialog').close(),reload:reloadProfile}),area:areaPerformance,service:performance,heatmap,'hdc-reports':hdcReports,trend,compare,profile,finance,ncd:ncdDashboard,'ncd-cycle':ncdCyclePage,cancer:cancerPage,cd:()=>diseaseView('cd'),quality,staff:staffPortal,spending:()=>spendingController.html(),'spending-history':()=>spendingHistory.html(),manage,'annual-entry':()=>annualEntry.html(),'kpi-admin':kpiAdmin};$('view').innerHTML=['service','trend','compare'].includes(state.route)&&!kpis().length?panel(state.loading?'กำลังโหลดข้อมูล KPI':'ยังไม่มี KPI ที่พร้อมแสดง',state.loading?'<p role="status">กำลังอ่านข้อมูลปีและช่วงเวลาที่เลือก</p>':'<p>ปีหรือช่วงเวลาที่เลือกยังไม่มีข้อมูลที่คำนวณได้ หรือผู้ดูแลพักการแสดงผลไว้ กรุณาเลือกปีหรือช่วงเวลาอื่น</p>'):(viewFns[state.route]??overview)();$('view').setAttribute('aria-busy',String(state.loading));if(state.route==='personnel'||state.route==='units')void mountPersonnel();
+ const viewFns={guide:readingGuide,overview,units:unitPortal,personnel:()=>!currentSession()?publicStaffCounts():personnelView({rows:()=>data('hp_personnel'),links:()=>state.personnelLinks??[],permissions:()=>state.permissions,facilities:()=>state.facilities,facility:()=>'all',render,dialog:openDialog,closeDialog:()=>$('dialog').close(),reload:reloadProfile}),area:areaPerformance,service:performance,heatmap,'hdc-reports':hdcReports,trend,compare,profile,finance,ncd:ncdDashboard,'ncd-cycle':ncdCyclePage,disease:diseasePage,cancer:cancerPage,cd:()=>diseaseView('cd'),quality,staff:staffPortal,spending:()=>spendingController.html(),'spending-history':()=>spendingHistory.html(),manage,'annual-entry':()=>annualEntry.html(),'kpi-admin':kpiAdmin};$('view').innerHTML=['service','trend','compare'].includes(state.route)&&!kpis().length?panel(state.loading?'กำลังโหลดข้อมูล KPI':'ยังไม่มี KPI ที่พร้อมแสดง',state.loading?'<p role="status">กำลังอ่านข้อมูลปีและช่วงเวลาที่เลือก</p>':'<p>ปีหรือช่วงเวลาที่เลือกยังไม่มีข้อมูลที่คำนวณได้ หรือผู้ดูแลพักการแสดงผลไว้ กรุณาเลือกปีหรือช่วงเวลาอื่น</p>'):(viewFns[state.route]??overview)();$('view').setAttribute('aria-busy',String(state.loading));if(state.route==='personnel'||state.route==='units')void mountPersonnel();
  if(state.route==='finance')mountFinanceAdjustment();
  const errors=state.profile.errors;const quotaRestricted=errors.some(r=>/exceed_egress_quota/.test(String(r.error)));if(quotaRestricted)$('message').hidden=false;$('message').innerHTML=quotaRestricted?"<div class=\"notice error\" style=\"max-width:42rem;line-height:1.7;overflow-wrap:anywhere;background:linear-gradient(135deg,#fff9d9,#e8fff1);border:3px solid #edb62f;border-left:8px solid #16a36b;border-radius:20px;padding:22px 20px;color:#174c3b;box-shadow:0 6px 18px #174c3b18\"><strong style=\"display:block;font-size:1.2rem\">🛠️ ระบบปิดให้บริการชั่วคราว</strong><p>(โควตารับส่งข้อมูลคลาวด์แบบใช้ฟรีเต็ม)</p><p>ปัจจุบันระบบยังไม่มีงบประมาณสนับสนุนค่าบริการคลาวด์ จึงจำเป็นต้องรอโควตารอบใหม่</p><p>📅 คาดว่าจะเปิดให้บริการอีกครั้ง<br><strong style=\"font-size:1.5rem;color:#875000;background:#ffe38c;border-radius:10px;padding:4px 12px;display:inline-block;margin-top:8px\">5 ธันวาคม 2569</strong></p><p>ขออภัยในความไม่สะดวก</p></div>":errors.length?`<div class="notice error">Hospital Profile เชื่อมต่อไม่ครบ: ${errors.map(r=>e(r.table+' '+r.error)).join(' • ')} ข้อมูลบางส่วนอาจไม่ปรากฏ</div>`:state.loading?'<div class="notice">กำลังอ่านข้อมูล HDC ของปีที่เลือกและช่วงเดียวกันปีก่อน… ข้อมูลหน่วยบริการพร้อมใช้งานแล้ว</div>':state.hdcNotice?'<div class="notice" role="status">'+e(state.hdcNotice)+'</div>':responses.some(r=>r.error)?'<div class="notice">HDC บางรายการอ่าน API ล่าสุดไม่สำเร็จ แสดงชุดข้อมูลจริงล่าสุดที่มี • ดูรายละเอียดที่เมนูคุณภาพข้อมูล หรือเลือก KPI แล้วกดดึง API สด</div>':'';
 }
@@ -853,13 +895,14 @@ function applyHealthHash(params){
   state.period=[...$('period').options].some(option=>option.value===period)?period:'all';
   $('period').value=state.period;
  }
+ if(state.route==='disease')state.diseaseTopic=topicOf(params.get('disease')??state.diseaseTopic);
  if(state.route==='hdc-reports'){
   const report=params.get('report');
   state.selectedReport=/^s_[a-z0-9_]+$/i.test(report??'')?report:null;
   if($('dialog').open)$('dialog').close();
  }
 }
-function navigate(event){const previousYear=state.year,previousPage=[state.route,state.unitCode,state.manageSection].join('|');if(state.route==='spending'&&location.hash.split('?')[0]!=='#spending'){if(!spendingController.canLeave()){history.replaceState(null,'',spendingController.currentHash());return;}spendingController.abandon();}if(location.hash.split('?')[0]==='#spending'){if(!spendingController.applyRoute(location.hash)){history.replaceState(null,'',spendingController.currentHash());return;}state.spendingHash=location.hash;}if(state.route==='spending-history'&&location.hash.split('?')[0]!=='#spending-history'){if(!spendingHistory.canLeave()){history.replaceState(null,'','#spending-history');return;}spendingHistory.abandon();}state.disease='';const selected=parseUnitHash(location.hash.split('?')[0],state.facilities);const route=location.hash.slice(1).split('?')[0];state.manageSection=new URLSearchParams(location.hash.split('?')[1]??'').get('section')??'home';state.unitCode=selected?.code??null;state.unitTab=selected?.tab??'home';state.route=selected?'units':routes.some(r=>r[0]===route)?route:'overview';state.scope=state.route==='area'?'AREA':state.route==='service'?'SERVICE':'all';state.facility=selected?.code??state.keepFacility;state.category=categoryFor(state,state.keepCategory);if(keepsFilters(state))applyHealthHash(new URLSearchParams(location.hash.split('?')[1]??''));$('category').value=state.category;updateFilters();if(event?.type==='hashchange')updateHealthHash();if(previousYear!==state.year&&event?.type==='hashchange'){state.hdc={};state.previous={};void load();}else render();if(['hdc-reports','ncd','ncd-cycle'].includes(state.route))void loadHdcReports();if(state.route==='overview')void loadPopulationSnapshot();if(state.route==='staff'&&currentSession()&&!mustChangePassword())void loadStaffDocuments();closeSidebar(false);if(event?.type==='hashchange'&&['heatmap','hdc-reports'].includes(state.route)){$('content').focus({preventScroll:true});window.scrollTo(0,0);}else if(event?.type==='hashchange'&&previousPage!==[state.route,state.unitCode,state.manageSection].join('|'))window.scrollTo(0,0);}
+function navigate(event){const previousYear=state.year,previousPage=[state.route,state.unitCode,state.manageSection].join('|');if(state.route==='spending'&&location.hash.split('?')[0]!=='#spending'){if(!spendingController.canLeave()){history.replaceState(null,'',spendingController.currentHash());return;}spendingController.abandon();}if(location.hash.split('?')[0]==='#spending'){if(!spendingController.applyRoute(location.hash)){history.replaceState(null,'',spendingController.currentHash());return;}state.spendingHash=location.hash;}if(state.route==='spending-history'&&location.hash.split('?')[0]!=='#spending-history'){if(!spendingHistory.canLeave()){history.replaceState(null,'','#spending-history');return;}spendingHistory.abandon();}state.disease='';const selected=parseUnitHash(location.hash.split('?')[0],state.facilities);const route=location.hash.slice(1).split('?')[0];state.manageSection=new URLSearchParams(location.hash.split('?')[1]??'').get('section')??'home';state.unitCode=selected?.code??null;state.unitTab=selected?.tab??'home';state.route=selected?'units':routes.some(r=>r[0]===route)?route:'overview';state.scope=state.route==='area'?'AREA':state.route==='service'?'SERVICE':'all';state.facility=selected?.code??state.keepFacility;state.category=categoryFor(state,state.keepCategory);if(keepsFilters(state))applyHealthHash(new URLSearchParams(location.hash.split('?')[1]??''));$('category').value=state.category;updateFilters();if(event?.type==='hashchange')updateHealthHash();if(previousYear!==state.year&&event?.type==='hashchange'){state.hdc={};state.previous={};void load();}else render();if(['hdc-reports','ncd','ncd-cycle'].includes(state.route))void loadHdcReports();if(state.route==='disease')void loadDisease();if(state.route==='overview')void loadPopulationSnapshot();if(state.route==='staff'&&currentSession()&&!mustChangePassword())void loadStaffDocuments();closeSidebar(false);if(event?.type==='hashchange'&&['heatmap','hdc-reports'].includes(state.route)){$('content').focus({preventScroll:true});window.scrollTo(0,0);}else if(event?.type==='hashchange'&&previousPage!==[state.route,state.unitCode,state.manageSection].join('|'))window.scrollTo(0,0);}
 function unitPortal(){return unitsView({units:()=>state.facilities,code:()=>state.unitCode,tab:()=>state.unitTab,rows:()=>data('hp_unit_public_info'),admin,canEdit,reload:reloadProfile,resources:profile,performance:()=>kpis().length?performance():panel('ผลงานของหน่วย','<div class="empty">ยังไม่มี KPI ที่พร้อมแสดงสำหรับหน่วย ปี และช่วงเวลาที่เลือก</div>'),team:code=>!currentSession()?publicStaffCounts(code):panel('บุคลากรของหน่วย',unitPersonnel({rows:()=>data('hp_personnel').filter(p=>p.facility_code===code&&p.active&&p.published),links:()=>[],permissions:()=>[],facilities:()=>state.facilities.filter(f=>f.facility_code===code),facility:()=>code,render,reload:reloadProfile,dialog:openDialog,closeDialog:()=>$('dialog').close()}))});}
 
 function openDialog(title,body){$('dialog').dataset.requiredPassword='';$('dialog-title').textContent=title;$('dialog-body').innerHTML=body;$('dialog-close').hidden=false;$('dialog').showModal();}
@@ -997,7 +1040,7 @@ document.addEventListener('submit',async event=>{const form=event.target;if(!['l
 }catch(error){const errorTarget=form.querySelector('#'+errorId);if(form.isConnected&&errorTarget)errorTarget.textContent=error.message;else if(!$('dialog').open)openDialog('ทำรายการไม่สำเร็จ',e(error.message));}finally{delete form.dataset.saving;button.disabled=false;}});
 $('dialog-close').addEventListener('click',()=>{if($('dialog').dataset.requiredPassword==='true')return;$('dialog').close();});$('dialog').addEventListener('cancel',event=>{if($('dialog').dataset.requiredPassword==='true')event.preventDefault();});$('dialog').addEventListener('click',event=>{if(event.target===$('dialog')&&$('dialog').dataset.requiredPassword!=='true'){const rect=$('dialog').getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)$('dialog').close();}});
 $('auth-button').addEventListener('click',async()=>{if(currentSession()){try{await logout();state.permissions=[];state.personnelLinks=[];state.staffDocuments=[];state.profile.tables.hp_personnel=[];state.profile.tables.hp_data_quality=[];render();await reloadProfile();}catch(error){openDialog('ออกจากระบบ',e(error.message));}}else openLogin();});
-$('refresh').addEventListener('click',()=>{if(state.route==='hdc-reports'){state.reportDatasets=null;state.reportError=null;render();void loadHdcReports();}else{if(state.route==='overview')void loadPopulationSnapshot(true);if(['ncd','ncd-cycle'].includes(state.route)){state.reportDatasets=null;state.reportError=null;state.cycle=null;void loadHdcReports();}void load(true);}});
+$('refresh').addEventListener('click',()=>{if(state.route==='hdc-reports'){state.reportDatasets=null;state.reportError=null;render();void loadHdcReports();}else{if(state.route==='overview')void loadPopulationSnapshot(true);if(state.route==='disease'){state.diseaseData=null;void loadDisease();}if(['ncd','ncd-cycle'].includes(state.route)){state.reportDatasets=null;state.reportError=null;state.cycle=null;void loadHdcReports();}void load(true);}});
 $('filters-toggle').addEventListener('click',()=>{
  const open=$('dashboard-filters').classList.toggle('filters-open');
  $('filters-toggle').setAttribute('aria-expanded',String(open));

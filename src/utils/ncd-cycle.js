@@ -25,7 +25,7 @@ export const cycleTables=Object.fromEntries(Object.entries({...cycleReports,...l
 
 const add=(a,b)=>a?a.map((v,i)=>v+b[i]):b;
 export const totalOf=tuples=>tuples.filter(Boolean).reduce(add,null);
-function count(value){
+export function count(value){
  const n=value===null||value===''||value===undefined?NaN:Number(value);
  if(!Number.isSafeInteger(n)||n<0)throw new Error('จำนวนในรายงาน HDC ไม่ถูกต้อง');
  return n;

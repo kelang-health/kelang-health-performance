@@ -26,6 +26,10 @@ const shapes={
  settings:'<path d="M4 7h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="var(--surface)"/><circle cx="16" cy="17" r="2" fill="var(--surface)"/>',
  home:'<path d="m3 10 9-7 9 7m-16-1v11h14V9m-9 11v-6h4v6"/>',
  community:'<path d="M3 21h18M5 21v-9h5v9m4 0V3h5v18M7 15h.01m9-8h.01m0 4h.01m0 4h.01"/>',
+ kidney:'<path d="M9 4C5 4 3 7.5 3 11s2 8 5 8 3-2.5 2.5-4.5S9.5 12 11 11s1-7-2-7Zm6 0c4 0 6 3.5 6 7s-2 8-5 8-3-2.5-2.5-4.5S14.5 12 13 11s-1-7 2-7Z"/>',
+ brain:'<path d="M12 5a3 3 0 0 0-5.5 1A3.5 3.5 0 0 0 4 12a3.5 3.5 0 0 0 3 5.5A3 3 0 0 0 12 19V5Zm0 0a3 3 0 0 1 5.5 1A3.5 3.5 0 0 1 20 12a3.5 3.5 0 0 1-3 5.5A3 3 0 0 1 12 19"/>',
+ mind:'<path d="M4 4h16v12H9l-5 4Z"/><path d="M9 8.5h.01M15 8.5h.01M9 11.5c1.8 1.4 4.2 1.4 6 0"/>',
+ next:'<path d="M5 12h14m-5-5 5 5-5 5"/>',
  plus:'<path d="M12 5v14M5 12h14"/>'
 };
 

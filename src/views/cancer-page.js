@@ -1,4 +1,5 @@
 import {escapeHtml as e,formatSourceDate} from '../utils/core.js';
+import {bars,chartBlock} from '../charts/report-bars.js?v=1.193';
 import {calendarDataset,perHundredThousand,totalOf,womenOnly} from '../utils/cancer-situation.js?v=1.190';
 
 const n=value=>value.toLocaleString('th-TH');
@@ -50,7 +51,8 @@ export function renderHepatitis({data,units,year,ownLabel}){
   const own=units.map(u=>s.units[u.facility_code]),reported=own.filter(Boolean).length;
   return [`${e(name)}<br><small>ปีปฏิทิน ${s.year}${until(s)}</small>`,cell(totalOf(own))+(several&&reported&&reported<units.length?`<br><small>มีรายงาน ${reported}/${units.length} หน่วย</small>`:''),cell(s.province),...(several?own.map(cell):[])];
  });
- return table(['การคัดกรอง',ownLabel,'จังหวัดลำปาง',...(several?units.map(u=>u.short_name??u.facility_name):[])],rows)+found.map(([,s])=>stale(s)).join('')+'<p class="subtle">HDC นับตามปีปฏิทิน ไม่ใช่ปีงบประมาณ • ร้อยละผลบวกคิดจากผู้ที่มีผลบวกหรือลบ • "ไม่มีรายงานใน HDC" ไม่ได้แปลว่าไม่ได้คัดกรอง อาจยังไม่เข้ารอบประมวลผล</p>';
+ const charts=several?found.map(([name,s])=>{const rows=units.map(u=>{const t=s.units[u.facility_code];return {name:u.short_name??u.facility_name,value:t?t[2]:null,text:t?n(t[2])+' คน':'ไม่มีรายงาน'};});return rows.some(r=>r.value!==null)?chartBlock('shield',name,`จำนวนคนที่ได้คัดกรอง ปีปฏิทิน ${s.year}`,bars(rows,'คัดกรอง'+name)):'';}).join(''):'';
+ return (charts?`<div class="disease-charts">${charts}</div>`:'')+table(['การคัดกรอง',ownLabel,'จังหวัดลำปาง',...(several?units.map(u=>u.short_name??u.facility_name):[])],rows)+found.map(([,s])=>stale(s)).join('')+'<p class="subtle">HDC นับตามปีปฏิทิน ไม่ใช่ปีงบประมาณ • ร้อยละผลบวกคิดจากผู้ที่มีผลบวกหรือลบ • "ไม่มีรายงานใน HDC" ไม่ได้แปลว่าไม่ได้คัดกรอง อาจยังไม่เข้ารอบประมวลผล</p>';
 }
 
 export function renderLiver({data,year}){
