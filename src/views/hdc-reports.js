@@ -2,7 +2,7 @@ import {fetchStatus,maxFetchHours} from '../utils/snapshot-health.js';
 import {groupHdcReports, heatmapHash, reportHash} from '../utils/hdc-report-navigation.js';
 import {reportRows} from '../utils/hdc-report-fields.js?v=1.194';
 import {escapeHtml as e, formatSourceDate, normalizeCode} from '../utils/core.js';
-import {hidesNumbers,originalBar} from './original-numbers.js?v=1.195';
+import {hidesNumbers,originalBar} from './original-numbers.js?v=1.197';
 
 const labels = {hospcode:'หน่วยบริการ',id:'รหัสรายงาน HDC',areacode:'รหัสพื้นที่',yymm:'เดือนต้นทาง',target:'ตัวหาร (target)',result:'ผลงาน (result)',total:'ยอดรวม (total)'};
 // HDC publishes these reports as one row per district; hospcode does not identify the owner.
