@@ -1,5 +1,6 @@
 import {monitorGroup} from './monitor-summary.mjs';
 import {populationReportTable,populationSnapshot} from '../src/utils/population-comparison.js';
+import {mentalCategory} from '../src/utils/mental-privacy.js';
 import fs from 'node:fs';
 import path from 'node:path';
 const base=path.resolve(new URL('../',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1'));
@@ -12,6 +13,8 @@ for(const file of ['hdc-snapshot.json','hdc-reports.json','hdc-ncd-history.json'
 const readJson=file=>JSON.parse(fs.readFileSync(path.join(base,file),'utf8'));
 const populationReport=readJson('src/config/hdc-reports.json').find(report=>report.table===populationReportTable);
 const reports=readJson('data/hdc-reports.json').datasets;
+// The site is public: stop rather than package mental-health counts that were not masked.
+for(const {table,category} of readJson('src/config/hdc-reports.json'))if(category===mentalCategory)for(const [key,data] of Object.entries(reports))if(key.startsWith(table+'|')&&!data.masked)throw new Error('Unmasked mental-health counts in '+key);
 const health={
   version:1,
   snapshot:monitorGroup(readJson('data/hdc-snapshot.json').datasets),

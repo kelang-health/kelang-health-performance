@@ -28,19 +28,22 @@ test('push persists deployed reports without an upstream refresh and fails close
  });
  process.env.HDC_SKIP_REFRESH='1';
  for(const dir of ['data','scripts','src/config','src/utils','src/api/hdc'])fs.mkdirSync(path.join(root,dir),{recursive:true});
- for(const file of ['scripts/sync-hdc-reports.mjs','scripts/retain-snapshots.mjs','src/utils/snapshot-health.js','src/utils/hdc-report-fields.js'])
+ for(const dir of ['src/utils','src/config'])fs.cpSync(new URL('../'+dir,import.meta.url),path.join(root,dir),{recursive:true});
+ for(const file of ['scripts/sync-hdc-reports.mjs','scripts/retain-snapshots.mjs'])
   fs.copyFileSync(new URL('../'+file,import.meta.url),path.join(root,file));
  const write=(file,data)=>fs.writeFileSync(path.join(root,file),JSON.stringify(data));
  write('package.json',{type:'module'});
  write('data/hdc-snapshot.json',{datasets:{'primary|2569':{}}});
- write('src/config/hdc-reports.json',[{table:'supp'}]);
+ write('src/config/hdc-reports.json',[{table:'supp'},{table:'s_f20visit6mr',category:'สุขภาพจิตและสารเสพติด'}]);
  write('src/config/facilities.json',[]);
  write('data/hdc-reports.json',{datasets:snap(dataset('05'))});
  fs.writeFileSync(path.join(root,'src/api/hdc/client.js'),'export function fetchHdc(){throw Error("Unexpected refresh")}');
- const latest={datasets:snap(dataset('15',[{target:0}]))};
+ // The deployed file may predate the masking rule (made-up numbers).
+ const patients={...dataset('15',[{hospcode:'06116',target:30,result:3}]),table:'s_f20visit6mr'};
+ const key='s_f20visit6mr|2569',latest={datasets:{...snap(dataset('15',[{target:0}])),[key]:patients}};
  const fetch=t.mock.method(globalThis,'fetch',async()=>Response.json(latest));
  await import(pathToFileURL(path.join(root,'scripts/sync-hdc-reports.mjs')).href);
- assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root,'data/hdc-reports.json'))),latest);
+ assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root,'data/hdc-reports.json'))),{datasets:{...latest.datasets,[key]:{...patients,masked:true,rows:[{hospcode:'06116',target:30,result:'<5'}]}}});
  fetch.mock.mockImplementation(async()=>new Response('',{status:503}));
  await assert.rejects(retainPublished('hdc-reports',{}),/Stopping before deployment/);
 });
