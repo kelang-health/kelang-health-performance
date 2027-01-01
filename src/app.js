@@ -24,8 +24,11 @@ import {renderPrevalence,renderHepatitis,renderLiver} from './views/cancer-page.
 import {areaBars} from './charts/area-bars.js?v=1.176';
 import {gapToTarget,prioritizeGaps} from './utils/kpi-gap.js';
 import {cycleModel,cycleTables} from './utils/ncd-cycle.js?v=1.191';
-import {topicOf,topics} from './utils/disease.js?v=1.192';
-import {diseaseView as diseasePanels,topicIcons} from './views/disease.js?v=1.193';
+import {diseaseReports,protectedReports,summarizeDisease,topicOf,topics} from './utils/disease.js?v=1.195';
+import {fetchOriginal} from './api/hdc/original.js?v=1.195';
+import {reportRows} from './utils/hdc-report-fields.js?v=1.194';
+import {hasHidden,hidesNumbers,originalBar} from './views/original-numbers.js?v=1.195';
+import {diseaseView as diseasePanels,topicIcons} from './views/disease.js?v=1.195';
 import {cycleView} from './views/ncd-cycle.js?v=1.193';
 import {ncdStageTable,ncdStageExport} from './views/ncd-stages.js?v=1.126';
 import {manageMenu,sessionIdentity,renderSessionIdentity} from './views/manage-ui.js';
@@ -35,7 +38,7 @@ import {renderOverviewKpis,spendingAsOf,yearIncomplete} from './views/overview-k
 import {populationComparison,populationReportTable} from './utils/population-comparison.js?v=1.113';
 import {summarizeAreaKpis, renderAreaKpiSummary} from './views/area-kpi-summary.js?v=1.181';
 import {groupHdcReports, mergeHdcReports, reportHash} from './utils/hdc-report-navigation.js?v=1.180';
-import {renderHdcReports} from './views/hdc-reports.js?v=1.194';
+import {renderHdcReports} from './views/hdc-reports.js?v=1.195';
 import {createAnnualEntry} from './annual-entry/controller.js?v=1.181';
 import {createSpendingHistory} from './spending-history/controller.js';
 import {createSpendingController} from './staff/spending/controller.js?v=1.189';
@@ -53,12 +56,12 @@ import {closeSidebar} from './sidebar.js?v=1.116';
 import {groupRoutes} from './config/navigation.js?v=1.192';
 import {statusTone} from './utils/status-tone.js?v=1.182';
 import {publicationKey,publicationSetting,dataStatus,shouldPublish} from './utils/kpi-publication.js';
-import {release,credit} from './config/release.js?v=1.194';
+import {release,credit} from './config/release.js?v=1.195';
 import {runtime} from './config/runtime.js';
 import {request} from './api/request.js';
 import {loadProfile,rest,readAll,login,logout,currentSession,refreshSession,onSession} from './api/supabase/client.js';
 import {fetchGroup,fetchHdc} from './api/hdc/client.js';
-import {number,sum,monthsForPeriod,fiscalYear,fiscalMonths,monthNames,eligible,percent,kpiStatus,facilityResults,organization,periodMatches,ncdSummary,formatSourceDate,escapeHtml as e} from './utils/core.js?v=1.180';
+import {number,sum,monthsForPeriod,fiscalYear,fiscalMonths,monthNames,eligible,percent,kpiStatus,facilityResults,organization,normalizeCode,sourceDate,periodMatches,ncdSummary,formatSourceDate,escapeHtml as e} from './utils/core.js?v=1.180';
 import {bars,columnChart} from './charts/charts.js';
 import {renderStaffWorkspace,renderDocumentForm,documentPayload,printableDocument,printableCertificate,preparePrintableDocument,templateByCode} from './staff/documents.js';
 const $=id=>document.getElementById(id);
@@ -70,7 +73,7 @@ const tableLabels={hp_finance_monthly:'เบิกจ่ายรายเด�
 const spendingHistory=createSpendingHistory({rest,getContext:()=>({userId:!mustChangePassword()?currentSession()?.user?.id:null,permissions:state.permissions,facilities:state.facilities,admin:admin()}),render:()=>{if(['spending-history','spending'].includes(state.route))render();}});
 const spendingController=createSpendingController({rest,historyEditor:spendingHistory,getContext:()=>({userId:!mustChangePassword()?currentSession()?.user?.id:null,permissions:state.permissions,facilities:state.facilities,admin:admin()}),render:()=>{if(state.route==='spending')render();}});
 const annualEntry=createAnnualEntry({rest,getContext:()=>({userId:!mustChangePassword()?currentSession()?.user?.id:null,permissions:state.permissions,facilities:state.facilities}),render:()=>{if(state.route==='annual-entry')render();},openDialog,closeDialog:()=>$('dialog').close(),reloadProfile,showYear:(year,route='overview')=>{const select=$('year');select.value=String(year);select.dispatchEvent(new Event('change',{bubbles:true}));location.hash=route;}});
-onSession(value=>{if(!value){state.permissionsIdentity=null;state.permissionsError=null;state.permissions=[];state.personnelLinks=[];state.staffDocuments=[];state.staffPersonId='';state.staffDocumentsError='';state.profile.tables.hp_personnel=[];state.profile.tables.hp_data_quality=[];if($('dialog')?.open){$('dialog').dataset.requiredPassword='';$('dialog').close();$('dialog-body').replaceChildren();}if(state.facilities.length)render();}else if(state.facilities.length)renderSessionHeader();});
+onSession(value=>{if(!value){resetOriginal();state.permissionsIdentity=null;state.permissionsError=null;state.permissions=[];state.personnelLinks=[];state.staffDocuments=[];state.staffPersonId='';state.staffDocumentsError='';state.profile.tables.hp_personnel=[];state.profile.tables.hp_data_quality=[];if($('dialog')?.open){$('dialog').dataset.requiredPassword='';$('dialog').close();$('dialog-body').replaceChildren();}if(state.facilities.length)render();}else if(state.facilities.length)renderSessionHeader();});
 mountSessionTimeouts();
 function data(table){
  const rows=state.profile.tables[table]??[];
@@ -591,7 +594,8 @@ function diseasePage(){
  if(state.diseaseError)return panel(title,tabs+'<p>โหลดข้อมูลไม่สำเร็จ <button id="retry-disease">ลองใหม่</button></p>');
  if(!state.diseaseData||state.loading&&!Object.hasOwn(state.profile.tables,'hp_settings'))return panel(title,tabs+'<p role="status">กำลังโหลดข้อมูลรายโรค…</p>');
  if(state.profile.errors.some(error=>error.table==='hp_settings'))return panel(title,tabs+'<p>ยังอ่านการตั้งค่าการเผยแพร่ไม่สำเร็จ</p>');
- return panel(title,tabs)+diseasePanels({data:state.diseaseData,topic,units,allUnits,year:state.year,inProgress:state.year===thisFiscalYear(),
+ const bar=originalNeeds().length?originalBar(originalState()):'';
+ return panel(title,tabs+bar)+diseasePanels({data:showOriginal()?{...state.diseaseData,...original.disease}:state.diseaseData,topic,units,allUnits,year:state.year,inProgress:state.year===thisFiscalYear(),
   ownLabel:state.facility==='all'?'รวม '+units.length+' หน่วย':units[0].short_name??units[0].facility_name,
   shown:table=>!state.kpis.some(k=>k.table===table&&publicationSetting(data('hp_settings'),k.kpi_id,state.year).mode==='hide')}).map(([heading,body,note])=>panel(heading,body,note)).join('');
 }
@@ -790,8 +794,52 @@ async function loadHdcReports(){
  }catch(error){state.reportError=error.message;}
  finally{reportRequest=null;if(['hdc-reports','ncd','ncd-cycle'].includes(state.route))render();}
 }
+// Real numbers behind "<5": signed-in staff only, kept in memory and dropped when the session ends.
+let original;
+function resetOriginal(){original={on:false,loading:false,errors:{},reports:{},disease:{}};}
+resetOriginal();
+function originalAllowed(){return !!currentSession()&&!mustChangePassword();}
+function showOriginal(){return original.on&&originalAllowed();}
+// What the page on screen still needs: [report name or table, HDC table, where it is kept].
+function originalNeeds(){
+ if(state.route==='disease')return protectedReports[topicOf(state.diseaseTopic)].filter(name=>hasHidden(Object.values(state.diseaseData?.[name+'|'+state.year]?.units??{}))).map(name=>[name,diseaseReports[name].table,'disease']);
+ const table=$('hdc-report-selector')?.value;
+ return state.route==='hdc-reports'&&hidesNumbers(table,state.reportDatasets?.[table+'|'+state.year])?[[table,table,'reports']]:[];
+}
+function originalState(){return {allowed:originalAllowed(),on:original.on,loading:original.loading,error:originalNeeds().map(([name])=>original.errors[name+'|'+state.year]).find(Boolean)??null};}
+async function loadOriginal(){
+ if(!showOriginal()||original.loading)return;
+ const mine=original,year=state.year,waiting=originalNeeds().filter(([name,,kind])=>!mine[kind][name+'|'+year]&&!mine.errors[name+'|'+year]);
+ if(!waiting.length)return;
+ mine.loading=true;render();
+ const codes=state.facilities.filter(f=>f.active&&f.area_unit).map(f=>f.facility_code);
+ for(const [name,table,kind] of waiting){
+  const key=name+'|'+year;
+  try{
+   const rows=await fetchOriginal(table,year);
+   if(mine!==original||!originalAllowed())return;
+   const own=rows.filter(row=>codes.includes(normalizeCode(row.hospcode)));
+   // An empty answer is a fault at HDC here: the published file has rows for this report.
+   if(kind==='reports'&&!own.length)throw new Error('HDC ไม่ส่งข้อมูลของหน่วยเรา');
+   const fresh={fetched_at:new Date().toISOString(),error:null,stale:false};
+   mine[kind][key]=kind==='disease'?{...summarizeDisease(rows,name,year,codes,true),...fresh}
+    :{...state.reportDatasets[key],...fresh,rows:reportRows(own,table),source_date:sourceDate(own),masked:false,original:true};
+  }catch(error){
+   mine.errors[key]=error.message;
+   // HDC limits the number of calls: stop here and let the person try again.
+   if(error.status===429){for(const [other] of waiting)if(!mine[kind][other+'|'+year])mine.errors[other+'|'+year]=error.message;break;}
+  }
+ }
+ mine.loading=false;
+ if(mine===original)render();
+}
+document.addEventListener('click',event=>{
+ if(event.target.id==='original-login')openLogin(location.hash.slice(1));
+ if(event.target.id==='original-show'){original.on=true;original.errors={};render();}
+ if(event.target.id==='original-hide'){resetOriginal();render();}
+});
 function hdcReports(){
- return renderHdcReports({reports:state.reportCatalog?.filter(report=>!state.kpis.some(k=>k.table===report.table&&publicationSetting(data('hp_settings'),k.kpi_id,state.year).mode==='hide')),datasets:state.reportDatasets,year:state.year,facility:state.facility,facilities:state.facilities,selected:state.selectedReport,period:state.period,panel,table,error:state.reportError});
+ return renderHdcReports({reports:state.reportCatalog?.filter(report=>!state.kpis.some(k=>k.table===report.table&&publicationSetting(data('hp_settings'),k.kpi_id,state.year).mode==='hide')),datasets:state.reportDatasets&&showOriginal()?{...state.reportDatasets,...original.reports}:state.reportDatasets,original:originalState(),year:state.year,facility:state.facility,facilities:state.facilities,selected:state.selectedReport,period:state.period,panel,table,error:state.reportError});
 }
 document.addEventListener('change',event=>{
  if(event.target.id==='ncd-history-metric'&&Object.hasOwn(ncdHistoryMetrics,event.target.value)){
@@ -847,6 +895,7 @@ function render(){document.body.dataset.route=state.route;const personnelPage=['
  }
  for(const group of document.querySelectorAll('#navigation .nav-group'))group.hidden=![...group.querySelectorAll('a')].some(a=>!a.hidden);
  const viewFns={guide:readingGuide,overview,units:unitPortal,personnel:()=>!currentSession()?publicStaffCounts():personnelView({rows:()=>data('hp_personnel'),links:()=>state.personnelLinks??[],permissions:()=>state.permissions,facilities:()=>state.facilities,facility:()=>'all',render,dialog:openDialog,closeDialog:()=>$('dialog').close(),reload:reloadProfile}),area:areaPerformance,service:performance,heatmap,'hdc-reports':hdcReports,trend,compare,profile,finance,ncd:ncdDashboard,'ncd-cycle':ncdCyclePage,disease:diseasePage,cancer:cancerPage,cd:()=>diseaseView('cd'),quality,staff:staffPortal,spending:()=>spendingController.html(),'spending-history':()=>spendingHistory.html(),manage,'annual-entry':()=>annualEntry.html(),'kpi-admin':kpiAdmin};$('view').innerHTML=['service','trend','compare'].includes(state.route)&&!kpis().length?panel(state.loading?'กำลังโหลดข้อมูล KPI':'ยังไม่มี KPI ที่พร้อมแสดง',state.loading?'<p role="status">กำลังอ่านข้อมูลปีและช่วงเวลาที่เลือก</p>':'<p>ปีหรือช่วงเวลาที่เลือกยังไม่มีข้อมูลที่คำนวณได้ หรือผู้ดูแลพักการแสดงผลไว้ กรุณาเลือกปีหรือช่วงเวลาอื่น</p>'):(viewFns[state.route]??overview)();$('view').setAttribute('aria-busy',String(state.loading));if(state.route==='personnel'||state.route==='units')void mountPersonnel();
+ if(showOriginal())void loadOriginal();
  if(state.route==='finance')mountFinanceAdjustment();
  const errors=state.profile.errors;const quotaRestricted=errors.some(r=>/exceed_egress_quota/.test(String(r.error)));if(quotaRestricted)$('message').hidden=false;$('message').innerHTML=quotaRestricted?"<div class=\"notice error\" style=\"max-width:42rem;line-height:1.7;overflow-wrap:anywhere;background:linear-gradient(135deg,#fff9d9,#e8fff1);border:3px solid #edb62f;border-left:8px solid #16a36b;border-radius:20px;padding:22px 20px;color:#174c3b;box-shadow:0 6px 18px #174c3b18\"><strong style=\"display:block;font-size:1.2rem\">🛠️ ระบบปิดให้บริการชั่วคราว</strong><p>(โควตารับส่งข้อมูลคลาวด์แบบใช้ฟรีเต็ม)</p><p>ปัจจุบันระบบยังไม่มีงบประมาณสนับสนุนค่าบริการคลาวด์ จึงจำเป็นต้องรอโควตารอบใหม่</p><p>📅 คาดว่าจะเปิดให้บริการอีกครั้ง<br><strong style=\"font-size:1.5rem;color:#875000;background:#ffe38c;border-radius:10px;padding:4px 12px;display:inline-block;margin-top:8px\">5 ธันวาคม 2569</strong></p><p>ขออภัยในความไม่สะดวก</p></div>":errors.length?`<div class="notice error">Hospital Profile เชื่อมต่อไม่ครบ: ${errors.map(r=>e(r.table+' '+r.error)).join(' • ')} ข้อมูลบางส่วนอาจไม่ปรากฏ</div>`:state.loading?'<div class="notice">กำลังอ่านข้อมูล HDC ของปีที่เลือกและช่วงเดียวกันปีก่อน… ข้อมูลหน่วยบริการพร้อมใช้งานแล้ว</div>':state.hdcNotice?'<div class="notice" role="status">'+e(state.hdcNotice)+'</div>':responses.some(r=>r.error)?'<div class="notice">HDC บางรายการอ่าน API ล่าสุดไม่สำเร็จ แสดงชุดข้อมูลจริงล่าสุดที่มี • ดูรายละเอียดที่เมนูคุณภาพข้อมูล หรือเลือก KPI แล้วกดดึง API สด</div>':'';
 }
@@ -1033,7 +1082,7 @@ document.addEventListener('submit',async event=>{const form=event.target;if(!['l
  if(form.id==='create-account-form'){const facilities=[...form.querySelectorAll('input[name=account_facility]:checked')].map(el=>el.value);const button=form.querySelector('button[type=submit]');button.disabled=true;try{const response=await accountApi({action:'create',name:values.name,email:values.email,password:values.password,role:values.role,facilities,personnel_id:values.personnel_id||null});form.reset();state.accountNotice=response.message;await loadPermissions();state.hpAccounts=(await accountApi({action:'list'})).accounts;render();}catch(error){$('account-error').textContent=error.message;}finally{button.disabled=false;}return;}
  if(form.id==='reset-account-form'){await accountApi({action:'reset_password',user_id:form.dataset.userId,password:values.password});form.reset();$('dialog').close();state.accountNotice='ตั้งรหัสผ่านชั่วคราวสำเร็จ ผู้ใช้ต้องเปลี่ยนรหัสผ่านเมื่อเข้าสู่ระบบครั้งถัดไป';render();return;}
  if(form.id==='initial-password-form'){if(values.password!==values.confirm_password)throw new Error('ยืนยันรหัสผ่านใหม่ไม่ตรงกัน');const email=currentSession()?.user?.email;const destination=state.loginReturnRoute||'manage';await accountApi({action:'change_initial_password',password:values.password,confirm_password:values.confirm_password});await logout();state.permissions=[];state.personnelLinks=[];$('dialog').dataset.requiredPassword='';$('dialog').close();try{await login(email,values.password);await reloadProfile();state.route=destination;location.hash=destination;state.loginReturnRoute=null;render();}catch{state.accountNotice='เปลี่ยนรหัสผ่านสำเร็จ กรุณาเข้าสู่ระบบด้วยรหัสผ่านใหม่';openLogin(destination);}return;}
- if(form.id==='login-form'){const destination=state.loginReturnRoute||'manage';await login(values.email,values.password);if(mustChangePassword()){$('dialog').close();openRequiredPasswordChange();return;}await reloadProfile();$('dialog').close();state.route=destination;location.hash=destination;state.loginReturnRoute=null;if(destination==='staff')await loadStaffDocuments();render();}
+ if(form.id==='login-form'){const destination=state.loginReturnRoute||'manage';await login(values.email,values.password);if(mustChangePassword()){$('dialog').close();openRequiredPasswordChange();return;}await reloadProfile();$('dialog').close();state.route=destination.split('?')[0];location.hash=destination;state.loginReturnRoute=null;if(destination==='staff')await loadStaffDocuments();render();}
  if(form.id==='profile-form'){const numeric=['population','male','female','households','communities','staff_count','support_count','volunteer_count'];numeric.forEach(k=>values[k]=number(values[k]));if(values.population!==null&&values.male!==null&&values.female!==null&&values.population!==values.male+values.female)throw new Error('ประชากรรวมต้องเท่ากับชาย + หญิง');await refreshSession();await request(`${runtime.supabaseUrl}/rest/v1/rpc/hp_save_profile`,{method:'POST',headers:{apikey:runtime.supabaseKey,Authorization:`Bearer ${currentSession().access_token}`,'Content-Type':'application/json'},body:JSON.stringify({code:form.dataset.code,year:state.year,fields:values})});$('dialog').close();await reloadProfile();}
  if(form.id==='record-form'){const tableName=form.dataset.table;['fiscal_year','amount','case_count','visit_count','staff_count','support_count'].forEach(k=>{if(k in values)values[k]=number(values[k]);});if('period' in values)values.period=values.period?values.period+'-01':null;if(tableName==='hp_budget_monthly'&&values.kind==='annual_plan')values.period=null;if(values.period&&fiscalYear(+values.period.slice(0,4),+values.period.slice(5,7))!==values.fiscal_year)throw new Error('เดือนที่เลือกไม่อยู่ในปีงบประมาณนี้');if('resolved' in values)values.resolved=values.resolved==='true';if('value' in values)values.value=JSON.parse(values.value);if(tableName==='hp_data_quality'&&!form.dataset.id)values.source_key='manual-'+crypto.randomUUID();const id=form.dataset.id;const query=id?(tableName==='hp_settings'?'setting_key':'id')+'=eq.'+encodeURIComponent(id):'';await rest(tableName,query,id?'PATCH':'POST',values);$('dialog').close();await reloadProfile();}
  if(form.id==='permissions-form'){if(!values.facility_code){if(values.role!=='MONITOR')throw new Error('เลือกหน่วยบริการสำหรับ STAFF/ADMIN');values.facility_code=null;}const existing=state.permissions.find(p=>p.user_id===values.user_id&&p.facility_code===values.facility_code);await rest('hp_user_facilities',existing?`user_id=eq.${values.user_id}&facility_code=${values.facility_code===null?'is.null':'eq.'+values.facility_code}`:'',existing?'PATCH':'POST',values);await loadPermissions();render();}

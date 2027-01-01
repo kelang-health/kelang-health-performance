@@ -12,7 +12,7 @@ export async function loadPublished(name){
 
 // Runs last and at most weekly per report, so it never uses up the HDC allowance that the KPIs need.
 // The first HTTP 429 ends the round (returns true); the remaining reports wait for the next day.
-export async function syncReports({reports,summarize,file,prior,facilities,years,delay=5000,fetcher=fetchRows}){
+export async function syncReports({reports,summarize,file,prior,facilities,years,delay=5000,fetcher=fetchRows,finish=data=>data}){
  const data=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):{};
  for(const [key,item] of Object.entries(await prior()))if(!data[key]||Date.parse(item.fetched_at)>=Date.parse(data[key].fetched_at))data[key]=item;
  const codes=facilities.filter(f=>f.active&&f.area_unit).map(f=>f.facility_code);
@@ -29,7 +29,7 @@ export async function syncReports({reports,summarize,file,prior,facilities,years
   }
   await new Promise(resolve=>setTimeout(resolve,delay));
  }
- fs.writeFileSync(file,JSON.stringify(data));
+ fs.writeFileSync(file,JSON.stringify(finish(data)));
  return limited;
 }
 export const syncNcdCycle=(facilities,years,options={})=>syncReports({reports:cycleReports,summarize:summarizeCycle,file:new URL('../data/ncd-cycle.json',import.meta.url),prior:()=>loadPublished('ncd-cycle.json'),facilities,years,...options});

@@ -25,7 +25,7 @@ export const diseaseReports={
  q2_old:{table:'s_2q_adl',report_id:'8f104b5d2848b8a05a487205f0287991',fields:each(['result','target','1B0281']),protect:{small:[2]}},
  q2_chronic:{table:'s_2q_chronic',report_id:'234d24523894e656f33260494dddd968',fields:[['1519_1B130','1519_1B131','2059_1B130','2059_1B131','60_1B0280','60_1B0281'],['target'],['1519_1B130','1519_1B131','2059_1B130','2059_1B131'],['1519_1B131','2059_1B131','60_1B0281']],protect:{small:[3]}},
  q9_old:{table:'s_9q_adl',report_id:'1cabe82729905e268bb97fed7cb117dd',fields:each(['result','target']),protect:{small:[0,1],pairs:[[0,1]]}},
- st5_old:{table:'s_st5_adl',report_id:'7bd56fb9f20abea2eb72dfca24155e6a',fields:each(['result','target'])},
+ st5_old:{table:'s_st5_adl',report_id:'7bd56fb9f20abea2eb72dfca24155e6a',fields:each(['result','target']),protect:{small:[0]}},
  f20:{table:'s_mental_f20_w',report_id:'31ad3425df7840afe354735d7d2ba957',fields:each(['result1','result2','result3','result4']),noSum:[0,2],protect:{small:[0,1,2,3],follows:[[2,3]]}},
  f3:{table:'s_mental_f3x_w',report_id:'61a59cc4548076dfa9efdc0ecb86f91b',fields:each(['result1','result2','result3','result4']),noSum:[0,2],protect:{small:[0,1,2,3],follows:[[2,3]]}},
  f20_visit:{table:'s_f20visit6m',report_id:'e8e6d6e5a088228680d4be573d712de0',fields:each(['result','target']),protect:{small:[0,1],pairs:[[0,1]]}}
@@ -115,7 +115,17 @@ export function protect(units,own,{small=[],grid=[],total,pairs=[],follows=[]}={
  return {units:out,own:sum};
 }
 
-export function summarizeDisease(rows,name,year,codes){
+// A carried-forward file may be older than a rule above. Reports that were already masked hold no number of 1–4 here.
+export function protectAgain(data){
+ return Object.fromEntries(Object.entries(data).map(([key,s])=>{
+  const spec=diseaseReports[key.split('|')[0]],small=spec?.protect?.small??[];
+  const open=s.units&&[...Object.values(s.units),s.own??[]].some(t=>small.some(i=>few(t[i])));
+  return [key,open?{...s,...protect(s.units,s.own,spec.protect,spec.noSum)}:s];
+ }));
+}
+
+// original: real numbers for signed-in staff. Never use it for a published file.
+export function summarizeDisease(rows,name,year,codes,original=false){
  const spec=diseaseReports[name],seen=new Set(),units={};
  let district=null,province=null,own=null;
  for(const row of rows){
@@ -134,7 +144,7 @@ export function summarizeDisease(rows,name,year,codes){
  if(!province)throw new Error('HDC ส่งข้อมูลว่าง');
  const wide=t=>t&&t.map((v,i)=>spec.noSum?.includes(i)?null:v);
  for(const t of Object.values(units))for(const i of spec.totalOnly??[])t[i]=null;
- return {...protect(units,own,spec.protect,spec.noSum),district:wide(district),province:wide(province),source_date:sourceDate(rows)};
+ return {...protect(units,own,original?{}:spec.protect,spec.noSum),district:wide(district),province:wide(province),source_date:sourceDate(rows)};
 }
 
 // a/b: positions in the stored tuple. work: more is better, so the number still to do can be counted.
@@ -157,6 +167,8 @@ export const topics={
   {key:'st5_old',report:'st5_old',a:0,b:1,label:'ผู้สูงอายุได้คัดกรองความเครียด (ST-5)',work:true},
   {key:'f20_visit',report:'f20_visit',a:0,b:1,label:'ผู้ป่วยจิตเภทรักษาต่อเนื่องใน 6 เดือน',work:true,late:true}]}
 };
+// Reports on each tab with hidden numbers.
+export const protectedReports={kidney:['ckd_stage'],stroke:[],mental:['q2_old','q9_old','q2_chronic','st5_old','f20','f3','f20_visit']};
 export const topicOf=value=>Object.hasOwn(topics,value)?value:'kidney';
 export const SMALL_BASE=20;
 

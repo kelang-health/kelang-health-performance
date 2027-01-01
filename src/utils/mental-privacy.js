@@ -75,7 +75,7 @@ export function maskMental(datasets,reports){
 }
 
 // The disease page also publishes totals for all units, so what it hides must not be readable here. Dates may differ between the files.
-const shared={s_mental_f20_w:['f20',['result1','result2','result3','result4']],s_mental_f3x_w:['f3',['result1','result2','result3','result4']],s_f20visit6m:['f20_visit',['result','target']]};
+const shared={s_mental_f20_w:['f20',['result1','result2','result3','result4']],s_mental_f3x_w:['f3',['result1','result2','result3','result4']],s_f20visit6m:['f20_visit',['result','target']],s_st5_adl:['st5_old',['result']]};
 export function hideWhatDiseaseHides(datasets,disease){
  const out={...datasets};
  for(const [key,data] of Object.entries(datasets)){
