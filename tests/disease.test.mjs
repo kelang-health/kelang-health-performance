@@ -109,6 +109,47 @@ test('the page explains gaps, hides nothing silently and never prints broken val
  assert.doesNotMatch(show('kidney',units,{shown:t=>t!=='s_kpi_ckd_screen'}),/30\.6%/);
  assert.match(diseaseView({data:{},topic:'stroke',units,allUnits:units,year:2570,ownLabel:'x'})[0][1],/ยังไม่มีข้อมูล/);
 });
+// Unit, district and province totals: HDC FY2570 processed 30 Dec 2569. Ages and flare-up counts of single units are made up.
+const byAge=(name,code,area,[cases,people])=>base(name,code,area,{...Object.fromEntries([1,2,3,4,5].flatMap(i=>[['result_group'+i,0],['pop_group'+i,0]])),result_group4:Math.min(2,cases),result_group5:Math.max(0,cases-2),pop_group4:1000,pop_group5:people-1000});
+const registry=(name,pairs,district,province)=>{
+ const total=pairs.reduce((s,x)=>[s[0]+x[0],s[1]+x[1]],[0,0]);
+ return summary([...pairs.map((x,i)=>byAge(name,codes[i],'5201050'+(i+1),x)),byAge(name,'99998','52010101',[district[0]-total[0],district[1]-total[1]]),byAge(name,'99999','52020101',[province[0]-district[0],province[1]-district[1]])],name);
+};
+const population=[9252,4456,8888,3752,3102,5291,7011],withPeople=list=>list.map((v,i)=>[v,population[i]]);
+const copd=registry('copd',withPeople([6,14,4,18,11,10,27]),[324,156491],[4121,495724]);
+const heart=registry('heart',withPeople([72,99,120,65,60,38,62]),[1744,156491],[5774,495724]);
+const flare=(list,rest=[873,2101])=>{const sum=list.reduce((s,x)=>x?[s[0]+x[0],s[1]+x[1]]:s,[0,0]);return summary([...list.flatMap((x,i)=>x?[base('copd_ex',codes[i],'5201050'+(i+1),{result:x[0],target:x[1],result1:0,target1:0})]:[]),base('copd_ex','99999','52020101',{result:rest[0]-sum[0],target:rest[1]-sum[1],result1:900,target1:2000})],'copd_ex');};
+test('COPD and heart disease: totals match HDC and ages are published only for all units together',()=>{
+ for(const [s,own,district,province] of [[copd,[90,41752],[324,156491],[4121,495724]],[heart,[516,41752],[1744,156491],[5774,495724]]]){
+  assert.deepEqual([[s.own[5],s.own[11]],[s.district[5],s.district[11]],[s.province[5],s.province[11]]],[own,district,province]);
+  for(const t of Object.values(s.units))assert.deepEqual(t.slice(0,5),[null,null,null,null,null]);
+ }
+});
+test('flare-ups use patients of the area, hide 1–4 in one unit and leave a unit without a row missing',()=>{
+ const s=flare([[2,2],[1,3],[3,3],[2,3],null,[2,4],[0,3]]);
+ assert.deepEqual(s.units['06116'],['<5','<5']);assert.deepEqual(s.units['06122'],[0,'<5']);assert.equal(s.units['06120'],undefined);
+ assert.deepEqual(s.own,[10,18]);assert.deepEqual(s.province,[873,2101]);
+});
+test('reports without a work result give things to check and people to follow, never a shortfall',()=>{
+ const data={'copd|2570':copd,'heart|2570':heart,'copd_ex|2570':flare([[38,35],[29,25],[36,27],[7,21],[22,22],[51,33],[39,34]],[5273,3594])};
+ const steps=(topic,selected=units)=>nextSteps({data,topic,units:selected,year:2570});
+ const lungs=steps('copd');
+ assert.match(lungs.shift(),/^ควรตรวจสอบทะเบียนผู้ป่วย: .*197 คน มากกว่าผู้ป่วยสะสมที่นับได้ 90 คน/);
+ assert.match(lungs[0],/^ควรตรวจสอบการลงรหัส J44.*จังหวัด 8\.3 อำเภอ 2\.1 ต่อพันคน\) 6 หน่วย ได้แก่ หน่วย06118 0\.5 \(4 คน\)/);
+ assert.match(lungs[1],/ติดตามผู้ป่วยในเขต 90 คน มากที่สุดที่หน่วย06122 27 คน/);
+ assert.match(lungs[2],/หน่วย06121 51 ครั้ง ในผู้ป่วย 33 คน \(154\.5 ครั้งต่อ 100 คน\).*จังหวัด 146\.7/);
+ assert.doesNotMatch(lungs[2],/06119|06122/);
+ assert.match(steps('heart')[0],/เกิน 1\.5 เท่าของอัตราจังหวัด \(11\.6 ต่อพันคน\) ได้แก่ หน่วย06117 22\.2 \(99 คน\), หน่วย06120/);
+ assert.deepEqual(steps('heart',[units[2]]),['ติดตามผู้ป่วยในเขต 120 คน']);
+ for(const topic of ['copd','heart'])for(const selected of [units,[units[0]],[units[4]]]){
+  const html=diseaseView({data,topic,units:selected,allUnits:units,year:2570,ownLabel:'รวม 7 หน่วย',inProgress:true}).map(p=>p.join(' ')).join('\n');
+  assert.doesNotMatch(html,/NaN|undefined|Infinity|\[object|เพิ่มอีก|ผ่านเกณฑ์/);assert.ok(html.includes(reportUrl(topic)));
+ }
+ // With only a few patients in every unit, flare-ups are listed but not charted or compared.
+ const few={...data,'copd_ex|2570':flare([[2,2],[1,3],[3,3],[2,3],null,[2,4],[0,3]])},page=diseaseView({data:few,topic:'copd',units,allUnits:units,year:2570,ownLabel:'x',inProgress:true}).map(p=>p.join(' ')).join('\n');
+ assert.match(page,/&lt;5 ครั้ง/);assert.doesNotMatch(page,/ครั้งต่อผู้ป่วย 100 คน •/);
+ assert.ok(!nextSteps({data:few,topic:'copd',units,year:2570}).some(s=>s.includes('กำเริบ')));
+});
 test('the chosen disease is kept in the link',()=>{
  assert.equal(filterHash({route:'disease',diseaseTopic:'stroke',year:2570,facility:'all',period:'all'}),'#disease?disease=stroke&year=2570&facility=all');
  assert.equal(topicOf('x'),'kidney');assert.equal(topicOf('mental'),'mental');
