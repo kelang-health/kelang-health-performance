@@ -2,6 +2,7 @@ import {auditSnapshot,retainPublished} from './retain-snapshots.mjs';
 import fs from 'node:fs';
 import {fetchHdc} from '../src/api/hdc/client.js';
 import {reportRows} from '../src/utils/hdc-report-fields.js';
+import {maskMental} from '../src/utils/mental-privacy.js';
 
 const read = path => JSON.parse(fs.readFileSync(new URL('../'+path, import.meta.url)));
 const reports = read('src/config/hdc-reports.json');
@@ -32,5 +33,6 @@ for(const year of years){
 }
 
 // Persist the merge even on a push when there were no upstream calls.
+// Mental-health counts of 1–4 people per unit never reach the file, including rows carried forward from an older file.
 auditSnapshot('hdc-reports',datasets);
-fs.writeFileSync(file,JSON.stringify({datasets}));
+fs.writeFileSync(file,JSON.stringify({datasets:maskMental(datasets,reports)}));

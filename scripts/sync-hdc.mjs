@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {fetchGroup} from '../src/api/hdc/client.js';
 import {facilityResults,organization} from '../src/utils/core.js';
+import {hideWhatDiseaseHides} from '../src/utils/mental-privacy.js';
 const base=new URL('../',import.meta.url);
 const kpis=JSON.parse(fs.readFileSync(new URL('src/config/kpi-master.json',base)));
 const facilities=JSON.parse(fs.readFileSync(new URL('src/config/facilities.json',base)));
@@ -41,3 +42,5 @@ if(years.length)await (await import('./sync-cancer.mjs')).syncSituation(faciliti
 const limited=await (await import('./sync-ncd-cycle.mjs')).syncNcdCycle(facilities,years);
 // After an HTTP 429 the rest of the round waits for the next day; the published file is still carried forward.
 await (await import('./sync-disease.mjs')).syncDisease(facilities,limited?[]:years);
+const reportsFile=new URL('data/hdc-reports.json',base);
+fs.writeFileSync(reportsFile,JSON.stringify({datasets:hideWhatDiseaseHides(JSON.parse(fs.readFileSync(reportsFile)).datasets,JSON.parse(fs.readFileSync(new URL('data/disease.json',base))))}));

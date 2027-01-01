@@ -1,7 +1,7 @@
 import {escapeHtml as e,formatSourceDate} from '../utils/core.js';
-import {icon} from '../utils/ui-icons.js?v=1.195';
+import {icon} from '../utils/ui-icons.js?v=1.196';
 import {bars} from '../charts/report-bars.js?v=1.193';
-import {diseaseReports,measure,neededForProvince,nextSteps,SMALL_BASE,topics,yearJump} from '../utils/disease.js?v=1.195';
+import {diseaseReports,measure,neededForProvince,nextSteps,SMALL_BASE,topics,yearJump} from '../utils/disease.js?v=1.196';
 
 const n=v=>v.toLocaleString('th-TH');
 const d1=v=>v.toLocaleString('th-TH',{minimumFractionDigits:1,maximumFractionDigits:1});
