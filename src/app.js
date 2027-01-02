@@ -16,8 +16,8 @@ import {startedMonths,thaiToday,periodStarted} from './utils/fiscal-progress.js?
 import {isRate,isSmallSample,wilson95,intervalCrossesTarget} from './utils/kpi-statistics.js';
 import {min_denominator} from './config/kpi-policy.js';
 import {kpiFunnel} from './charts/kpi-funnel.js';
-import {provinceResult} from './utils/province.js?v=1.176';
-import {provinceChart,provinceTable} from './views/area-province.js?v=1.193';
+import {districtName,districtResult,provinceResult} from './utils/province.js?v=1.198';
+import {comparisonCharts,provinceTable} from './views/area-province.js?v=1.198';
 import {bars as reportBars,chartBlock} from './charts/report-bars.js?v=1.193';
 import {renderCancer} from './views/area-cancer.js?v=1.193';
 import {renderPrevalence,renderHepatitis,renderLiver} from './views/cancer-page.js?v=1.193';
@@ -56,7 +56,7 @@ import {closeSidebar} from './sidebar.js?v=1.116';
 import {groupRoutes} from './config/navigation.js?v=1.192';
 import {statusTone} from './utils/status-tone.js?v=1.182';
 import {publicationKey,publicationSetting,dataStatus,shouldPublish} from './utils/kpi-publication.js';
-import {release,credit} from './config/release.js?v=1.197';
+import {release,credit} from './config/release.js?v=1.198';
 import {runtime} from './config/runtime.js';
 import {request} from './api/request.js';
 import {loadProfile,rest,readAll,login,logout,currentSession,refreshSession,onSession} from './api/supabase/client.js';
@@ -241,12 +241,12 @@ function provincePanels(settings){
  if(!units.length)return '';
  const item=(kpi,dataset,period,note='')=>{
   const results=kpi.dose?mmrResults(dataset,kpi,units,state.year,period):facilityResults(dataset?.rows??[],kpi,units,period);
-  return {kpi,note,units:results,own:organization(results,kpi),province:provinceResult(dataset,kpi,period,state.year)};
+  return {kpi,note,units:results,own:organization(results,kpi),district:districtResult(dataset,kpi,period,state.year),province:provinceResult(dataset,kpi,period,state.year)};
  };
  const raw=id=>state.kpis.find(k=>k.kpi_id===id);
  const options={ownLabel,criterion:k=>k.pendingDefinition?'รอตรวจนิยาม ยังไม่ประเมิน':criterion(k),badge};
- const count=items=>Math.max(0,...items.map(i=>i.province?.units??0));
- const scopeNote=n=>n?`จังหวัดรวมทุกหน่วยบริการในลำปางที่มีข้อมูล ${n} แห่ง รวมหน่วยของเทศบาลด้วย • `:'ยังไม่มียอดจังหวัดในชุดข้อมูลที่เผยแพร่ จะแสดงหลังรอบดึง HDC ถัดไป • ';
+ const count=(items,level)=>Math.max(0,...items.map(i=>i[level]?.units??0));
+ const scopeNote=items=>[['district','อำเภอ','ในอำเภอเมืองลำปาง'],['province','จังหวัด','ในลำปาง']].map(([level,name,place])=>{const n=count(items,level);return n?`${name}รวมทุกหน่วยบริการ${place}ที่มีข้อมูล ${n} แห่ง รวมหน่วยของเทศบาลด้วย • `:`ยังไม่มียอด${name}ในชุดข้อมูลที่เผยแพร่ จะแสดงหลังรอบดึง HDC ถัดไป • `;}).join('');
  const reference='ใช้อ้างอิงเท่านั้น การผ่านหรือไม่ผ่านยึดเกณฑ์ใต้ชื่อตัวชี้วัด';
  const inCategory=k=>state.category==='all'||k.category===state.category;
  const section=(id,content)=>`<div id="${id}" class="area-section" tabindex="-1">${content}</div>`;
@@ -256,7 +256,7 @@ function provincePanels(settings){
   return item(k,state.hdc[k.kpi_id],yearly?'all':state.period,yearly?'ผลรายปี'+(state.hdc[k.kpi_id]?.error?' (ข้อมูลเดิม API ขัดข้อง)':''):'');
  }).filter(i=>Number.isFinite(i.own.value)||Number.isFinite(i.province?.value))})).filter(g=>g.items.length);
  const generalItems=general.flatMap(g=>g.items);
- if(generalItems.length)html+=section('area-province',panel('เทียบผลงานกับภาพรวมจังหวัด',provinceChart(general)+provinceTable(general,options),scopeNote(count(generalItems))+reference+(state.period==='all'?'':' • ตัวชี้วัดที่ระบุ "ผลรายปี" ใช้ผลทั้งปี ไม่ใช่ผลไตรมาสที่เลือก')));
+ if(generalItems.length)html+=section('area-province',panel('เทียบผลงานกับอำเภอเมืองและจังหวัด',comparisonCharts(general)+provinceTable(general,options),scopeNote(generalItems)+reference+(state.period==='all'?'':' • ตัวชี้วัดที่ระบุ "ผลรายปี" ใช้ผลทั้งปี ไม่ใช่ผลไตรมาสที่เลือก')));
  if(['all','แม่และเด็ก','วัคซีนเด็ก'].includes(state.category)){
   const byTable=new Map(shown.map(k=>[k.table,k]));
   const complete=byTable.get('s_epi_complete');
@@ -277,7 +277,7 @@ function provincePanels(settings){
    {label:'เด็กอายุครบ 3 ปี',items:[...ageItem(3),...single('s_epi3')]},
    {label:'เด็กอายุครบ 5 ปี',items:[...ageItem(5),...single('s_epi5')]}
   ].filter(g=>g.items.length);
-  if(groups.length)html+=section('area-vaccine',panel('ความครอบคลุมวัคซีนตามกลุ่มอายุ',provinceChart(groups)+provinceTable(groups,options),scopeNote(count(groups.flatMap(g=>g.items)))+reference+' • รายการเพิ่มในตารางนี้ไม่นับรวมในสรุปผ่านเกณฑ์ด้านบน'));
+  if(groups.length)html+=section('area-vaccine',panel('ความครอบคลุมวัคซีนตามกลุ่มอายุ',comparisonCharts(groups)+provinceTable(groups,options),scopeNote(groups.flatMap(g=>g.items))+reference+' • รายการเพิ่มในตารางนี้ไม่นับรวมในสรุปผ่านเกณฑ์ด้านบน'));
  }
  if(state.cancer&&['all','NCD'].includes(state.category)){
   html+=section('area-cancer',panel('คัดกรองและเฝ้าระวังมะเร็ง',cancerScreening(shown,units,ownLabel),'เต้านม ลำไส้ และปากมดลูก • ข้อมูลลำไส้และปากมดลูกแสดงเพื่อเฝ้าระวัง ไม่นับรวมในสรุปผ่านเกณฑ์ด้านบน','<a href="#cancer">ดูสถานการณ์โรคมะเร็ง</a>'));
@@ -288,7 +288,7 @@ function cancerScreening(shown,units,ownLabel){
  const k=shown.find(k=>k.table==='s_breast_screen'),dataset=k&&state.hdc[k.kpi_id];
  const results=k&&facilityResults(dataset?.rows??[],k,units,'all');
  return renderCancer({fit:state.cancer?.['fit|'+state.year],cervix:state.cancer?.['cervix|'+state.year],
-  breast:k?{criterion:criterion(k),units:results,own:organization(results,k),province:provinceResult(dataset,k,'all',state.year)}:null,units,period:state.period,ownLabel});
+  breast:k?{criterion:criterion(k),units:results,own:organization(results,k),district:districtResult(dataset,k,'all',state.year),province:provinceResult(dataset,k,'all',state.year)}:null,units,period:state.period,ownLabel});
 }
 function cancerPage(){
  const units=state.facilities.filter(f=>f.active&&f.area_unit&&(state.facility==='all'||f.facility_code===state.facility));
@@ -350,7 +350,7 @@ function areaPerformance(){
  const section=(id,html)=>html?`<div id="${id}" class="area-section" tabindex="-1">${html}</div>`:'';
  const ready=kpis().length>0;
  const body=section('area-priority',ready?priorityPanel(kpis()):'')+provinces+section('area-kpi',ready?performance():'');
- const jumps=[['area-priority','ลำดับความสำคัญ'],['area-province','เทียบกับจังหวัด'],['area-vaccine','วัคซีน'],['area-cancer','คัดกรองมะเร็ง'],['area-kpi','เจาะรายตัวชี้วัด']].filter(([id])=>body.includes(`id="${id}"`));
+ const jumps=[['area-priority','ลำดับความสำคัญ'],['area-province','เทียบอำเภอและจังหวัด'],['area-vaccine','วัคซีน'],['area-cancer','คัดกรองมะเร็ง'],['area-kpi','เจาะรายตัวชี้วัด']].filter(([id])=>body.includes(`id="${id}"`));
  return nav+(jumps.length>1?`<div class="area-jumps" role="group" aria-label="ไปยังหัวข้อในหน้านี้">${jumps.map(([id,label])=>`<button type="button" data-jump="${id}">${label}</button>`).join('')}</div>`:'')+summary+body;
 }
 function intervalLabel(record,kpi){
@@ -370,7 +370,7 @@ function performance(){
  const allUnits=facilityResults(state.hdc[k.kpi_id]?.rows??[],k,state.facilities,state.period);
  const benchmark=organization(allUnits,k);
  const status=kpiStatus(a.value,k,a);
- const chart=state.route==='area'?areaBars(allUnits,k,k.unit==='%'?[{facility:{short_name:'รวม '+benchmark.expected+' หน่วย'},value:benchmark.value,kind:'total'},{facility:{short_name:'จังหวัดลำปาง'},value:provinceResult(state.hdc[k.kpi_id],k,state.period,state.year)?.value??null,kind:'province'}]:[]):kpiFunnel(allUnits,benchmark,k);
+ const chart=state.route==='area'?areaBars(allUnits,k,k.unit==='%'?[{facility:{short_name:'รวม '+benchmark.expected+' หน่วย'},value:benchmark.value,kind:'total'},{facility:{short_name:districtName},value:districtResult(state.hdc[k.kpi_id],k,state.period,state.year)?.value??null,kind:'province'},{facility:{short_name:'จังหวัดลำปาง'},value:provinceResult(state.hdc[k.kpi_id],k,state.period,state.year)?.value??null,kind:'province'}]:[]):kpiFunnel(allUnits,benchmark,k);
  return panel('เลือกตัวชี้วัด',`<div class="controls">${kpiSelect()}</div>`)+
   `<div class="grid stats">${stat('ผลงานรวม',valueLabel(a.value,k),a.partial?'ข้อมูลไม่ครบทุกหน่วย':k.target!=null&&isRate(k)?status.text:'',false,'','',statusTone(a,status))}${stat('ตัวตั้ง',fmt(a.numerator))}${stat('ตัวหาร',fmt(a.denominator))}${stat('เป้าหมาย',targetLabel(k),criterion(k))}</div>`+
   (chart?(state.route==='area'?panel('ผลงานรายหน่วยบริการ',chart,`${criterion(k)} • เปรียบเทียบหน่วยพื้นที่ที่เข้าเกณฑ์ทั้งหมด`):panel('ความไม่แน่นอนของผลงานรายหน่วย',chart,`ขอบเขต ${k.scope} • ตัวหารต่ำกว่า ${min_denominator} แสดงข้อมูลน้อย • ค่าองค์กรรวมหน่วยที่มีข้อมูลในขอบเขต`)):'')+

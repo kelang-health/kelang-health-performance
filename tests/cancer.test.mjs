@@ -10,7 +10,8 @@ const cervixRow=(areacode,target,result,extra={})=>({id:cancerReports.cervix.rep
 const units=[{facility_code:'06116',short_name:'A'},{facility_code:'06117',short_name:'B'}];
 
 test('FIT counts tests by quarter, keeps local units and totals every provincial row',()=>{
- const s=summarizeFit([fitRow('06116',[2,1,0,0],[8,9,0,0]),fitRow('99999',[5,0,0,0],[5,0,0,0])],2570,['06116','06117']);
+ const s=summarizeFit([fitRow('06116',[2,1,0,0],[8,9,0,0]),fitRow('99999',[5,0,0,0],[5,0,0,0],{areacode:'52020101'})],2570,['06116','06117']);
+ assert.equal(fitTotal(s.district.quarters,'q1').tested,10);
  assert.deepEqual(Object.keys(s.units),['06116']);
  assert.deepEqual(fitTotal(s.units['06116'],'q1'),{positive:2,tested:10,rate:20});
  assert.equal(fitTotal(s.units['06116'],'all').tested,20);

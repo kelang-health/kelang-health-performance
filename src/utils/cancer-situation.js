@@ -1,5 +1,5 @@
 import {normalizeCode,sourceDate} from './core.js';
-import {count,districtCode} from './cancer.js?v=1.190';
+import {count,districtCode} from './cancer.js?v=1.198';
 
 const groups=prefix=>[1,2,3,4,5].map(i=>prefix+i);
 const months=Array.from({length:12},(_,i)=>'a_'+String(i+1).padStart(2,'0'));

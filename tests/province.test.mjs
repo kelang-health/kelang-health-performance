@@ -2,8 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {fetchHdc,clearCache} from '../src/api/hdc/client.js';
-import {provinceTotal,provinceResult} from '../src/utils/province.js';
-import {provinceGap,provinceTable} from '../src/views/area-province.js';
+import {provinceTotal,provinceResult,districtResult} from '../src/utils/province.js';
+import {comparisonCharts,provinceGap,provinceTable} from '../src/views/area-province.js';
 import {areaBars} from '../src/charts/area-bars.js';
 import {ageRows} from '../src/utils/mmr.js';
 const master=JSON.parse(fs.readFileSync(new URL('../src/config/kpi-master.json',import.meta.url)));
@@ -72,4 +72,29 @@ test('province comparison keeps missing data explicit in the table and chart',()
  assert.match(html,/ยังไม่มีข้อมูล/);assert.doesNotMatch(html,/<b>/);
  const chart=areaBars([{eligible:true,facility:{short_name:'ก'},value:50}],k,[{facility:{short_name:'จังหวัดลำปาง'},value:null,kind:'province'}]);
  assert.match(chart,/area-bar-province/);assert.match(chart,/จังหวัดลำปาง ไม่มีข้อมูล/);
+});
+
+test('the district total follows the village code and never changes the province total',async()=>{
+ const original=globalThis.fetch;
+ const rows=[epi.report_id,...epi.age_reports.map(r=>r.report_id)].flatMap(id=>[row(id,'06116',1,2),row(id,'10672',1,4),{...row(id,'99999',3,4),areacode:'52020101'}]);
+ globalThis.fetch=async()=>new Response(JSON.stringify({data:rows,total:rows.length}));
+ try{
+  clearCache();
+  const result=await fetchHdc(epi,2570,[{facility_code:'06116'}],true,true);
+  const pick=r=>[r.numerator,r.denominator,r.units];
+  assert.deepEqual(pick(districtResult(result,epi,'q1',2570)),[6,18,2]);
+  assert.deepEqual(pick(provinceResult(result,epi,'q1',2570)),[15,30,3]);
+  assert.deepEqual(pick(districtResult(result.ages[5],{...epi,report_id:epi.age_reports[2].report_id},'10',2570)),[2,6,2]);
+  assert.equal(districtResult({province:result.province},epi,'q1',2570),null);
+ }finally{globalThis.fetch=original;clearCache();}
+});
+
+test('the comparison shows district and province side by side with their own wording',()=>{
+ const kpi={name:'ก',unit:'%',metric_kind:'rate',direction:'HIGHER_BETTER',target:90};
+ const r=value=>({value,numerator:value*10,denominator:1000}),item={kpi,units:[],own:r(50),district:r(40),province:r(60)};
+ const html=provinceTable([{label:'g',items:[item]}],{ownLabel:'รวม',criterion:()=>'',badge:s=>s.text});
+ assert.ok(html.indexOf('ดีกว่าอำเภอเมือง')<html.indexOf('ด้อยกว่าจังหวัด'));assert.match(html,/ดีกว่าอำเภอเมือง/);
+ const charts=comparisonCharts([{label:'g',items:[item]}]);
+ assert.match(charts,/ต่างจากอำเภอเมืองกี่จุด/);assert.match(charts,/ต่างจากจังหวัดกี่จุด/);
+ assert.doesNotMatch(comparisonCharts([{label:'g',items:[{...item,district:null}]}]),/อำเภอเมือง/);
 });

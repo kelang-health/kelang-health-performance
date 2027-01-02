@@ -1,8 +1,12 @@
 import {facilityResults,number,sourceDate} from './core.js';
 import {mmrResults} from './mmr.js';
+import {districtCode} from './cancer.js?v=1.198';
 
 // The province total is stored as one summed row, so it uses the same formulas as a facility.
 export const provinceUnit={facility_code:'00052',facility_name:'จังหวัดลำปาง',short_name:'จังหวัดลำปาง',active:true,area_unit:true,service_unit:false};
+export const districtName='อำเภอเมืองลำปาง';
+// The village code says which district a row belongs to. A facility code does not.
+const inDistrict=row=>String(row.areacode??'').startsWith(districtCode);
 
 const months=['10','11','12','01','02','03','04','05','06','07','08','09'];
 
@@ -52,18 +56,21 @@ export function areaExtras(allRows,kpi,year,isLocal){
  if(kpi.scope!=='AREA'||!kpi.report_id)return {};
  const report=id=>allRows.filter(r=>r.id===id);
  const doses=kpi.mmr?.table===kpi.table&&kpi.mmr.report_id===kpi.report_id?[kpi.mmr]:[];
- const extras={province:provinceTotal(report(kpi.report_id),[kpi,...doses],year)};
+ const totals=(rows,kpis)=>({province:provinceTotal(rows,kpis,year),district:provinceTotal(rows.filter(inDistrict),kpis,year)});
+ const extras=totals(report(kpi.report_id),[kpi,...doses]);
  if(kpi.age_reports)extras.ages=Object.fromEntries(kpi.age_reports.map(({age,report_id})=>{
   const rows=report(report_id),local=rows.filter(isLocal);
   const duplicate=new Set(local.map(r=>r.hospcode+'|'+r.areacode)).size!==local.length;
-  return [age,{rows:duplicate?[]:local,province:provinceTotal(rows,[kpi],year)}];
+  return [age,{rows:duplicate?[]:local,...totals(rows,[kpi])}];
  }));
  return extras;
 }
 
-export function provinceResult(dataset,kpi,period,year){
- const row=dataset?.province?.row;
+function totalResult(total,kpi,period,year){
+ const row=total?.row;
  if(!row||String(row.b_year)!==String(year))return null;
  const result=kpi.dose?mmrResults({rows:[row]},kpi,[provinceUnit],year,period)[0]:facilityResults([row],kpi,[provinceUnit],period)[0];
- return {...result,units:dataset.province.units};
+ return {...result,units:total.units};
 }
+export const provinceResult=(dataset,kpi,period,year)=>totalResult(dataset?.province,kpi,period,year);
+export const districtResult=(dataset,kpi,period,year)=>totalResult(dataset?.district,kpi,period,year);

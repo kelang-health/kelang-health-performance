@@ -22,16 +22,17 @@ const add=(a,b)=>a.map((pair,i)=>[pair[0]+b[i][0],pair[1]+b[i][1]]);
 export function summarizeFit(rows,year,facilityCodes){
  checked(rows,cancerReports.fit,year);
  const seen=new Set(),units={};
- let province=quarters.map(()=>[0,0]);
+ let province=quarters.map(()=>[0,0]),district=null;
  for(const row of rows){
   const code=normalizeCode(row.hospcode),key=code+'|'+row.areacode;
   if(seen.has(key))throw new Error('HDC มีแถวซ้ำ');
   seen.add(key);
   const pairs=quarters.map(q=>[count(row['fitposq'+q]),count(row['fitnegq'+q])]);
   province=add(province,pairs);
+  if(String(row.areacode).startsWith(districtCode))district=district?add(district,pairs):pairs;
   if(facilityCodes.includes(code))units[code]=units[code]?add(units[code],pairs):pairs;
  }
- return {units,province:{units:new Set(rows.map(r=>normalizeCode(r.hospcode))).size,quarters:province},source_date:sourceDate(rows)};
+ return {units,province:{units:new Set(rows.map(r=>normalizeCode(r.hospcode))).size,quarters:province},district:district&&{quarters:district},source_date:sourceDate(rows)};
 }
 
 // Each row is one whole district. Its hospcode only marks a facility in that district and must not be read as the owner.
